@@ -1374,4 +1374,223 @@ odcSetTypingFontSize(18);
 
 
 
+
+<style id="odc-profile-recovery-additions">
+.odc-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:16px 0}
+.odc-profile-card{background:#fff;border:1px solid #dce6f5;border-radius:16px;padding:18px;box-shadow:0 8px 22px #102c5510;min-width:0}
+.odc-profile-card h3{color:#17447f;margin:0 0 10px}.odc-profile-card label{display:block;margin-top:8px}
+.odc-profile-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.odc-profile-meta>div{background:#f2f6ff;border-radius:11px;padding:12px;overflow-wrap:anywhere}
+.odc-profile-meta small{display:block;color:#65738b;margin-bottom:5px}.odc-profile-meta b{overflow-wrap:anywhere}
+.odc-profile-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.odc-profile-result{padding:12px;border:1px solid #dce6f5;border-radius:12px;background:#fff;margin:9px 0;line-height:1.6}
+.odc-profile-result strong{color:#17447f}.odc-profile-result .muted{margin-top:4px}
+#userArea{cursor:pointer;border:1px solid #ffffff55;border-radius:10px;padding:9px 12px}#userArea:hover{background:#ffffff16}
+@media(max-width:600px){.odc-profile-card{padding:14px}.odc-profile-grid{grid-template-columns:1fr}}
+</style>
+<script id="odc-profile-and-recovery-final">
+(function(){
+  'use strict';
+  const byId=id=>document.getElementById(id);
+  const safeText=value=>typeof escapeHtml==='function'?escapeHtml(String(value??'')):String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const originalLoadProfile=loadProfile;
+
+  // A recovery link may restore the session before the original auth listener is attached.
+  // Detect the recovery callback from the URL as well as the Supabase auth event.
+  function isRecoveryUrl(){
+    const hash=window.location.hash||'';
+    const query=window.location.search||'';
+    return /(?:^|[&#])type=recovery(?:&|$)/i.test(hash.replace(/^#/,'&')) || /(?:password-recovery=1|type=recovery)/i.test(query);
+  }
+  function revealRecoveryForm(){
+    recoveryMode=true;
+    byId('app')?.classList.add('hidden');
+    byId('authCard')?.classList.remove('hidden');
+    byId('forgotBox')?.classList.add('hidden');
+    byId('recoveryBox')?.classList.remove('hidden');
+    byId('newPassword')?.focus();
+    const msg=byId('authMessage');
+    if(msg){msg.textContent='Create a new password for your account.';msg.classList.remove('hidden','bad');msg.classList.add('good');}
+  }
+  if(isRecoveryUrl())revealRecoveryForm();
+
+  // Prevent the initial getSession() completion from hiding the recovery form.
+  loadProfile=async function(user){
+    if(recoveryMode){revealRecoveryForm();return;}
+    return originalLoadProfile(user);
+  };
+
+  // Attach an additional listener; this also handles links opened in an already-running tab.
+  db.auth.onAuthStateChange((event,session)=>{
+    if(event==='PASSWORD_RECOVERY'){
+      revealRecoveryForm();
+      return;
+    }
+    if(event==='SIGNED_OUT'&&!recoveryMode){
+      currentUser=null;profile=null;
+      byId('app')?.classList.add('hidden');
+      byId('authCard')?.classList.remove('hidden');
+    }
+  });
+
+  // Add password confirmation and a clear way back to login to the existing recovery card.
+  const recoveryBox=byId('recoveryBox');
+  if(recoveryBox&&!byId('confirmNewPassword')){
+    const input=byId('newPassword');
+    if(input){
+      const label=document.createElement('label');label.htmlFor='confirmNewPassword';label.textContent='Confirm New Password';
+      const confirm=document.createElement('input');confirm.id='confirmNewPassword';confirm.type='password';confirm.minLength=6;confirm.autocomplete='new-password';confirm.placeholder='Enter the new password again';
+      input.autocomplete='new-password';
+      input.insertAdjacentElement('afterend',label);label.insertAdjacentElement('afterend',confirm);
+    }
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='Back to Login';cancel.addEventListener('click',async()=>{
+      recoveryMode=false;byId('recoveryBox')?.classList.add('hidden');
+      try{await db.auth.signOut();}catch(e){}
+      byId('app')?.classList.add('hidden');byId('authCard')?.classList.remove('hidden');
+      if(location.hash)history.replaceState({},document.title,location.pathname+location.search);
+    });
+    recoveryBox.appendChild(cancel);
+  }
+
+  // Reliable reset handler: only accept a password after both fields match.
+  updatePassword=async function(){
+    const password=byId('newPassword')?.value||'';
+    const confirm=byId('confirmNewPassword')?.value||'';
+    if(password.length<6)return showMessage('authMessage','Password must contain at least 6 characters.','bad');
+    if(password!==confirm)return showMessage('authMessage','Both password fields must match.','bad');
+    const button=recoveryBox?.querySelector('button[onclick="updatePassword()"]');
+    if(button)button.disabled=true;
+    try{
+      const {data,error}=await db.auth.updateUser({password});
+      if(error)return showMessage('authMessage',error.message,'bad');
+      recoveryMode=false;
+      byId('newPassword').value='';byId('confirmNewPassword').value='';
+      byId('recoveryBox')?.classList.add('hidden');
+      if(location.hash)history.replaceState({},document.title,location.pathname+location.search);
+      await db.auth.signOut();
+      currentUser=null;profile=null;
+      byId('app')?.classList.add('hidden');byId('authCard')?.classList.remove('hidden');
+      byId('forgotBox')?.classList.add('hidden');
+      showMessage('authMessage','Password changed successfully. Please log in with your new password.','good');
+    }catch(error){showMessage('authMessage',error?.message||'Could not update the password. Please try again.','bad');}
+    finally{if(button)button.disabled=false;}
+  };
+
+  // Build the profile panel additively; no existing page sections or database rows are replaced.
+  const app=byId('app');
+  if(app&&!byId('profilePanel')){
+    const panel=document.createElement('section');panel.id='profilePanel';panel.className='card hidden';
+    panel.innerHTML=`
+      <div class="topline"><div><h2>👤 My Profile</h2><p class="muted">Manage your account information and view your saved practice history.</p></div><button type="button" class="secondary" id="profileRefreshBtn">Refresh Profile</button></div>
+      <div class="odc-profile-card"><h3>Account Details</h3><div class="odc-profile-meta"><div><small>Full Name</small><b id="profileDisplayName">—</b></div><div><small>Registered Email</small><b id="profileDisplayEmail">—</b></div><div><small>Account Type</small><b id="profileDisplayRole">Student</b></div><div><small>Registration Date</small><b id="profileDisplayCreated">—</b></div></div><p class="muted" style="margin:12px 0 0">Email changes take effect after the verification process is completed by Supabase.</p></div>
+      <div class="odc-profile-grid">
+        <form class="odc-profile-card" id="profileNameForm"><h3>✏️ Change Name</h3><label for="profileNewName">Full Name</label><input id="profileNewName" maxlength="100" autocomplete="name" required placeholder="Enter your name"><button type="submit">Save Name</button><div class="status hidden" id="profileNameMessage" aria-live="polite"></div></form>
+        <form class="odc-profile-card" id="profileEmailForm"><h3>✉️ Change Gmail / Email</h3><label for="profileNewEmail">New Email Address</label><input id="profileNewEmail" type="email" autocomplete="email" required placeholder="Enter new email address"><button type="submit">Request Email Change</button><div class="status hidden" id="profileEmailMessage" aria-live="polite"></div></form>
+        <form class="odc-profile-card" id="profilePasswordForm"><h3>🔐 Change Password</h3><label for="profileCurrentPassword">Current Password</label><input id="profileCurrentPassword" type="password" autocomplete="current-password" required placeholder="Enter current password"><label for="profileNextPassword">New Password</label><input id="profileNextPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="At least 6 characters"><label for="profileConfirmPassword">Confirm New Password</label><input id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Re-enter new password"><button type="submit">Change Password</button><div class="status hidden" id="profilePasswordMessage" aria-live="polite"></div></form>
+      </div>
+      <div class="odc-profile-card"><div class="topline"><h3>📊 My Practice Results</h3><button type="button" class="secondary" id="profileResultsRefresh">Refresh Results</button></div><div id="profileResults"><p class="muted">Your saved results will appear here.</p></div></div>`;
+    app.appendChild(panel);
+    const nav=app.querySelector('nav.tabs');
+    if(nav&&!nav.querySelector('[data-panel="profile"]')){
+      const btn=document.createElement('button');btn.type='button';btn.className='secondary';btn.dataset.panel='profile';btn.textContent='👤 My Profile';btn.addEventListener('click',()=>showPanel('profile'));
+      const logout=nav.querySelector('button[onclick="logout()"]');nav.insertBefore(btn,logout||null);
+    }
+  }
+
+  function setProfileMessage(id,message,type){const el=byId(id);if(!el)return;el.textContent=message;el.classList.remove('hidden','good','bad');if(type==='good')el.classList.add('good');if(type==='bad')el.classList.add('bad');}
+  function renderAccountDetails(){
+    if(!currentUser||!profile)return;
+    byId('profileDisplayName').textContent=profile.full_name||currentUser.user_metadata?.full_name||'Not set';
+    byId('profileDisplayEmail').textContent=currentUser.email||'Not available';
+    byId('profileDisplayRole').textContent=profile.role==='admin'?'Administrator':'Student';
+    byId('profileDisplayCreated').textContent=profile.created_at?new Date(profile.created_at).toLocaleDateString():'Not available';
+    byId('profileNewName').value=profile.full_name||currentUser.user_metadata?.full_name||'';
+    byId('profileNewEmail').value='';
+  }
+  async function loadOwnResults(){
+    const box=byId('profileResults');if(!box||!currentUser)return;
+    box.innerHTML='<p class="muted">Loading your results...</p>';
+    const {data,error}=await db.from('results').select('id,practice_type,accuracy,gross_wpm,net_wpm,created_at,details').eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(100);
+    if(error){box.innerHTML='<div class="status bad">Could not load your results: '+safeText(error.message)+'</div>';return;}
+    if(!data?.length){box.innerHTML='<p class="muted">You have not submitted any practice results yet.</p>';return;}
+    box.innerHTML=data.map(row=>{
+      let details=row.details||{};if(typeof details==='string'){try{details=JSON.parse(details)}catch(e){details={}}}
+      const kind=String(row.practice_type||'Practice').toLowerCase();
+      const title=details.quiz_title||details.passage_title||details.exercise_title||'';
+      const label=({typing:'English Typing',shorthand:'Shorthand',computer_quiz:'Computer Quiz',quiz:'Computer Quiz'})[kind]||kind.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+      const extra=kind==='typing'?`Gross WPM: ${row.gross_wpm??'—'} · Net WPM: ${row.net_wpm??'—'}`:kind==='computer_quiz'||kind==='quiz'?`Score: ${details.score??'—'} / ${details.total_questions??'—'}`:`Mistakes: ${details.total_mistakes??'—'} · Wrong: ${details.wrong??'—'} · Missing: ${details.missing??'—'}`;
+      return `<article class="odc-profile-result"><strong>${safeText(label)}${title?' — '+safeText(title):''}</strong><div>Accuracy: ${safeText(row.accuracy??'—')}% · ${safeText(extra)}</div><div class="muted">${row.created_at?safeText(new Date(row.created_at).toLocaleString()):'Date unavailable'}</div></article>`;
+    }).join('');
+  }
+  async function refreshProfile(){
+    if(!currentUser)return;
+    const {data,error}=await db.from('profiles').select('*').eq('id',currentUser.id).single();
+    if(error){alert('Could not refresh profile: '+error.message);return;}
+    profile=data;renderAccountDetails();await loadOwnResults();
+  }
+  const nameForm=byId('profileNameForm');
+  if(nameForm)nameForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!currentUser||!profile)return;
+    const name=byId('profileNewName').value.trim();if(name.length<2)return setProfileMessage('profileNameMessage','Please enter a name with at least 2 characters.','bad');
+    const {data,error}=await db.rpc('odc_update_my_profile_name',{p_full_name:name});
+    if(error)return setProfileMessage('profileNameMessage','Name update is not enabled yet. Run the accompanying additive SQL in Supabase, then try again. '+error.message,'bad');
+    profile={...profile,full_name:data?.full_name||name};currentUser=(await db.auth.getUser()).data.user||currentUser;
+    byId('studentName').textContent=name;byId('userArea').textContent=(currentUser.email||'')+' • '+(profile.role==='admin'?'ADMIN':'STUDENT');
+    renderAccountDetails();setProfileMessage('profileNameMessage','Your name has been updated successfully.','good');
+  });
+  const emailForm=byId('profileEmailForm');
+  if(emailForm)emailForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!currentUser)return;
+    const email=byId('profileNewEmail').value.trim();if(!email||email.toLowerCase()===String(currentUser.email||'').toLowerCase())return setProfileMessage('profileEmailMessage','Enter a different valid email address.','bad');
+    const {error}=await db.auth.updateUser({email});
+    if(error)return setProfileMessage('profileEmailMessage',error.message,'bad');
+    byId('profileNewEmail').value='';setProfileMessage('profileEmailMessage','Verification email sent. Open the message and confirm the new email address. Your account will keep the current email until verification is complete.','good');
+  });
+  const passwordForm=byId('profilePasswordForm');
+  if(passwordForm)passwordForm.addEventListener('submit',async event=>{
+    event.preventDefault();if(!currentUser)return;
+    const current=byId('profileCurrentPassword').value,next=byId('profileNextPassword').value,confirm=byId('profileConfirmPassword').value;
+    if(next.length<6)return setProfileMessage('profilePasswordMessage','New password must contain at least 6 characters.','bad');
+    if(next!==confirm)return setProfileMessage('profilePasswordMessage','New password and confirmation do not match.','bad');
+    // Verify the current password by re-authenticating before changing it.
+    const {error:verifyError}=await db.auth.signInWithPassword({email:currentUser.email,password:current});
+    if(verifyError)return setProfileMessage('profilePasswordMessage','Current password is incorrect.','bad');
+    const {error}=await db.auth.updateUser({password:next});
+    if(error)return setProfileMessage('profilePasswordMessage',error.message,'bad');
+    passwordForm.reset();setProfileMessage('profilePasswordMessage','Password changed successfully.','good');
+  });
+  byId('profileRefreshBtn')?.addEventListener('click',refreshProfile);
+  byId('profileResultsRefresh')?.addEventListener('click',loadOwnResults);
+
+  const previousShowPanel=window.showPanel;
+  window.showPanel=function(name){
+    if(name==='profile'){
+      document.querySelectorAll('#app > section[id]').forEach(section=>section.classList.add('hidden'));
+      byId('profilePanel')?.classList.remove('hidden');
+      document.querySelectorAll('#app nav.tabs [data-panel]').forEach(button=>button.classList.toggle('active-section',button.dataset.panel==='profile'));
+      try{localStorage.setItem('odc_active_panel','profile')}catch(e){}
+      renderAccountDetails();loadOwnResults();
+      byId('profilePanel')?.scrollIntoView({behavior:'smooth',block:'start'});
+      return;
+    }
+    return previousShowPanel?.apply(this,arguments);
+  };
+  byId('userArea')?.addEventListener('click',()=>{if(currentUser)showPanel('profile')});
+  byId('userArea')?.setAttribute('title','Open My Profile');
+
+  // Keep the profile panel updated after a successful login/session restore.
+  loadProfile=async function(user){
+    if(recoveryMode){revealRecoveryForm();return;}
+    await originalLoadProfile(user);
+    if(currentUser&&profile){renderAccountDetails();}
+  };
+  // Recovery detection can occur after the initial session lookup has completed.
+  if(isRecoveryUrl()){
+    revealRecoveryForm();
+    setTimeout(revealRecoveryForm,250);
+    setTimeout(revealRecoveryForm,900);
+  }
+})();
+</script>
+
 </body></html>
