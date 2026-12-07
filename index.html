@@ -1656,7 +1656,7 @@ odcSetTypingFontSize(18);
  // Add a Paid/Free marker when admin lists are refreshed; the database remains the source of truth.
  async function markExistingRows(){if(!isAdmin())return;for(const [id,[table]] of Object.entries(listTables)){const box=byId(id);if(!box)continue;const {data}=await db.from(table).select('id,is_paid');const map={};(data||[]).forEach(x=>map[x.id]=!!x.is_paid);box.querySelectorAll(':scope > div, :scope > article').forEach(row=>{const edit=[...row.querySelectorAll('button[onclick]')].find(b=>b.getAttribute('onclick').includes('('));const m=edit?.getAttribute('onclick')?.match(/\('([a-f0-9-]+)'/i);if(!m)return;const badge=row.querySelector('.odc-paid-badge');if(badge){badge.textContent=map[m[1]]?'PAID':'FREE';badge.classList.toggle('paid',!!map[m[1]]);}});}}
  function hideLegacyLearnDaily(){['learnPanel','learnContent','adminLearnDailyList','learnDailyAdminMessage'].forEach(id=>byId(id)?.classList.add('hidden'));['learnTitle','learnBody','learnShortcut','learnUse'].forEach(id=>{const e=byId(id);if(e){e.classList.add('hidden');e.closest('.grid,.form-row')?.classList.add('hidden');}});document.querySelectorAll('[data-panel="learn"],#learnPanel').forEach(x=>x.remove());}
- function init(){addMembershipPanel();addContentNotices();installPaidSelectors();hideLegacyLearnDaily();installListObserver();if(typeof window.showPanel==='function'){const old=window.showPanel;window.showPanel=function(name){if(name==='membership'){document.querySelectorAll('#app > section').forEach(x=>x.classList.add('hidden'));byId('membershipPanel')?.classList.remove('hidden');document.querySelectorAll('#app nav.tabs button').forEach(b=>b.classList.toggle('active-section',b.dataset.panel==='membership'));refresh();return;}const r=old.apply(this,arguments);if(name==='admin'){setTimeout(()=>{enhanceAdminLists();markExistingRows();},400);}return r;};}
+ function init(){addMembershipPanel();addContentNotices();installPaidSelectors();hideLegacyLearnDaily();installListObserver();if(typeof window.showPanel==='function'){const old=window.showPanel;window.showPanel=function(name){const r=old.apply(this,arguments);if(name==='admin'){setTimeout(()=>{enhanceAdminLists();markExistingRows();},400);}return r;};}
   const oldLoad=window.loadProfile;if(typeof oldLoad==='function'){window.loadProfile=async function(...args){const r=await oldLoad.apply(this,args);setTimeout(()=>{addMembershipPanel();addContentNotices();installPaidSelectors();installListObserver();refresh();},120);return r;};}
   // Make exercise images private at the bucket level; issue short-lived signed URLs only after RLS grants access.
   if(typeof window.openExercise==='function'){const originalOpen=window.openExercise;window.openExercise=async function(x){if(!x?.image_url)return originalOpen(x);try{const marker='/storage/v1/object/public/exercise-images/';const i=x.image_url.indexOf(marker);if(i>=0){const path=decodeURIComponent(x.image_url.slice(i+marker.length));const {data,error}=await db.storage.from('exercise-images').createSignedUrl(path,600);if(error)throw error;return originalOpen({...x,image_url:data.signedUrl});}}catch(e){alert('This exercise image could not be opened. Check membership access or storage policies. '+(e.message||''));return;}return originalOpen(x);};}
@@ -1751,13 +1751,40 @@ odcSetTypingFontSize(18);
  if(typeof originalAdminEditQuiz==='function')window.adminEditQuiz=async function(id){const {data}=await db.from('computer_quizzes').select('is_paid').eq('id',id).single();const r=await originalAdminEditQuiz.apply(this,arguments);if($('odcPaidQuiz'))$('odcPaidQuiz').checked=!!data?.is_paid;return r;};
  window.odcAdminReview=async function(id,action){if(!admin())return alert('Admin access required.');if(action==='approve'&&!confirm('Have you verified this payment in your UPI app?'))return;const note=action==='reject'?(prompt('Reason (optional):')||''):'';const {error}=await db.rpc('odc_review_membership_payment',{p_payment_id:id,p_action:action,p_admin_note:note});if(error)return alert(error.message);await loadAdminMembership();alert(action==='approve'?'Payment approved. Membership activated.':'Payment rejected.');};
  async function saveAdminMembership(){if(!admin())return;const fee=Number($('odcAdminFee2').value),days=Number($('odcAdminDays2').value);if(!Number.isFinite(fee)||fee<=0||!Number.isInteger(days)||days<1||days>3650)return say('odcAdminMessage2','Enter a valid fee and validity (1–3650 days).',true);let qr=memberSettings?.qr_image_url||'';const file=$('odcAdminQrFile2').files[0];if(file){if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)return say('odcAdminMessage2','QR must be PNG, JPG or WEBP and up to 5 MB.',true);const path='membership-qr/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const {error:up}=await db.storage.from('odc-membership-assets').upload(path,file,{upsert:false,contentType:file.type});if(up)return say('odcAdminMessage2',up.message,true);qr=db.storage.from('odc-membership-assets').getPublicUrl(path).data.publicUrl;}const row={id:1,fee,validity_days:days,qr_image_url:qr,updated_at:new Date().toISOString()};const {error}=await db.from('odc_membership_settings').upsert(row,{onConflict:'id'});if(error)return say('odcAdminMessage2',error.message,true);memberSettings=row;$('odcAdminQrFile2').value='';say('odcAdminMessage2','Membership settings saved successfully.');$('odcAdminQrPreview2').innerHTML=qr?`<img class="odc-membership-qr" src="${esc(qr)}" alt="Current QR Code">`:'';}
- async function openMembership(){const p=membershipPanel();p.classList.remove('hidden');document.querySelectorAll('#app > section[id]').forEach(x=>{if(x!==p)x.classList.add('hidden');});document.querySelectorAll('#app nav.tabs [data-panel]').forEach(b=>b.classList.toggle('active-section',b.dataset.panel==='membership'));if(admin()){renderAdminMembership(p);$('odcAdminSave2').addEventListener('click',saveAdminMembership);try{await loadAdminMembership();}catch(e){say('odcAdminMessage2','Membership setup error: '+(e.message||e),true);}}else{renderStudentMembership(p);$('odcStudentSubmit').addEventListener('click',submitStudentPayment);try{await loadStudentMembership();}catch(e){say('odcStudentMessage','Membership setup error. Please contact the administrator. '+(e.message||e),true);}}p.scrollIntoView({behavior:'smooth',block:'start'});}
+ async function openMembership(){
+  const app=$('app');if(!app)throw new Error('Main application container was not found. Please refresh the page.');
+  const p=membershipPanel();if(!p.isConnected)app.appendChild(p);
+  app.classList.remove('hidden');p.classList.remove('hidden');p.style.display='block';
+  document.querySelectorAll('#app > section[id]').forEach(x=>{if(x!==p)x.classList.add('hidden');});
+  document.querySelectorAll('#app nav.tabs [data-panel]').forEach(b=>b.classList.toggle('active-section',b.dataset.panel==='membership'));
+  try{
+   if(admin()){
+    renderAdminMembership(p);
+    const save=$('odcAdminSave2');if(save)save.onclick=saveAdminMembership;
+    await loadAdminMembership();
+   }else{
+    renderStudentMembership(p);
+    const submit=$('odcStudentSubmit');if(submit)submit.onclick=submitStudentPayment;
+    await loadStudentMembership();
+   }
+  }catch(e){
+   const detail=String(e?.message||e||'Unknown error');
+   p.innerHTML=`<div class="topline"><h2>⭐ ${admin()?'Membership Management':'Get Paid Access'}</h2></div><div class="status bad">Membership page could not load: ${esc(detail)}</div><button type="button" class="secondary" id="odcMembershipRetry">Try Again</button>`;
+   $('odcMembershipRetry')?.addEventListener('click',()=>openMembership());
+  }
+  p.scrollIntoView({behavior:'smooth',block:'start'});
+ }
 
  // Make the membership navigation admin-only; students reach the simple payment page from Paid sections.
  function syncMembershipNav(){const nav=document.querySelector('#app nav.tabs');if(!nav)return;const found=[...nav.querySelectorAll('[data-panel="membership"]')];let b=found.shift()||null;found.forEach(x=>x.remove());if(admin()){if(!b){b=document.createElement('button');b.type='button';b.dataset.panel='membership';b.className='secondary';const adminButton=$('adminTab');if(adminButton&&adminButton.parentElement===nav)adminButton.insertAdjacentElement('afterend',b);else nav.appendChild(b);}b.classList.remove('hidden');b.textContent='⭐ Membership Management';b.onclick=()=>window.showPanel('membership');}else{if(b)b.remove();}}
  function watchMembershipRole(){const adminButton=$('adminTab');if(adminButton&&!adminButton.dataset.odcRoleWatch){adminButton.dataset.odcRoleWatch='1';new MutationObserver(()=>syncMembershipNav()).observe(adminButton,{attributes:true,attributeFilter:['class']});}if(signedIn()&&profile?.role==='admin')syncMembershipNav();}
  const priorShow=window.showPanel;
- window.showPanel=function(name){if(name==='membership'){ $('profilePanel')?.classList.add('hidden');openMembership();return;}$('membershipPanel')?.classList.add('hidden');if(name!=='profile')$('profilePanel')?.classList.add('hidden');const r=priorShow?.apply(this,arguments);if(name==='shorthand'||name==='typing'||name==='quiz'||name==='pdf'){setTimeout(()=>{ensureModeControls();syncModeButtons();},0);}return r;};
+ window.showPanel=function(name){
+  if(name==='membership'){$('profilePanel')?.classList.add('hidden');openMembership().catch(e=>{const app=$('app');let p=$('membershipPanel');if(!p&&app){p=document.createElement('section');p.id='membershipPanel';p.className='card';app.appendChild(p);}if(p){p.classList.remove('hidden');p.innerHTML=`<h2>Membership</h2><div class="status bad">${esc(e?.message||e||'Membership page failed to open.')}</div>`;}});return;}
+  $('membershipPanel')?.classList.add('hidden');if(name!=='profile')$('profilePanel')?.classList.add('hidden');
+  const r=priorShow?.apply(this,arguments);
+  if(name==='shorthand'||name==='typing'||name==='quiz'||name==='pdf'){setTimeout(()=>{ensureModeControls();syncModeButtons();},0);}return r;
+ };
  const priorLoadProfile=window.loadProfile;
  if(typeof priorLoadProfile==='function')window.loadProfile=async function(...args){const r=await priorLoadProfile.apply(this,args);setupProfile();setupAuthToggle();ensureModeControls();syncMembershipNav();watchMembershipRole();setTimeout(()=>{setupProfile();syncMembershipNav();checkMembership().then(syncModeButtons);},120);return r;};
  const priorLogout=window.logout;
@@ -1769,51 +1796,7 @@ odcSetTypingFontSize(18);
 })();
 </script>
 
-<script id="odc-admin-membership-view-guard">
-(function(){
- 'use strict';
- const adminNow=()=>!!(typeof profile!=='undefined'&&profile&&profile.role==='admin'&&typeof currentUser!=='undefined'&&currentUser);
- function cleanAdminMembershipView(){
-  if(!adminNow())return;
-  const panel=document.getElementById('membershipPanel');
-  if(!panel)return;
-  // The legacy membership renderer can leave the student-facing plan card in place.
-  // Admins should see management controls only, never the student purchase form.
-  ['odcPlanDetails','odcPaymentQr','odcPayName','odcPayAmount','odcPayUtr','odcSubmitPayment',
-   'odcStudentPlan','odcStudentQr','odcStudentName','odcStudentAmount','odcStudentSubmit',
-   'odcStudentHistory','odcStudentMemberStatus','odcMyPayments'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(!el||!panel.contains(el))return;
-    const card=el.closest('.odc-membership-card');
-    if(card)card.remove();else el.remove();
-   });
-  const legacyAdmin=document.getElementById('odcAdminPaymentArea');
-  if(legacyAdmin&&panel.contains(legacyAdmin))legacyAdmin.classList.remove('hidden');
-  panel.querySelectorAll('h3').forEach(h=>{
-   if(/^membership plan$/i.test((h.textContent||'').trim()))h.remove();
-  });
- }
- function start(){
-  cleanAdminMembershipView();
-  const panel=document.getElementById('membershipPanel');
-  if(panel&&!panel.dataset.adminViewGuard){
-   panel.dataset.adminViewGuard='1';
-   new MutationObserver(()=>cleanAdminMembershipView()).observe(panel,{childList:true,subtree:true});
-  }
-  const nav=document.querySelector('#app nav.tabs');
-  if(nav&&!nav.dataset.adminMembershipGuard){
-   nav.dataset.adminMembershipGuard='1';
-   new MutationObserver(()=>{
-    if(!adminNow())return;
-    nav.querySelectorAll('[data-panel="membership"]').forEach(b=>{if(b.textContent!=='⭐ Membership Management')b.textContent='⭐ Membership Management';});
-   }).observe(nav,{childList:true,subtree:true});
-  }
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
- window.addEventListener('load',start);
- setInterval(start,700);
-})();
-</script>
+<script id="odc-admin-membership-view-guard">/* Disabled: unified membership renderer exclusively owns membershipPanel. */</script>
 
 <style id="odc-password-eye-style">.odc-password-wrap{min-width:0}.odc-password-wrap input{min-width:0}.odc-password-eye:focus-visible{outline:2px solid #2764b4;border-radius:6px}</style>
 <script id="odc-auth-input-interaction-fix-script">
