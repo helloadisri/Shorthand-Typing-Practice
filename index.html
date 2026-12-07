@@ -1797,7 +1797,7 @@ odcSetTypingFontSize(18);
    nav.dataset.adminMembershipGuard='1';
    new MutationObserver(()=>{
     if(!adminNow())return;
-    nav.querySelectorAll('[data-panel="membership"]').forEach(b=>{b.textContent='⭐ Membership Management';});
+    nav.querySelectorAll('[data-panel="membership"]').forEach(b=>{if(b.textContent!=='⭐ Membership Management')b.textContent='⭐ Membership Management';});
    }).observe(nav,{childList:true,subtree:true});
   }
  }
