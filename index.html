@@ -1560,7 +1560,7 @@ odcSetTypingFontSize(18);
       <div class="odc-profile-grid">
         <form class="odc-profile-card" id="profileNameForm"><h3>✏️ Change Name</h3><label for="profileNewName">Full Name</label><input id="profileNewName" maxlength="100" autocomplete="name" required placeholder="Enter your name"><button type="submit">Save Name</button><div class="status hidden" id="profileNameMessage" aria-live="polite"></div></form>
         <form class="odc-profile-card" id="profileEmailForm"><h3>✉️ Change Gmail / Email</h3><label for="profileNewEmail">New Email Address</label><input id="profileNewEmail" type="email" autocomplete="email" required placeholder="Enter new email address"><button type="submit">Request Email Change</button><div class="status hidden" id="profileEmailMessage" aria-live="polite"></div></form>
-        <form class="odc-profile-card" id="profilePasswordForm"><h3>🔐 Change Password</h3><label for="profileCurrentPassword">Current Password</label><input id="profileCurrentPassword" type="password" autocomplete="current-password" required placeholder="Enter current password"><label for="profileNextPassword">New Password</label><input id="profileNextPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="At least 6 characters"><label for="profileConfirmPassword">Confirm New Password</label><input id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Re-enter new password"><button type="submit">Change Password</button><div class="status hidden" id="profilePasswordMessage" aria-live="polite"></div></form>
+        <form class="odc-profile-card" id="profilePasswordForm"><h3>🔐 Change Password</h3><p class="muted">Verify your registered email to change your password. You do not need to enter your current password.</p><button type="button" id="profileSendPasswordOtp">Send Email OTP</button><div id="profilePasswordOtpStep" class="hidden"><label for="profilePasswordOtp">Email Verification Code</label><input id="profilePasswordOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter the code from your email"><label for="profileNextPassword">New Password</label><input id="profileNextPassword" type="password" minlength="6" autocomplete="new-password" placeholder="At least 6 characters"><label for="profileConfirmPassword">Confirm New Password</label><input id="profileConfirmPassword" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter new password"><button type="submit">Verify &amp; Change Password</button><button type="button" class="secondary" id="profileResendPasswordOtp">Resend OTP</button></div><div class="status hidden" id="profilePasswordMessage" aria-live="polite"></div></form>
       </div>
       <div class="odc-profile-card"><div class="topline"><h3>📊 My Practice Results</h3><button type="button" class="secondary" id="profileResultsRefresh">Refresh Results</button></div><div id="profileResults"><p class="muted">Your saved results will appear here.</p></div></div>`;
     app.appendChild(panel);
@@ -1616,17 +1616,40 @@ odcSetTypingFontSize(18);
     byId('profileNewEmail').value='';setProfileMessage('profileEmailMessage','Verification email sent. Open the message and confirm the new email address. Your account will keep the current email until verification is complete.','good');
   });
   const passwordForm=byId('profilePasswordForm');
+  let passwordOtpSent=false;
+  async function sendProfilePasswordOtp(){
+    if(!currentUser?.email)return setProfileMessage('profilePasswordMessage','Your registered email address could not be found. Please sign in again.','bad');
+    const sendButton=byId('profileSendPasswordOtp');
+    if(sendButton)sendButton.disabled=true;
+    try{
+      const {error}=await db.auth.reauthenticate();
+      if(error){setProfileMessage('profilePasswordMessage',error.message,'bad');return;}
+      passwordOtpSent=true;
+      byId('profilePasswordOtpStep')?.classList.remove('hidden');
+      setProfileMessage('profilePasswordMessage','A secure verification code has been sent to your registered email. Enter the code and your new password below.','good');
+      byId('profilePasswordOtp')?.focus();
+    }catch(error){setProfileMessage('profilePasswordMessage',error?.message||'Could not send the verification code. Please try again.','bad');}
+    finally{if(sendButton)sendButton.disabled=false;}
+  }
+  byId('profileSendPasswordOtp')?.addEventListener('click',sendProfilePasswordOtp);
+  byId('profileResendPasswordOtp')?.addEventListener('click',sendProfilePasswordOtp);
   if(passwordForm)passwordForm.addEventListener('submit',async event=>{
     event.preventDefault();if(!currentUser)return;
-    const current=byId('profileCurrentPassword').value,next=byId('profileNextPassword').value,confirm=byId('profileConfirmPassword').value;
+    if(!passwordOtpSent)return setProfileMessage('profilePasswordMessage','First request the verification code sent to your registered email.','bad');
+    const token=byId('profilePasswordOtp')?.value.trim()||'';
+    const next=byId('profileNextPassword')?.value||'';
+    const confirm=byId('profileConfirmPassword')?.value||'';
+    if(!token)return setProfileMessage('profilePasswordMessage','Enter the verification code from your email.','bad');
     if(next.length<6)return setProfileMessage('profilePasswordMessage','New password must contain at least 6 characters.','bad');
     if(next!==confirm)return setProfileMessage('profilePasswordMessage','New password and confirmation do not match.','bad');
-    // Verify the current password by re-authenticating before changing it.
-    const {error:verifyError}=await db.auth.signInWithPassword({email:currentUser.email,password:current});
-    if(verifyError)return setProfileMessage('profilePasswordMessage','Current password is incorrect.','bad');
-    const {error}=await db.auth.updateUser({password:next});
-    if(error)return setProfileMessage('profilePasswordMessage',error.message,'bad');
-    passwordForm.reset();setProfileMessage('profilePasswordMessage','Password changed successfully.','good');
+    const submit=passwordForm.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+    try{
+      const {error:updateError}=await db.auth.updateUser({password:next,nonce:token});
+      if(updateError){setProfileMessage('profilePasswordMessage','Password could not be updated: '+updateError.message,'bad');return;}
+      passwordForm.reset();passwordOtpSent=false;byId('profilePasswordOtpStep')?.classList.add('hidden');
+      setProfileMessage('profilePasswordMessage','Your password has been changed successfully. You can continue using the website.','good');
+    }catch(error){setProfileMessage('profilePasswordMessage',error?.message||'Could not change the password. Please try again.','bad');}
+    finally{if(submit)submit.disabled=false;}
   });
   byId('profileRefreshBtn')?.addEventListener('click',refreshProfile);
   byId('profileResultsRefresh')?.addEventListener('click',loadOwnResults);
@@ -1665,6 +1688,7 @@ odcSetTypingFontSize(18);
 
 <style id="odc-final-membership-style">
 .odc-paid-control{display:flex!important;align-items:center;gap:9px;margin:12px 0;padding:11px 13px;border:1px solid #d6e2f4;border-radius:12px;background:#f3f7ff;font-weight:650}.odc-paid-control input{width:18px;height:18px;accent-color:#2457a6}
+.odc-paid-control.hidden{display:none!important}
 .odc-paid-badge{display:inline-flex;align-items:center;margin:5px 6px 5px 0;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:750;background:#eaf2ff;color:#1d4e91}.odc-paid-badge.paid{background:#fff0d8;color:#925400}.odc-membership-cta{margin:12px 0;padding:12px 15px;border:1px solid #d7e4f8;border-radius:14px;background:linear-gradient(120deg,#f1f6ff,#fff);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.odc-membership-cta button{white-space:nowrap}.odc-membership-status{padding:12px 14px;border-radius:12px;background:#f1f5fb;border:1px solid #dce5f1;margin:10px 0;line-height:1.55}.odc-membership-status.good{background:#eaf8ef;border-color:#b8e3c6;color:#155b2e}.odc-membership-status.bad{background:#fff0ef;border-color:#f1c5c1;color:#8d2720}.odc-membership-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:14px 0}.odc-membership-card{background:#fff;border:1px solid #dce6f5;border-radius:16px;padding:17px;min-width:0;box-shadow:0 6px 20px #19385c0b}.odc-membership-card h3{margin-top:0;color:#17447f}.odc-membership-card label{display:block;margin:10px 0 5px}.odc-membership-card input,.odc-membership-card textarea{width:100%;box-sizing:border-box}.odc-membership-card img{display:block;max-width:220px;max-height:220px;object-fit:contain;margin:12px auto;border:1px solid #e3eaf4;border-radius:12px;padding:8px;background:white}.odc-pay-table-wrap{overflow:auto}.odc-pay-table{width:100%;border-collapse:collapse;min-width:650px}.odc-pay-table th,.odc-pay-table td{padding:9px;border-bottom:1px solid #e4eaf2;text-align:left;vertical-align:top}.odc-pay-table th{background:#f3f6fb}.odc-membership-pill{display:inline-block;padding:7px 12px;border-radius:999px;background:#eaf2ff;color:#1c4f91;font-weight:750}nav.tabs [data-panel="profile"]{margin-left:auto!important}
 @media(max-width:650px){.odc-pay-table{min-width:570px}.odc-membership-card{padding:13px}}
 </style>
@@ -1950,7 +1974,7 @@ odcSetTypingFontSize(18);
 .odc-qr-lightbox{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:22px;box-sizing:border-box;background:rgba(7,15,30,.92)}
 .odc-qr-lightbox.open{display:flex}.odc-qr-lightbox img{display:block;max-width:min(92vw,760px);max-height:82vh;width:auto;height:auto;object-fit:contain;background:#fff;padding:12px;border-radius:14px;box-shadow:0 12px 48px rgba(0,0,0,.35);cursor:default}
 .odc-qr-lightbox p{color:#fff;text-align:center;margin:0;font-size:13px}.odc-qr-close{position:absolute;top:14px;right:18px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#17243a;font-size:30px;line-height:1;cursor:pointer}
-.odc-password-wrap{min-width:0;max-width:100%}.odc-password-wrap input{min-width:0;max-width:100%}.odc-password-eye{color:#183d72!important;background:transparent!important;box-shadow:none!important}.odc-password-eye:focus-visible{outline:2px solid #2764b4;border-radius:6px}
+.odc-password-wrap{min-width:0;max-width:100%}.odc-password-wrap input{min-width:0;max-width:100%}.odc-password-eye{display:inline-flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;justify-content:center!important;color:#183d72!important;background:transparent!important;box-shadow:none!important}.odc-password-eye:focus-visible{outline:2px solid #2764b4;border-radius:6px}
 </style>
 
 <script id="odc-auth-input-interaction-fix-script">
@@ -1985,6 +2009,14 @@ odcSetTypingFontSize(18);
    if(id==='loginPassword')el.setAttribute('autocomplete','current-password');
   });}
   addPasswordEyes(document);
+  // Explicitly enforce a visible eye control on the initial login password field.
+  const loginPassword=document.getElementById('loginPassword');
+  if(loginPassword){
+   const wrap=loginPassword.closest('.odc-password-wrap');
+   const eye=wrap?.querySelector('.odc-password-eye');
+   if(eye){eye.style.setProperty('display','inline-flex','important');eye.style.setProperty('visibility','visible','important');eye.style.setProperty('opacity','1','important');eye.style.setProperty('align-items','center','important');eye.style.setProperty('justify-content','center','important');}
+   if(wrap){wrap.style.setProperty('display','block','important');wrap.style.setProperty('position','relative','important');wrap.style.setProperty('width','100%','important');}
+  }
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',repairAuthInputs);else repairAuthInputs();
  window.addEventListener('pageshow',repairAuthInputs);
