@@ -1616,21 +1616,7 @@ odcSetTypingFontSize(18);
  let memberInfo=null, settings=null, refreshBusy=false;
  const isAdmin=()=>!!(typeof currentUser!=='undefined'&&currentUser&&typeof profile!=='undefined'&&profile&&profile.role==='admin');
  const msg=(id,t,bad=false)=>{const e=byId(id);if(e){e.textContent=t;e.className='odc-membership-status'+(bad?' bad':' good');}};
- function addMembershipPanel(){
-  const app=byId('app');if(!app||byId('membershipPanel'))return;
-  const panel=document.createElement('section');panel.id='membershipPanel';panel.className='card hidden';
-  panel.innerHTML=`<div class="topline"><div><h2>⭐ Membership & Payments</h2><p class="muted">One common membership unlocks paid content in English Typing, Shorthand, Computer Quiz and PDF Library.</p></div><span class="odc-membership-pill">One common plan</span></div>
-  <div id="odcMemberStatus" class="odc-membership-status">Checking membership...</div><div class="odc-membership-wrap">
-   <div class="odc-membership-card"><h3>Membership Plan</h3><div id="odcPlanDetails">Loading plan details...</div><div id="odcPaymentQr"></div><label for="odcPayName">Name</label><input id="odcPayName" maxlength="100" placeholder="Your name"><label for="odcPayAmount">Amount paid (₹)</label><input id="odcPayAmount" type="number" min="1" step="0.01"><label for="odcPayUtr">Transaction reference / UTR</label><input id="odcPayUtr" maxlength="100" placeholder="Enter UTR / transaction reference"><button type="button" id="odcSubmitPayment">Submit Payment for Verification</button><p class="muted">Do not upload a screenshot. Enter the transaction reference accurately.</p><div id="odcPayMessage"></div></div>
-   <div class="odc-membership-card"><h3>My Payment Requests</h3><div id="odcMyPayments">Loading...</div></div></div>
-  <div id="odcAdminPaymentArea" class="hidden"><hr><h2>⚙️ Admin Membership Settings</h2><div class="odc-membership-wrap">
-   <div class="odc-membership-card"><h3>Plan & Payment Details</h3><label>Membership fee (₹)</label><input id="odcAdminFee" type="number" min="1" step="0.01"><label>Validity (days)</label><input id="odcAdminDays" type="number" min="1" max="3650"><label>UPI ID</label><input id="odcAdminUpi" maxlength="120"><label>QR image URL (optional)</label><input id="odcAdminQr" maxlength="1000" placeholder="https://..."><label>Or upload QR image</label><input id="odcAdminQrFile" type="file" accept="image/png,image/jpeg,image/webp"><label>Payment instructions</label><textarea id="odcAdminInstructions" rows="3"></textarea><button type="button" id="odcSavePaySettings">Save Payment Settings</button><div id="odcAdminSettingsMessage"></div></div>
-   <div class="odc-membership-card"><h3>Pending Payment Verification</h3><div id="odcPendingPayments">Loading...</div></div></div>
-  </div>`;
-  app.appendChild(panel);
-  // Membership navigation is created by the unified role-aware controller below.
-  byId('odcSubmitPayment').addEventListener('click',submitPayment);byId('odcSavePaySettings').addEventListener('click',saveSettings);
- }
+ function addMembershipPanel(){ /* Obsolete legacy panel disabled; unified membership controller creates the sole panel. */ return; }
  async function loadSettings(){const {data,error}=await db.from('odc_membership_settings').select('*').eq('id',1).maybeSingle();if(error)throw error;settings=data||{fee:499,validity_days:30,upi_id:'',qr_image_url:'',instructions:'Pay using the UPI QR / UPI ID, then submit your UTR.'};}
  async function loadMembership(){const status=byId('odcMemberStatus');if(!status)return;const {data,error}=await db.rpc('odc_get_my_membership');if(error)throw error;memberInfo=data||{};const active=!!memberInfo.active;const until=memberInfo.expires_at?new Date(memberInfo.expires_at).toLocaleString():'';status.className='odc-membership-status '+(active?'good':'');status.textContent=active?'Membership active until '+until+'. Paid access is available until expiry.':'No active membership. Paid content becomes available after admin approval.';}
  function renderSettings(){if(!settings||!byId('odcPlanDetails')||!byId('odcPaymentQr')||!byId('odcPayAmount'))return;byId('odcPlanDetails').innerHTML=`<p><b>Fee:</b> ₹${esc(settings.fee)}</p><p><b>Validity:</b> ${esc(settings.validity_days)} days from approval</p><p>${esc(settings.instructions||'')}</p>${settings.upi_id?`<p><b>UPI ID:</b> ${esc(settings.upi_id)}</p>`:''}`;byId('odcPaymentQr').innerHTML=settings.qr_image_url?`<img src="${esc(settings.qr_image_url)}" alt="Membership payment QR code" referrerpolicy="no-referrer">`:'';byId('odcPayAmount').value=settings.fee??'';if(isAdmin()){byId('odcAdminPaymentArea').classList.remove('hidden');byId('odcAdminFee').value=settings.fee??'';byId('odcAdminDays').value=settings.validity_days??30;byId('odcAdminUpi').value=settings.upi_id||'';byId('odcAdminQr').value=settings.qr_image_url||'';byId('odcAdminInstructions').value=settings.instructions||'';}}
@@ -1738,7 +1724,28 @@ odcSetTypingFontSize(18);
  function renderAdminMembership(p){p.innerHTML=`<div class="topline"><div><h2>⭐ Membership Management</h2><p class="muted">Set one common plan and verify student payments.</p></div></div><div class="odc-membership-card"><h3>Plan Settings</h3><label for="odcAdminFee2">Membership Fee (₹)</label><input id="odcAdminFee2" type="number" min="1" step="0.01"><label for="odcAdminDays2">Validity (days)</label><input id="odcAdminDays2" type="number" min="1" max="3650"><label for="odcAdminQrFile2">Upload QR Code (PNG/JPG/WEBP, max 5 MB)</label><input id="odcAdminQrFile2" type="file" accept="image/png,image/jpeg,image/webp"><div id="odcAdminQrPreview2"></div><button type="button" id="odcAdminSave2">Save Membership Settings</button><div id="odcAdminMessage2" class="status hidden"></div></div><h3 style="margin-top:18px">Payment Requests</h3><p class="muted">Match the student's name, amount and payment time with your UPI app before approving.</p><div id="odcAdminPayments2">Loading...</div><h3 style="margin-top:18px">Active Members &amp; Membership Status</h3><div id="odcAdminMembers2">Loading...</div>`;}
  async function loadStudentMembership(){await checkMembership();const plan=await db.rpc('odc_get_membership_plan');if(plan.error)throw plan.error;memberSettings=plan.data||{};const status=$('odcStudentMemberStatus');if(status){status.textContent=memberActive?'Membership active until '+new Date(memberDetails.expires_at).toLocaleDateString()+'. Paid content is unlocked.':'No active membership. Paid content is locked until payment approval.';status.className='status '+(memberActive?'good':'');}const d=$('odcStudentPlan');if(d)d.innerHTML=`<h3>Common Paid Plan</h3><p><b>Fee:</b> ₹${esc(memberSettings.fee)}</p><p><b>Validity:</b> ${esc(memberSettings.validity_days)} days from approval</p>`;$('odcStudentAmount').value=memberSettings.fee||'';$('odcStudentQr').innerHTML=memberSettings.qr_image_url?`<img class="odc-membership-qr" src="${esc(memberSettings.qr_image_url)}" alt="Payment QR Code">`:'<p class="status">QR Code has not been uploaded yet. Please contact the administrator.</p>';const {data,error}=await db.from('odc_membership_payments').select('id,amount,status,created_at,admin_note').order('created_at',{ascending:false}).limit(20);if(error)throw error;$('odcStudentHistory').innerHTML=data?.length?data.map(x=>`<div class="status"><b>₹${esc(x.amount)}</b> · ${esc(x.status)} · ${esc(new Date(x.created_at).toLocaleString())}${x.admin_note?'<br>'+esc(x.admin_note):''}</div>`).join(''):'<p class="muted">No payment requests submitted yet.</p>';}
  async function submitStudentPayment(){const name=$('odcStudentName').value.trim(),amount=Number($('odcStudentAmount').value);if(name.length<2){say('odcStudentMessage','Please enter your name.',true);return;}if(!Number.isFinite(amount)||amount<=0){say('odcStudentMessage','Membership fee is not configured yet.',true);return;}const b=$('odcStudentSubmit');b.disabled=true;try{const {error}=await db.rpc('odc_submit_membership_payment',{p_amount:amount,p_utr:null,p_name:name});if(error)throw error;$('odcStudentName').value='';say('odcStudentMessage','Your payment has been submitted. Please wait while the admin verifies and approves it.');await loadStudentMembership();}catch(e){say('odcStudentMessage',e.message||'Could not submit payment.',true);}finally{b.disabled=false;}}
- async function loadAdminMembership(){if(!admin())throw new Error('Admin access required.');const {data:s,error}=await db.from('odc_membership_settings').select('*').eq('id',1).single();if(error)throw error;memberSettings=s;$('odcAdminFee2').value=s.fee||'';$('odcAdminDays2').value=s.validity_days||30;$('odcAdminQrPreview2').innerHTML=s.qr_image_url?`<img class="odc-membership-qr" src="${esc(s.qr_image_url)}" alt="Current QR Code">`:'';const {data:pay,error:pe}=await db.from('odc_membership_payments').select('id,user_id,student_name,amount,status,created_at').eq('status','pending').order('created_at',{ascending:true});if(pe)throw pe;let profiles={};const ids=[...new Set((pay||[]).map(x=>x.user_id))];if(ids.length){const r=await db.from('profiles').select('id,full_name,email').in('id',ids);(r.data||[]).forEach(x=>profiles[x.id]=x);}const pb=$('odcAdminPayments2');pb.innerHTML=pay?.length?pay.map(x=>`<article class="odc-payment-row"><b>${esc(x.student_name||profiles[x.user_id]?.full_name||'Student')}</b><div>${esc(profiles[x.user_id]?.email||'')}</div><div><b>₹${esc(x.amount)}</b> · ${esc(new Date(x.created_at).toLocaleString())}</div><button type="button" onclick="window.odcAdminReview('${esc(x.id)}','approve')">Approve</button> <button type="button" class="danger" onclick="window.odcAdminReview('${esc(x.id)}','reject')">Reject</button></article>`).join(''):'<p class="muted">No pending payment requests.</p>';const {data:members,error:me}=await db.from('odc_memberships').select('*').order('expires_at',{ascending:false}).limit(500);if(me)throw me;const mids=[...new Set((members||[]).map(x=>x.user_id))];let memberProfiles={};if(mids.length){const r=await db.from('profiles').select('id,full_name,email').in('id',mids);(r.data||[]).forEach(x=>memberProfiles[x.id]=x);}const mb=$('odcAdminMembers2');mb.innerHTML=members?.length?members.map(x=>{const notExpired=Date.parse(x.expires_at)>Date.now();const active=x.is_active!==false&&notExpired;const state=active?'Active':(x.is_active===false?'Deactivated':'Expired');const action=notExpired?(active?`<button type="button" class="danger" onclick="window.odcAdminSetMemberActive('${esc(x.user_id)}',false)">Deactivate</button>`:`<button type="button" onclick="window.odcAdminSetMemberActive('${esc(x.user_id)}',true)">Activate</button>`):'<button type="button" disabled>Expired</button>';return `<div class="status" style="margin:8px 0"><b>${esc(memberProfiles[x.user_id]?.full_name||'Student')}</b> · ${esc(memberProfiles[x.user_id]?.email||'')}<br>Status: <b>${state}</b> · Expires: ${esc(new Date(x.expires_at).toLocaleDateString())}<br>${action}</div>`;}).join(''):'<p class="muted">No approved memberships yet. Students will appear here after a payment is approved.</p>'; }
+ async function loadAdminMembership(){
+  if(!admin())throw new Error('Admin access required.');
+  const pb=$('odcAdminPayments2'), mb=$('odcAdminMembers2');
+  if(pb)pb.textContent='Loading payment requests…';
+  if(mb)mb.textContent='Loading membership records…';
+  const {data:s,error}=await db.from('odc_membership_settings').select('*').eq('id',1).maybeSingle();
+  if(error)throw error;
+  memberSettings=s||{fee:499,validity_days:30,qr_image_url:''};
+  $('odcAdminFee2').value=memberSettings.fee??'';$('odcAdminDays2').value=memberSettings.validity_days??30;
+  $('odcAdminQrPreview2').innerHTML=memberSettings.qr_image_url?`<img class="odc-membership-qr" src="${esc(memberSettings.qr_image_url)}" alt="Current QR Code">`:'';
+  const {data:pay,error:pe}=await db.from('odc_membership_payments').select('id,user_id,student_name,amount,status,created_at').eq('status','pending').order('created_at',{ascending:true});
+  if(pe){if(pb)pb.textContent='Could not load payment requests: '+pe.message;}else{
+   let profiles={};const ids=[...new Set((pay||[]).map(x=>x.user_id))];
+   if(ids.length){const r=await db.from('profiles').select('id,full_name,email').in('id',ids);if(r.error){if(pb)pb.textContent='Payment requests loaded, but student details could not be loaded: '+r.error.message;}else{(r.data||[]).forEach(x=>profiles[x.id]=x);}}
+   if(pb&&(!ids.length||pb.textContent==='Loading payment requests…'))pb.innerHTML=pay?.length?pay.map(x=>`<article class="odc-payment-row"><b>${esc(x.student_name||profiles[x.user_id]?.full_name||'Student')}</b><div>${esc(profiles[x.user_id]?.email||'')}</div><div><b>₹${esc(x.amount)}</b> · ${esc(new Date(x.created_at).toLocaleString())}</div><button type="button" onclick="window.odcAdminReview('${esc(x.id)}','approve')">Approve</button> <button type="button" class="danger" onclick="window.odcAdminReview('${esc(x.id)}','reject')">Reject</button></article>`).join(''):'<p class="muted">No pending payment requests.</p>';
+  }
+  const {data:members,error:me}=await db.from('odc_memberships').select('*').order('expires_at',{ascending:false}).limit(500);
+  if(me){if(mb)mb.textContent='Could not load membership records: '+me.message;return;}
+  const mids=[...new Set((members||[]).map(x=>x.user_id))];let memberProfiles={};
+  if(mids.length){const r=await db.from('profiles').select('id,full_name,email').in('id',mids);if(r.error){if(mb)mb.textContent='Memberships loaded, but student details could not be loaded: '+r.error.message;return;}(r.data||[]).forEach(x=>memberProfiles[x.id]=x);}
+  if(mb)mb.innerHTML=members?.length?members.map(x=>{const notExpired=Date.parse(x.expires_at)>Date.now();const active=x.is_active!==false&&notExpired;const state=active?'Active':(x.is_active===false?'Deactivated':'Expired');const action=notExpired?(active?`<button type="button" class="danger" onclick="window.odcAdminSetMemberActive('${esc(x.user_id)}',false)">Deactivate</button>`:`<button type="button" onclick="window.odcAdminSetMemberActive('${esc(x.user_id)}',true)">Activate</button>`):'<button type="button" disabled>Expired</button>';return `<div class="status" style="margin:8px 0"><b>${esc(memberProfiles[x.user_id]?.full_name||'Student')}</b> · ${esc(memberProfiles[x.user_id]?.email||'')}<br>Status: <b>${state}</b> · Expires: ${esc(new Date(x.expires_at).toLocaleDateString())}<br>${action}</div>`;}).join(''):'<p class="muted">No approved memberships yet. Students will appear here after a payment is approved.</p>';
+ }
  window.odcAdminSetMemberActive=async function(userId,active){if(!admin())return alert('Admin access required.');const label=active?'activate':'deactivate';if(!confirm(`Are you sure you want to ${label} this membership?`))return;const {error}=await db.rpc('odc_admin_set_membership_active',{p_user_id:userId,p_active:active});if(error)return alert(error.message);await loadAdminMembership();alert(active?'Membership activated.':'Membership deactivated. Paid access has been stopped.');};
  const originalAdminEditQuiz=window.adminEditQuiz;
  if(typeof originalAdminEditQuiz==='function')window.adminEditQuiz=async function(id){const {data}=await db.from('computer_quizzes').select('is_paid').eq('id',id).single();const r=await originalAdminEditQuiz.apply(this,arguments);if($('odcPaidQuiz'))$('odcPaidQuiz').checked=!!data?.is_paid;return r;};
@@ -1808,25 +1815,43 @@ odcSetTypingFontSize(18);
 })();
 </script>
 
+<style id="odc-password-eye-style">.odc-password-wrap{min-width:0}.odc-password-wrap input{min-width:0}.odc-password-eye:focus-visible{outline:2px solid #2764b4;border-radius:6px}</style>
 <script id="odc-auth-input-interaction-fix-script">
 (function(){
+  function addPasswordEyes(){
+    document.querySelectorAll('input[type="password"]').forEach(function(input){
+      if(input.dataset.odcEyeReady==='1')return;
+      input.dataset.odcEyeReady='1';
+      const wrap=document.createElement('span');
+      wrap.className='odc-password-wrap';
+      wrap.style.cssText='display:block;position:relative;width:100%;';
+      input.parentNode.insertBefore(wrap,input);
+      wrap.appendChild(input);
+      input.style.boxSizing='border-box';
+      input.style.width='100%';
+      input.style.paddingRight='48px';
+      const button=document.createElement('button');
+      button.type='button';button.className='odc-password-eye';
+      button.textContent='👁';button.title='Show password';button.setAttribute('aria-label','Show password');
+      button.style.cssText='position:absolute;right:7px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:6px 8px;cursor:pointer;font-size:18px;line-height:1;z-index:2;';
+      button.addEventListener('click',function(){
+        const showing=input.type==='password';input.type=showing?'text':'password';
+        button.textContent=showing?'🙈':'👁';button.title=showing?'Hide password':'Show password';
+        button.setAttribute('aria-label',button.title);
+      });
+      wrap.appendChild(button);
+    });
+  }
   function repairAuthInputs(){
     const card=document.getElementById('authCard');
-    if(!card)return;
-    ['loginEmail','loginPassword'].forEach(id=>{
-      const el=document.getElementById(id);
-      if(!el)return;
-      el.disabled=false;
-      el.readOnly=false;
-      el.removeAttribute('disabled');
-      el.removeAttribute('readonly');
-      el.tabIndex=0;
-      el.style.pointerEvents='auto';
-      el.style.userSelect='text';
-      el.style.webkitUserSelect='text';
+    if(card){['loginEmail','loginPassword'].forEach(id=>{
+      const el=document.getElementById(id);if(!el)return;
+      el.disabled=false;el.readOnly=false;el.removeAttribute('disabled');el.removeAttribute('readonly');el.tabIndex=0;
+      el.style.pointerEvents='auto';el.style.userSelect='text';el.style.webkitUserSelect='text';
       if(id==='loginEmail'){el.setAttribute('autocomplete','username');el.setAttribute('inputmode','email');}
       if(id==='loginPassword')el.setAttribute('autocomplete','current-password');
-    });
+    });}
+    addPasswordEyes();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',repairAuthInputs);else repairAuthInputs();
   window.addEventListener('pageshow',repairAuthInputs);
