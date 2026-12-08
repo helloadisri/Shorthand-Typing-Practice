@@ -2508,86 +2508,91 @@ odcSetTypingFontSize(18);
 </style>
 
 <style id="odc-admin-horizontal-layout-fix">
-/* Horizontal one-line section navigation; selected content opens underneath. */
-#adminPanel #odcAdminHorizontalWorkspace{display:block!important;width:100%;max-width:100%;margin-top:14px}
-#adminPanel #odcAdminMainNav,
-#adminPanel .odc-admin-subnav-horizontal{display:flex!important;flex-wrap:nowrap!important;align-items:stretch;gap:9px;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:5px 3px 12px;margin:0 0 12px;scrollbar-width:thin;overscroll-behavior-x:contain}
-#adminPanel #odcAdminMainNav .odc-admin-main-button{flex:0 0 auto;white-space:nowrap;border:1px solid #cbd7e8!important;border-radius:11px!important;background:#f0f4fa!important;color:#31445f!important;padding:12px 16px!important;box-shadow:none!important;font-size:14px!important;font-weight:800!important;min-height:46px}
-#adminPanel #odcAdminMainNav .odc-admin-main-button[aria-expanded="true"]{background:linear-gradient(135deg,#164f9f,#267fbd)!important;border-color:#164f9f!important;color:#fff!important;box-shadow:0 4px 13px #164f9f35!important}
-#adminPanel .odc-admin-subnav-horizontal .odc-admin-sub-button{flex:0 0 auto;white-space:nowrap;border:1px solid #d7e1ef!important;border-radius:9px!important;background:#fff!important;color:#405674!important;padding:10px 14px!important;box-shadow:none!important;font-size:13px!important;font-weight:750!important;min-height:40px}
-#adminPanel .odc-admin-subnav-horizontal .odc-admin-sub-button[aria-expanded="true"]{background:#e6f2ff!important;border-color:#4389d2!important;color:#145ca7!important;box-shadow:inset 0 -3px #4389d2!important}
-#adminPanel .odc-admin-main-panel{width:100%;border:1px solid #d8e2ef;border-radius:14px;padding:13px;background:#f9fbff;margin:0 0 14px;box-sizing:border-box}
-#adminPanel .odc-admin-sub-panel{width:100%;border:1px solid #dfe6ef;border-left:5px solid #7196c4;border-radius:11px;padding:14px;background:#fff;box-sizing:border-box;margin:0 0 12px}
+#adminPanel #odcAdminHorizontalWorkspace{display:block!important;width:100%;max-width:100%;margin:14px 0 0}
+#adminPanel #odcAdminMainNav,#adminPanel .odc-admin-subnav-horizontal{display:flex!important;flex-flow:row nowrap!important;align-items:center;gap:8px;width:100%;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;padding:7px 4px 12px;margin:0 0 12px;scrollbar-width:thin;overscroll-behavior-x:contain}
+#adminPanel #odcAdminMainNav .odc-admin-main-button{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;white-space:nowrap!important;min-height:44px;padding:11px 15px!important;border:1px solid #cbd7e8!important;border-radius:10px!important;background:#f0f4fa!important;color:#31445f!important;font-size:14px!important;font-weight:800!important;box-shadow:none!important}
+#adminPanel #odcAdminMainNav .odc-admin-main-button[aria-expanded="true"]{background:#195b9f!important;border-color:#195b9f!important;color:#fff!important}
+#adminPanel .odc-admin-subnav-horizontal .odc-admin-sub-button{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto!important;white-space:nowrap!important;min-height:40px;padding:9px 13px!important;border:1px solid #d7e1ef!important;border-radius:9px!important;background:#fff!important;color:#405674!important;font-size:13px!important;font-weight:750!important;box-shadow:none!important}
+#adminPanel .odc-admin-subnav-horizontal .odc-admin-sub-button[aria-expanded="true"]{background:#e6f2ff!important;border-color:#4389d2!important;color:#145ca7!important}
+#adminPanel .odc-admin-main-panel{display:block;width:100%;box-sizing:border-box;border:1px solid #d8e2ef;border-radius:13px;padding:13px;background:#f9fbff;margin:0 0 14px}
 #adminPanel .odc-admin-main-panel[hidden],#adminPanel .odc-admin-sub-panel[hidden]{display:none!important}
-#adminPanel .odc-admin-main-panel>* ,#adminPanel .odc-admin-sub-panel>*{max-width:100%;box-sizing:border-box}
-#adminPanel .odc-admin-subnav-horizontal{border-bottom:1px solid #e2e9f2;margin-bottom:13px}
+#adminPanel .odc-admin-subnav-horizontal{border-bottom:1px solid #e2e9f2;margin:0 0 13px}
+#adminPanel .odc-admin-sub-panel{width:100%;box-sizing:border-box;border:1px solid #dfe6ef;border-left:5px solid #7196c4;border-radius:10px;padding:14px;background:#fff;margin:0 0 12px}
+#adminPanel .odc-admin-sub-panel>*{max-width:100%;box-sizing:border-box}
 #adminPanel #odcAdminMainNav::-webkit-scrollbar,#adminPanel .odc-admin-subnav-horizontal::-webkit-scrollbar{height:7px}
 #adminPanel #odcAdminMainNav::-webkit-scrollbar-thumb,#adminPanel .odc-admin-subnav-horizontal::-webkit-scrollbar-thumb{background:#bdcbe0;border-radius:20px}
-@media(max-width:650px){#adminPanel #odcAdminMainNav .odc-admin-main-button{padding:10px 12px!important;font-size:12px!important}#adminPanel .odc-admin-subnav-horizontal .odc-admin-sub-button{padding:9px 11px!important;font-size:12px!important}#adminPanel .odc-admin-main-panel,#adminPanel .odc-admin-sub-panel{padding:9px}}
+@media(max-width:650px){#adminPanel #odcAdminMainNav .odc-admin-main-button{padding:10px 12px!important;font-size:12px!important}#adminPanel .odc-admin-subnav-horizontal .odc-admin-sub-button{padding:8px 10px!important;font-size:12px!important}#adminPanel .odc-admin-main-panel,#adminPanel .odc-admin-sub-panel{padding:9px}}
 </style>
 <script id="odc-admin-horizontal-layout-js">
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- let converted=false;
+ const order=['shorthand','typing','results','quiz','users','pdf','faq','settings','other'];
+ let done=false,tries=0;
+ function makeSub(sub,mainPanel,subNav,subPanels,mainKey,index){
+  const summary=sub.querySelector(':scope > summary');
+  const title=(summary?.textContent||'Management').trim();
+  const key=mainKey+'-sub-'+index;
+  const b=document.createElement('button');b.type='button';b.className='odc-admin-sub-button';b.textContent=title;b.dataset.target=key;b.setAttribute('aria-expanded','false');
+  const body=document.createElement('section');body.className='odc-admin-sub-panel';body.dataset.panel=key;body.hidden=true;
+  const content=sub.querySelector(':scope > .odc-final-admin-sub-content');
+  if(content){while(content.firstChild)body.appendChild(content.firstChild);}
+  else{Array.from(sub.children).filter(x=>x!==summary).forEach(x=>body.appendChild(x));}
+  subNav.appendChild(b);subPanels.appendChild(body);sub.remove();
+ }
  function convert(){
   const panel=$('adminPanel');
-  if(!panel||panel.dataset.odcFinalAdminLayout!=='1'||converted)return false;
+  if(!panel||panel.dataset.odcFinalAdminLayout!=='1')return false;
+  if(panel.querySelector('#odcAdminHorizontalWorkspace'))return true;
   const mains=Array.from(panel.querySelectorAll(':scope > details.odc-final-admin-main'));
   if(!mains.length)return false;
   const workspace=document.createElement('div');workspace.id='odcAdminHorizontalWorkspace';
   const mainNav=document.createElement('nav');mainNav.id='odcAdminMainNav';mainNav.setAttribute('aria-label','Admin sections');
   const mainPanels=document.createElement('div');mainPanels.id='odcAdminMainPanels';
   workspace.append(mainNav,mainPanels);
-  mains.forEach((main,index)=>{
-   const mainSummary=main.querySelector(':scope > summary');
-   const mainTitle=(mainSummary?.textContent||'Admin Section').trim();
-   const key=main.dataset.adminMain||('section-'+index);
-   const mainButton=document.createElement('button');mainButton.type='button';mainButton.className='odc-admin-main-button';mainButton.textContent=mainTitle;mainButton.setAttribute('aria-expanded','false');mainButton.dataset.target=key;
+  mains.sort((a,b)=>{const ai=order.indexOf(a.dataset.adminMain),bi=order.indexOf(b.dataset.adminMain);return (ai<0?99:ai)-(bi<0?99:bi);});
+  mains.forEach((main,mi)=>{
+   const summary=main.querySelector(':scope > summary');
+   const title=(summary?.textContent||'Admin Section').trim();
+   const key=main.dataset.adminMain||('section-'+mi);
+   const button=document.createElement('button');button.type='button';button.className='odc-admin-main-button';button.textContent=title;button.dataset.target=key;button.setAttribute('aria-expanded','false');
    const mainPanel=document.createElement('section');mainPanel.className='odc-admin-main-panel';mainPanel.dataset.panel=key;mainPanel.hidden=true;
-   const mainContent=main.querySelector(':scope > .odc-final-admin-content');
-   const subs=Array.from(mainContent?.querySelectorAll(':scope > details.odc-final-admin-sub')||[]);
-   const subNav=document.createElement('nav');subNav.className='odc-admin-subnav-horizontal';subNav.setAttribute('aria-label',mainTitle+' subsections');
+   const content=main.querySelector(':scope > .odc-final-admin-content');
+   const subs=Array.from(content?.querySelectorAll(':scope > details.odc-final-admin-sub')||[]);
+   const subNav=document.createElement('nav');subNav.className='odc-admin-subnav-horizontal';subNav.setAttribute('aria-label',title+' subsections');
    const subPanels=document.createElement('div');subPanels.className='odc-admin-subpanels';
-   // Preserve any direct controls that are not inside a named subsection.
-   if(mainContent){Array.from(mainContent.childNodes).forEach(node=>{if(node.nodeType===1&&node.matches('details.odc-final-admin-sub'))return;if(node.nodeType===3&&!node.textContent.trim())return;subPanels.appendChild(node);});}
-   subs.forEach((sub,subIndex)=>{
-    const summary=sub.querySelector(':scope > summary');
-    const title=(summary?.textContent||'Management').trim();
-    const subKey=key+'-sub-'+subIndex;
-    const subButton=document.createElement('button');subButton.type='button';subButton.className='odc-admin-sub-button';subButton.textContent=title;subButton.setAttribute('aria-expanded','false');subButton.dataset.target=subKey;
-    const subPanel=document.createElement('section');subPanel.className='odc-admin-sub-panel';subPanel.dataset.panel=subKey;subPanel.hidden=true;
-    const content=sub.querySelector(':scope > .odc-final-admin-sub-content');
-    if(content)while(content.firstChild)subPanel.appendChild(content.firstChild);
-    subNav.appendChild(subButton);subPanels.appendChild(subPanel);
-   });
-   // Main content order: subsection selector row, then only the selected subsection body.
-   if(subs.length){mainPanel.append(subNav,subPanels);}
-   mainNav.appendChild(mainButton);mainPanels.appendChild(mainPanel);
-   main.remove();
+   // Any direct controls are preserved in a selectable General subsection.
+   const direct=[];
+   if(content){Array.from(content.childNodes).forEach(n=>{if(n.nodeType===1&&n.matches('details.odc-final-admin-sub'))return;if(n.nodeType===3&&!n.textContent.trim())return;direct.push(n);});}
+   if(direct.length){
+    const general=document.createElement('section');general.className='odc-admin-sub-panel';general.hidden=true;general.dataset.panel=key+'-general';
+    const gb=document.createElement('button');gb.type='button';gb.className='odc-admin-sub-button';gb.textContent='General';gb.dataset.target=key+'-general';gb.setAttribute('aria-expanded','false');subNav.appendChild(gb);
+    direct.forEach(n=>general.appendChild(n));subPanels.appendChild(general);
+   }
+   subs.forEach((sub,si)=>makeSub(sub,mainPanel,subNav,subPanels,key,si+(direct.length?1:0)));
+   if(subNav.children.length)mainPanel.append(subNav,subPanels);
+   mainNav.appendChild(button);mainPanels.appendChild(mainPanel);main.remove();
   });
-  // Insert navigation after the panel heading/note, not at the bottom of the page.
   const note=panel.querySelector(':scope > .admin-note');
-  if(note&&note.nextSibling)panel.insertBefore(workspace,note.nextSibling);else panel.appendChild(workspace);
-  mainNav.addEventListener('click',event=>{
-   const button=event.target.closest('.odc-admin-main-button');if(!button)return;
-   const target=button.dataset.target,wasOpen=button.getAttribute('aria-expanded')==='true';
-   mainNav.querySelectorAll('.odc-admin-main-button').forEach(b=>b.setAttribute('aria-expanded','false'));
-   mainPanels.querySelectorAll('.odc-admin-main-panel').forEach(p=>p.hidden=true);
-   if(!wasOpen){button.setAttribute('aria-expanded','true');const chosen=mainPanels.querySelector(`[data-panel="${CSS.escape(target)}"]`);if(chosen)chosen.hidden=false;}
+  if(note)note.insertAdjacentElement('afterend',workspace);else panel.insertBefore(workspace,panel.firstChild);
+  mainNav.addEventListener('click',e=>{
+   const b=e.target.closest('.odc-admin-main-button');if(!b)return;
+   const open=b.getAttribute('aria-expanded')==='true';
+   mainNav.querySelectorAll('.odc-admin-main-button').forEach(x=>x.setAttribute('aria-expanded','false'));
+   mainPanels.querySelectorAll('.odc-admin-main-panel').forEach(x=>x.hidden=true);
+   if(!open){b.setAttribute('aria-expanded','true');const p=Array.from(mainPanels.children).find(x=>x.dataset.panel===b.dataset.target);if(p)p.hidden=false;}
   });
-  workspace.addEventListener('click',event=>{
-   const button=event.target.closest('.odc-admin-sub-button');if(!button)return;
-   const nav=button.closest('.odc-admin-subnav-horizontal');const panels=nav?.nextElementSibling;if(!nav||!panels)return;
-   const target=button.dataset.target,wasOpen=button.getAttribute('aria-expanded')==='true';
-   nav.querySelectorAll('.odc-admin-sub-button').forEach(b=>b.setAttribute('aria-expanded','false'));
-   panels.querySelectorAll('.odc-admin-sub-panel').forEach(p=>p.hidden=true);
-   if(!wasOpen){button.setAttribute('aria-expanded','true');const chosen=panels.querySelector(`[data-panel="${CSS.escape(target)}"]`);if(chosen)chosen.hidden=false;}
+  workspace.addEventListener('click',e=>{
+   const b=e.target.closest('.odc-admin-sub-button');if(!b)return;
+   const nav=b.closest('.odc-admin-subnav-horizontal'),panels=nav?.nextElementSibling;if(!nav||!panels)return;
+   const open=b.getAttribute('aria-expanded')==='true';
+   nav.querySelectorAll('.odc-admin-sub-button').forEach(x=>x.setAttribute('aria-expanded','false'));
+   panels.querySelectorAll('.odc-admin-sub-panel').forEach(x=>x.hidden=true);
+   if(!open){b.setAttribute('aria-expanded','true');const p=Array.from(panels.children).find(x=>x.dataset.panel===b.dataset.target);if(p)p.hidden=false;}
   });
-  converted=true;panel.dataset.odcAdminHorizontalLayout='1';
-  return true;
+  panel.dataset.odcAdminHorizontalLayout='1';done=true;return true;
  }
- let attempts=0;const timer=setInterval(()=>{attempts++;if(convert()||attempts>120)clearInterval(timer);},250);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',convert);
+ function start(){tries++;if(convert())return;if(tries<160)setTimeout(start,200);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
