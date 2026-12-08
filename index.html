@@ -2206,4 +2206,56 @@ odcSetTypingFontSize(18);
 })();
 
 </script>
+
+<script id="odc-admin-default-closed-fix">
+/* Final admin disclosure fix: dynamically mounted management panels must start closed. */
+(function(){
+  'use strict';
+  const ids = [
+    ['odcAudioAdmin', '🎧 Audio Dictation Management'],
+    ['odcFaqAdmin', '❓ FAQ Management'],
+    ['odcContactAdmin', '📞 Contact Details Management'],
+    ['odcSiteSettingsCard', '⚙️ Website & Student Experience Settings']
+  ];
+  const styleId='odc-admin-default-closed-style';
+  if(!document.getElementById(styleId)){
+    const style=document.createElement('style'); style.id=styleId;
+    style.textContent=`#adminPanel details.odc-admin-group.odc-dynamic-admin-group{margin:12px 0;padding:12px 14px;border:1px solid #e5eaf2;border-radius:14px;background:#fbfcff;box-shadow:var(--odc-shadow,0 2px 8px rgba(20,40,80,.06))}#adminPanel details.odc-dynamic-admin-group>summary{cursor:pointer;font-weight:700;color:#284d91;padding:5px 0}#adminPanel details.odc-dynamic-admin-group[open]>summary{margin-bottom:10px}#adminPanel details.odc-dynamic-admin-group>.odc-dynamic-admin-content{display:block}`;
+    document.head.appendChild(style);
+  }
+  function wrapPanels(){
+    const panel=document.getElementById('adminPanel'); if(!panel)return;
+    ids.forEach(([id,label])=>{
+      const node=document.getElementById(id); if(!node||node.dataset.odcClosedWrapped==='1')return;
+      if(node.parentElement?.matches('details.odc-dynamic-admin-group')){node.dataset.odcClosedWrapped='1';return;}
+      const group=document.createElement('details');
+      group.className='odc-admin-group odc-dynamic-admin-group';
+      group.open=false;
+      group.dataset.odcManagedPanel=id;
+      const summary=document.createElement('summary');
+      const heading=node.querySelector('h3,h2,h4');
+      summary.textContent=heading?.textContent?.trim()||label;
+      const content=document.createElement('div');content.className='odc-dynamic-admin-content';
+      node.parentNode.insertBefore(group,node);
+      group.appendChild(summary);group.appendChild(content);content.appendChild(node);
+      node.dataset.odcClosedWrapped='1';
+    });
+  }
+  function init(){
+    wrapPanels();
+    const panel=document.getElementById('adminPanel'); if(!panel||panel.dataset.odcClosedObserver==='1')return;
+    panel.dataset.odcClosedObserver='1';
+    const observer=new MutationObserver(()=>wrapPanels());
+    observer.observe(panel,{childList:true,subtree:true});
+    panel.addEventListener('toggle',e=>{
+      const opened=e.target;
+      if(!(opened instanceof HTMLDetailsElement)||!opened.matches('details.odc-dynamic-admin-group')||!opened.open)return;
+      panel.querySelectorAll('details.odc-dynamic-admin-group[open]').forEach(other=>{if(other!==opened)other.open=false;});
+    },true);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  window.odcEnsureAdminPanelsClosed=init;
+})();
+</script>
+
 </body></html>
