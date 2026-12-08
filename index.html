@@ -2206,142 +2206,190 @@ odcSetTypingFontSize(18);
 })();
 
 </script>
-
-<style id="odc-final-horizontal-admin-style-base">#adminPanel .odc-admin-main-nav{scroll-behavior:smooth}#adminPanel .odc-admin-workspace{width:100%}</style>
-<script id="odc-final-horizontal-admin-navigation">
-/* ODC FINAL ADMIN NAVIGATION — moves existing controls; does not recreate or delete data/forms. */
+<script id="odc-simple-admin-layout-final">
 (function(){
- 'use strict';
- const $=id=>document.getElementById(id);
- const css=`
- #adminPanel .odc-admin-main-nav{display:flex!important;flex-wrap:nowrap!important;gap:8px;overflow-x:auto;white-space:nowrap;padding:10px 8px;margin:14px 0 12px;border:1px solid #d7e2f1;border-radius:12px;background:#f3f7fd;scrollbar-width:thin}
- #adminPanel .odc-admin-main-nav button{flex:0 0 auto;white-space:nowrap;margin:0;padding:10px 14px;border:1px solid #cbd8e9;border-radius:9px;background:#fff;font-weight:700}
- #adminPanel .odc-admin-main-nav button.active{background:#245da8;color:#fff;border-color:#245da8}
- #adminPanel .odc-admin-subnav{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;white-space:nowrap;padding:9px 8px;margin:0 0 12px;border:1px solid #d8e8dc;border-radius:11px;background:#f1f8f3;scrollbar-width:thin}
- #adminPanel .odc-admin-subnav button{flex:0 0 auto;white-space:nowrap;margin:0;padding:9px 13px;border:1px solid #c9ddce;border-radius:8px;background:#fff;color:#205c36;font-weight:700}
- #adminPanel .odc-admin-subnav button.active{background:#267447;color:#fff;border-color:#267447}
- #adminPanel .odc-admin-workspace{min-width:0}
- #adminPanel .odc-admin-main-view[hidden],#adminPanel .odc-admin-sub-view[hidden]{display:none!important}
- #adminPanel .odc-admin-sub-view{min-width:0;padding:12px 0 4px}
- #adminPanel .odc-admin-sub-view>details.odc-admin-group{margin:0 0 12px}
- #adminPanel .odc-admin-sub-view>section,#adminPanel .odc-admin-sub-view>.odc-control-card{margin-top:0}
- @media(max-width:650px){#adminPanel .odc-admin-main-nav button,#adminPanel .odc-admin-subnav button{padding:9px 11px;font-size:13px}}
- `;
- function style(){if($('odcFinalHorizontalAdminStyle'))return;const s=document.createElement('style');s.id='odcFinalHorizontalAdminStyle';s.textContent=css;document.head.appendChild(s);}
- function titleOf(node){return (node?.querySelector('summary')?.textContent||node?.querySelector('h3')?.textContent||'').replace(/[📚✍️⌨️📊➕🧠👥🎧❓📞⚙️]/gu,'').trim().toLowerCase();}
- function collectExtra(extra){
-  if(!extra)return [];
-  extra.classList.remove('hidden');
-  const nav=extra.querySelector('.odc-admin-nav');if(nav)nav.remove();
-  const children=[...extra.children]; const groups=[]; let cur=null;
-  children.forEach(n=>{
-   if(n.tagName==='H3'){
-    cur={heading:n,nodes:[n]};groups.push(cur);
-   }else if(cur){cur.nodes.push(n);}
-   else if(n.classList?.contains('divider')){/* divider before first section is structural only */}
-   else if(n.textContent?.trim()){
-    cur={heading:null,nodes:[n]};groups.push(cur);
-   }
-  });
-  return groups.map(g=>{
-   const d=document.createElement('details');d.className='odc-admin-group';d.open=false;
-   const summary=document.createElement('summary');summary.textContent=g.heading?.textContent?.trim()||'Management';d.appendChild(summary);
-   g.nodes.forEach(n=>{if(n!==g.heading){n.classList?.remove('odc-admin-view-hidden');d.appendChild(n);}});
-   return d;
-  });
- }
- function build(){
-  const admin=$('adminPanel');if(!admin||admin.dataset.odcFinalHorizontal==='1')return false;
-  const note=admin.querySelector('.admin-note');if(!note)return false;
-  // Keep the original controls in place as live DOM nodes; only wrap and relocate them.
-  const oldNav=admin.querySelectorAll('.odc-admin-main-nav,.odc-admin-subnav');oldNav.forEach(n=>n.remove());
-  const directGroups=[...admin.querySelectorAll(':scope > details.odc-admin-group')];
-  if(!directGroups.length)return false;
-  const extra=$('adminAdditions');
-  const extraGroups=collectExtra(extra);
-  const audio=$('odcAudioAdmin'),faq=$('odcFaqAdmin'),contact=$('odcContactAdmin'),settings=$('odcSiteSettingsCard');
-  const groups={shorthand:[],typing:[],results:[],quiz:[],users:[],pdf:[]};
-  directGroups.forEach(g=>{
-   g.classList.remove('odc-admin-view-hidden');
-   const t=titleOf(g);
-   if(t.includes('add shorthand exercise'))groups.shorthand.push({label:'Photo Exercises',node:g});
-   else if(t.includes('kailash chandra'))groups.shorthand.push({label:'Kailash Chandra',node:g});
-   else if(t.includes('manage shorthand passages'))groups.shorthand.push({label:'General / Legal Matter',node:g});
-   else if(t.includes('english typing'))groups.typing.push({label:'Passage Management',node:g});
-   else if(t.includes('student practice results'))groups.results.push({label:'Practice Results',node:g});
-   else groups.shorthand.push({label:g.querySelector('summary')?.textContent?.trim()||'Other Shorthand Tools',node:g});
-  });
-  extraGroups.forEach(g=>{
-   const t=titleOf(g);
-   if(t.includes('registered profiles'))groups.users.push({label:'Registered Profiles',node:g});
-   else if(t.includes('pdf')||t.includes('study material'))groups.pdf.push({label:'PDF Management',node:g});
-   else groups.quiz.push({label:'Quiz Management',node:g});
-  });
-  // Remove only now-empty source wrapper; all of its content nodes have been moved into details.
-  if(extra){extra.classList.remove('hidden');extra.remove();}
-  const nav=document.createElement('nav');nav.className='odc-admin-main-nav';nav.setAttribute('aria-label','Admin main sections');
-  const workspace=document.createElement('div');workspace.className='odc-admin-workspace';
-  const mainDefs=[
-   ['shorthand','Shorthand',groups.shorthand],['typing','English Typing',groups.typing],['results','Results',groups.results],
-   ['quiz','Quiz & Test Management',groups.quiz],['users','Students',groups.users],['pdf','PDF Library',groups.pdf],
-   ['faqcontact','FAQ & Contact',[]],['settings','Website Settings',[]]
-  ];
-  const mainViews={};let activeMain=null;
-  mainDefs.forEach(([key,label,items])=>{
-   const b=document.createElement('button');b.type='button';b.dataset.main=key;b.textContent=label;nav.appendChild(b);
-   const view=document.createElement('section');view.className='odc-admin-main-view';view.dataset.view=key;view.hidden=true;
-   const subnav=document.createElement('nav');subnav.className='odc-admin-subnav';subnav.setAttribute('aria-label',label+' subsections');
-   const subHost=document.createElement('div');subHost.className='odc-admin-sub-host';view.append(subnav,subHost);
-   const subs=[];
-   items.forEach((item,i)=>{
-    const sb=document.createElement('button');sb.type='button';sb.dataset.sub=String(i);sb.textContent=item.label;subnav.appendChild(sb);
-    const sv=document.createElement('div');sv.className='odc-admin-sub-view';sv.hidden=true;sv.appendChild(item.node);subHost.appendChild(sv);subs.push({button:sb,view:sv});
-   });
-   if(key==='faqcontact'){
-    const arr=[['FAQ Management',faq],['Contact Details Management',contact]].filter(x=>x[1]);
-    arr.forEach(([name,node],i)=>{const sb=document.createElement('button');sb.type='button';sb.dataset.sub=String(i);sb.textContent=name;subnav.appendChild(sb);const sv=document.createElement('div');sv.className='odc-admin-sub-view';sv.hidden=true;sv.appendChild(node);subHost.appendChild(sv);subs.push({button:sb,view:sv});});
-   }
-   if(key==='settings'&&settings){const sb=document.createElement('button');sb.type='button';sb.dataset.sub='0';sb.textContent='Website Settings';subnav.appendChild(sb);const sv=document.createElement('div');sv.className='odc-admin-sub-view';sv.hidden=true;sv.appendChild(settings);subHost.appendChild(sv);subs.push({button:sb,view:sv});}
-   // Audio Dictation is a Shorthand subsection and retains its existing editor/actions.
-   if(key==='shorthand'&&audio){const sb=document.createElement('button');sb.type='button';sb.dataset.sub=String(subs.length);sb.textContent='Audio Dictation';subnav.appendChild(sb);const sv=document.createElement('div');sv.className='odc-admin-sub-view';sv.hidden=true;sv.appendChild(audio);subHost.appendChild(sv);subs.push({button:sb,view:sv});}
-   // Split General and Legal as separate buttons while reusing the same original passage form/list.
-   if(key==='shorthand'){
-    const passageIndex=subs.findIndex(x=>/general \/ legal/i.test(x.button.textContent));
-    if(passageIndex>=0){
-     const entry=subs[passageIndex];entry.button.textContent='General Matter';
-     const legalButton=document.createElement('button');legalButton.type='button';legalButton.dataset.sub='legal';legalButton.textContent='Legal Matter';subnav.insertBefore(legalButton,entry.button.nextSibling);
-     const legalView=document.createElement('div');legalView.className='odc-admin-sub-view';legalView.hidden=true;legalView.appendChild(document.createElement('div'));legalView.firstChild.textContent='';subHost.insertBefore(legalView,entry.view.nextSibling);
-     // Both tabs operate the same original passage manager; the select value is set on open.
-     subs.push({button:legalButton,view:legalView,linkedView:entry.view,category:'legal'});entry.category='general';
-    }
-   }
-   function closeSubs(){subs.forEach(x=>{x.view.hidden=true;x.button.classList.remove('active');if(x.linkedView)x.linkedView.hidden=true;});}
-   function openSub(item){const isOpen=!item.view.hidden;closeSubs();if(isOpen)return;item.button.classList.add('active');item.view.hidden=false;if(item.linkedView)item.linkedView.hidden=false;
-    if(item.category){const sel=$('typingMatterCategory');if(sel){sel.value=item.category;sel.dispatchEvent(new Event('change',{bubbles:true}));}}
-    if(item.view.querySelector('#odcAudioAdmin'))window.odcAudioLoadAdmin?.();
-   }
-   subnav.addEventListener('click',e=>{const b=e.target.closest('button[data-sub]');if(!b)return;const item=subs.find(x=>x.button===b);if(item)openSub(item);});
-   mainViews[key]={button:b,view,subnav,subs,closeSubs};workspace.appendChild(view);
-   b.addEventListener('click',()=>{
-    if(activeMain===key){view.hidden=true;b.classList.remove('active');closeSubs();activeMain=null;return;}
-    Object.entries(mainViews).forEach(([k,x])=>{x.view.hidden=true;x.button.classList.remove('active');x.closeSubs();});
-    activeMain=key;view.hidden=false;b.classList.add('active');
-    // If there is exactly one subsection, keep it closed until explicitly selected.
-   });
-  });
-  note.insertAdjacentElement('afterend',nav);nav.insertAdjacentElement('afterend',workspace);
-  // Any unclassified existing direct children are preserved under a clearly labeled Other Tools subsection.
-  const keep=[...admin.children].filter(n=>n!==admin.querySelector('h2')&&n!==note&&n!==nav&&n!==workspace&&n.classList?.contains('divider')===false);
-  // Original details are now all moved. Remove only empty structural divider nodes left at admin root.
-  [...admin.children].forEach(n=>{if(n.classList?.contains('divider'))n.remove();});
-  admin.dataset.odcFinalHorizontal='1';
-  // Replace the older wrapper's automatic default selection: all groups start closed.
-  admin._odcFinalClose=()=>{Object.values(mainViews).forEach(x=>{x.view.hidden=true;x.button.classList.remove('active');x.closeSubs();});activeMain=null;};
-  return true;
- }
- function start(){style();let tries=0;const timer=setInterval(()=>{tries++;const ready=build();if(ready||tries>40){clearInterval(timer);if(ready){const old=window.showPanel; if(typeof old==='function'&&!old.__odcFinalWrapped){const wrapped=function(name){const r=old.apply(this,arguments);if(name==='admin'){setTimeout(()=>{$('adminPanel')?._odcFinalClose?.();},0);}return r;};wrapped.__odcFinalWrapped=true;window.showPanel=wrapped;}}}},150);}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const hide = el => { if(el) el.classList.add('hidden'); };
+  const show = el => { if(el) el.classList.remove('hidden'); };
 
+  function initAdminLayout(){
+    const admin = $('adminPanel');
+    if(!admin || admin.dataset.odcSimpleLayout === '1') return;
+    admin.dataset.odcSimpleLayout = '1';
+
+    // This settings card is postponed. Its feature code and stored settings remain untouched.
+    const postponedSettings = $('odcSiteSettingsCard');
+    if(postponedSettings) hide(postponedSettings);
+
+    // Remove navigation created by earlier layout versions; do not remove management forms.
+    admin.querySelectorAll('.odc-admin-main-nav,.odc-admin-subnav,.odc-simple-main-nav,.odc-simple-main-content').forEach(n=>n.remove());
+    const extra = $('adminAdditions');
+    extra?.querySelectorAll('.odc-admin-nav').forEach(n=>n.remove());
+
+    const note = admin.querySelector('.admin-note');
+    const nav = document.createElement('nav');
+    nav.className = 'odc-simple-main-nav';
+    nav.setAttribute('aria-label','Admin sections');
+    nav.innerHTML = [
+      ['shorthand','Shorthand'],['typing','English Typing'],['results','Results'],
+      ['quiz','Quiz'],['students','Students'],['pdf','PDF Library'],['faq','FAQ & Contact']
+    ].map(([k,t])=>`<button type="button" data-main="${k}" aria-expanded="false">${t}</button>`).join('');
+    if(note) note.insertAdjacentElement('afterend',nav); else admin.insertBefore(nav,admin.children[1]||null);
+
+    // Capture the original management blocks before moving them. The blocks themselves are
+    // reused, so existing IDs, event handlers, forms, paid flags and saved-data lists survive.
+    const oldGroups = [...admin.querySelectorAll('details.odc-admin-group')];
+    const shorthand = oldGroups.filter(g=>/shorthand|kailash chandra/i.test(g.querySelector('summary')?.textContent||''));
+    const english = oldGroups.filter(g=>/english typing/i.test(g.querySelector('summary')?.textContent||''));
+    const results = oldGroups.filter(g=>/student practice results/i.test(g.querySelector('summary')?.textContent||''));
+
+    const extraBuckets = {quiz:[],students:[],pdf:[]};
+    if(extra){
+      let current=null;
+      [...extra.children].forEach(node=>{
+        if(node.tagName==='H3'){
+          const title=node.textContent.toLowerCase();
+          current=title.includes('registered profiles')?'students':
+            (title.includes('important study material')||title.includes('uploaded pdf'))?'pdf':'quiz';
+        }
+        if(current) extraBuckets[current].push(node);
+      });
+    }
+
+    const audioAdmin=$('odcAudioAdmin'), faqAdmin=$('odcFaqAdmin'), contactAdmin=$('odcContactAdmin');
+
+    // Earlier tab scripts left stale display classes on groups and the Quiz/Students/PDF nodes.
+    // Clear only organizer-generated classes. Keep genuine status/edit controls hidden as intended.
+    admin.querySelectorAll('.odc-admin-view-hidden').forEach(n=>n.classList.remove('odc-admin-view-hidden'));
+    oldGroups.forEach(g=>{g.classList.remove('hidden','odc-admin-view-hidden');g.open=false;});
+    const intentionalHiddenIds=new Set(['quizCancelEditButton','learnAdminMessage']);
+    if(extra){
+      [...extra.children].forEach(n=>{
+        n.classList.remove('odc-admin-view-hidden');
+        if(n.classList?.contains('hidden')&&!intentionalHiddenIds.has(n.id)) n.classList.remove('hidden');
+      });
+    }
+
+    // Keep all original DOM nodes connected in a hidden holding area until their subsection is
+    // selected. This is important: existing Supabase loaders use getElementById(), so detached
+    // nodes made saved Quiz/Student/PDF/FAQ/Audio data appear blank.
+    let stash=$('odcAdminContentStash');
+    if(!stash){stash=document.createElement('div');stash.id='odcAdminContentStash';stash.className='hidden';stash.setAttribute('aria-hidden','true');admin.appendChild(stash);}
+    [...oldGroups,audioAdmin,faqAdmin,contactAdmin,extra].filter(Boolean).forEach(node=>stash.appendChild(node));
+
+    const mainContent=document.createElement('div');
+    mainContent.className='odc-simple-main-content';
+    nav.insertAdjacentElement('afterend',mainContent);
+
+    const labelForShorthand=g=>{
+      const t=g.querySelector('summary')?.textContent||'Shorthand Management';
+      if(/add shorthand exercise/i.test(t))return 'Add Exercise';
+      if(/existing shorthand exercises/i.test(t))return 'Saved Exercises';
+      if(/kailash chandra/i.test(t))return 'Kailash Volumes';
+      if(/manage shorthand passages/i.test(t))return 'Add Passage';
+      if(/existing shorthand passages/i.test(t))return 'Saved Passages';
+      return t.replace(/[➕📚✍️]/g,'').trim();
+    };
+    const mainDefs=[
+      {key:'shorthand',subs:shorthand.map(g=>({label:labelForShorthand(g),nodes:[g]})).concat(audioAdmin?[{label:'Audio Dictation',nodes:[audioAdmin]}]:[])},
+      {key:'typing',subs:english.map(g=>({label:/existing/i.test(g.querySelector('summary')?.textContent||'')?'Saved Passages':'Passage Management',nodes:[g]}))},
+      {key:'results',subs:results.map(g=>({label:'Practice Results',nodes:[g]}))},
+      {key:'quiz',subs:extraBuckets.quiz.length?[{label:'Quiz Management',nodes:extraBuckets.quiz}]:[]},
+      {key:'students',subs:extraBuckets.students.length?[{label:'Student Profiles',nodes:extraBuckets.students}]:[]},
+      {key:'pdf',subs:extraBuckets.pdf.length?[{label:'PDF Management',nodes:extraBuckets.pdf}]:[]},
+      {key:'faq',subs:[...(faqAdmin?[{label:'FAQ Management',nodes:[faqAdmin]}]:[]),...(contactAdmin?[{label:'Contact Details',nodes:[contactAdmin]}]:[])]}
+    ];
+
+    const state={main:null,sub:null};
+    function clearLegacyVisibility(){
+      stash.querySelectorAll('.odc-admin-view-hidden').forEach(n=>n.classList.remove('odc-admin-view-hidden'));
+      oldGroups.forEach(g=>g.classList.remove('odc-admin-view-hidden'));
+    }
+    function closeAll(){
+      state.main=null;state.sub=null;
+      clearLegacyVisibility();
+      nav.querySelectorAll('button[data-main]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-expanded','false');});
+      mainContent.replaceChildren();
+    }
+    function activateMain(key,button){
+      if(state.main===key){closeAll();return;}
+      state.main=key;state.sub=null;
+      nav.querySelectorAll('button[data-main]').forEach(b=>{const on=b===button;b.classList.toggle('active',on);b.setAttribute('aria-expanded',String(on));});
+      mainContent.replaceChildren();
+      const def=mainDefs.find(x=>x.key===key);if(!def)return;
+      const view=document.createElement('section');view.className='odc-simple-main-view';view.dataset.mainView=key;
+      const subnav=document.createElement('nav');subnav.className='odc-simple-sub-nav';subnav.setAttribute('aria-label',key+' subsections');
+      const body=document.createElement('div');body.className='odc-simple-sub-content';
+      if(!def.subs.length)body.innerHTML='<p class="muted">No management items are available in this section.</p>';
+      def.subs.forEach((sub,i)=>{
+        const b=document.createElement('button');b.type='button';b.textContent=sub.label;b.dataset.sub=String(i);b.setAttribute('aria-expanded','false');subnav.appendChild(b);
+        const pane=document.createElement('section');pane.className='odc-simple-sub-pane hidden';pane.dataset.subPane=String(i);
+        sub.nodes.forEach(node=>{if(node){node.classList.remove('odc-admin-view-hidden');if(!intentionalHiddenIds.has(node.id))node.classList.remove('hidden');pane.appendChild(node);}});
+        pane.querySelectorAll('details.odc-admin-group').forEach(d=>{d.open=true;});
+        body.appendChild(pane);
+        b.addEventListener('click',()=>{
+          if(state.sub===i){state.sub=null;b.classList.remove('active');b.setAttribute('aria-expanded','false');hide(pane);return;}
+          state.sub=i;
+          [...subnav.querySelectorAll('button')].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-expanded',String(on));});
+          body.querySelectorAll('.odc-simple-sub-pane').forEach(p=>hide(p));show(pane);
+          // Refresh saved records only after the real controls are back in the visible document.
+          setTimeout(()=>{
+            try{
+              if(key==='quiz'){
+                if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length&&typeof window.addQuizQuestionEditor==='function')window.addQuizQuestionEditor();
+                if(typeof window.loadAdminQuizList==='function')window.loadAdminQuizList();
+              }
+              if(key==='students'&&typeof window.loadAdminUsers==='function')window.loadAdminUsers();
+              if(key==='pdf'&&typeof window.loadAdminPdfs==='function')window.loadAdminPdfs();
+              if(key==='results'&&typeof window.loadResults==='function')window.loadResults();
+              if(key==='shorthand'){
+                if(typeof window.loadAdminExercises==='function')window.loadAdminExercises();
+                if(typeof window.loadAdminTyping==='function')window.loadAdminTyping();
+                if(typeof window.loadKailashVolumes==='function')window.loadKailashVolumes(true);
+              }
+              if(key==='typing'&&typeof window.loadAdminEnglishTyping==='function')window.loadAdminEnglishTyping();
+            }catch(err){console.warn('Admin section refresh failed:',err);}
+          },0);
+        });
+      });
+      view.append(subnav,body);mainContent.appendChild(view);
+    }
+    nav.addEventListener('click',e=>{const b=e.target.closest('button[data-main]');if(b)activateMain(b.dataset.main,b);});
+
+    // The legacy organizer's delayed tab callback must not hide the new layout's content.
+    admin._odcSetAdminTab=function(){};
+    closeAll();
+
+    if(!$('odc-simple-admin-layout-css')){
+      const st=document.createElement('style');st.id='odc-simple-admin-layout-css';
+      st.textContent=`
+        #adminPanel .odc-simple-main-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 12px;padding:10px;background:#f4f7fc;border:1px solid #dce5f3;border-radius:12px;overflow:visible}
+        #adminPanel .odc-simple-main-nav button{flex:0 1 auto;min-width:0;white-space:normal;padding:9px 13px;font-size:14px;font-weight:700;border:1px solid #cbd8eb;border-radius:9px;background:#eaf1fb;color:#254d86}
+        #adminPanel .odc-simple-main-nav button.active{background:#315da8;color:#fff;border-color:#315da8}
+        #adminPanel .odc-simple-main-content{width:100%;min-width:0}
+        #adminPanel .odc-simple-main-view{margin:0 0 14px;padding:12px;border:1px solid #dce5f3;border-radius:12px;background:#fff}
+        #adminPanel .odc-simple-sub-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0 0 12px;padding:10px;background:#f7f4ff;border:1px solid #e1d8f6;border-radius:10px;overflow:visible}
+        #adminPanel .odc-simple-sub-nav button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;padding:8px 11px;font-size:13px;font-weight:650;border:1px solid #d9cef1;border-radius:8px;background:#f0eaff;color:#62439a}
+        #adminPanel .odc-simple-sub-nav button.active{background:#6b4eaa;color:#fff;border-color:#6b4eaa}
+        #adminPanel .odc-simple-sub-content,#adminPanel .odc-simple-sub-pane{width:100%;min-width:0}
+        #adminPanel .odc-simple-sub-pane>.odc-admin-group{margin-top:0}
+        #adminPanel #odcSiteSettingsCard{display:none!important}
+        @media(max-width:600px){#adminPanel .odc-simple-main-nav button{flex:1 1 auto}#adminPanel .odc-simple-sub-nav button{flex:0 1 auto}}
+      `;document.head.appendChild(st);
+    }
+
+    // Reopening Admin always resets the accordions; loaders in the original showPanel chain
+    // still work because all content remains connected inside the hidden holding area.
+    const previousShow=window.showPanel;
+    if(typeof previousShow==='function'&&!previousShow.__odcSimpleLayoutWrapped){
+      const wrapped=function(name){const result=previousShow.apply(this,arguments);if(name==='admin')requestAnimationFrame(closeAll);return result;};
+      wrapped.__odcSimpleLayoutWrapped=true;window.showPanel=wrapped;
+    }
+  }
+  if(document.readyState==='complete')initAdminLayout();
+  else window.addEventListener('load',initAdminLayout,{once:true});
+  window.addEventListener('load',()=>setTimeout(initAdminLayout,250),{once:true});
+})();
 </script>
 </body></html>
