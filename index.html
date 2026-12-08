@@ -2139,7 +2139,7 @@ odcSetTypingFontSize(18);
   const nav=$('shorthandSubnav'); if(nav){const b=document.createElement('button');b.type='button';b.className='secondary';b.dataset.shSub='audio';b.textContent='🎧 Audio Dictation';b.onclick=()=>showAudio();nav.appendChild(b);}
   const sec=document.createElement('section');sec.id='odcAudioDictationPanel';sec.className='hidden';sec.innerHTML=`<div class="divider"></div><h3>🎧 Shorthand Audio Dictation</h3><p class="muted">Audio sunkar passage type karo. Submit par original paragraph se word-by-word checking hogi.</p><div class="odc-control-grid"><div><label for="odcAudioCategoryFilter">Category</label><select id="odcAudioCategoryFilter"><option value="">All categories</option></select></div><div><label for="odcAudioSearch">Search Dictation</label><input id="odcAudioSearch" placeholder="Search title..."></div></div><div id="odcAudioList"></div><div id="odcAudioPractice" class="hidden"></div>`;
   nav?.insertAdjacentElement('afterend',sec);
-  const adminPanel=$('adminPanel'); if(adminPanel&&!$('odcAudioAdmin')){const a=document.createElement('section');a.id='odcAudioAdmin';a.className='card';a.style.marginTop='18px';a.innerHTML=`<h3>🎧 Audio Dictation Management</h3><p class="muted">Audio aur uska original typed paragraph ek hi dictation mein save honge.</p><label>Dictation Title</label><input id="odcAudioTitle" maxlength="160" placeholder="Example: Legal Dictation 01"><label>Category / Parent Category</label><select id="odcAudioCategory"><option value="">Choose category</option></select><label>New Category (optional)</label><input id="odcAudioNewCategory" maxlength="80" placeholder="e.g. Criminal Law"><button type="button" class="secondary" id="odcAudioAddCategory">＋ Add Category</button><label>Audio File (MP3, WAV, M4A, OGG; max 30 MB)</label><input id="odcAudioFile" type="file" accept="audio/*"><label>Original Typed Paragraph</label><div id="odcAudioOriginal" class="admin-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Paste or type the exact dictation passage here..."></div><label>Difficulty</label><select id="odcAudioLevel"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select><label class="odc-toggle-line"><input type="checkbox" id="odcAudioPaid"> Paid content</label><button type="button" id="odcAudioSave">Upload Dictation</button><div id="odcAudioAdminMsg" class="status hidden"></div><h4>Categories</h4><div id="odcAudioCategoryList"></div><h4>Existing Audio Dictations</h4><div id="odcAudioAdminList"></div>`;adminPanel.appendChild(a);}
+  const adminPanel=$('adminPanel'); if(adminPanel&&!$('odcAudioAdmin')){const a=document.createElement('section');a.id='odcAudioAdmin';a.className='card';a.style.marginTop='18px';a.innerHTML=`<h3>🎧 Audio Dictation Management</h3><p class="muted">Audio aur uska original typed paragraph ek hi dictation mein save honge.</p><label>Dictation Title</label><input id="odcAudioTitle" maxlength="160" placeholder="Example: Legal Dictation 01"><label>Category / Parent Category</label><select id="odcAudioCategory"><option value="">Choose category</option></select><label>New Category (optional)</label><input id="odcAudioNewCategory" maxlength="80" placeholder="e.g. Criminal Law"><button type="button" class="secondary" id="odcAudioAddCategory">＋ Add Category</button><label>Audio File (MP3, WAV, M4A, OGG, MP4; max 30 MB)</label><input id="odcAudioFile" type="file" accept="audio/*,audio/mp4,video/mp4,.mp4"><label>Original Typed Paragraph</label><div id="odcAudioOriginal" class="admin-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Paste or type the exact dictation passage here..."></div><label>Difficulty</label><select id="odcAudioLevel"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option></select><label class="odc-toggle-line"><input type="checkbox" id="odcAudioPaid"> Paid content</label><button type="button" id="odcAudioSave">Upload Dictation</button><div id="odcAudioAdminMsg" class="status hidden"></div><h4>Categories</h4><div id="odcAudioCategoryList"></div><h4>Existing Audio Dictations</h4><div id="odcAudioAdminList"></div>`;adminPanel.appendChild(a);}
   $('odcAudioCategoryFilter').onchange=loadStudentItems;$('odcAudioSearch').oninput=renderStudentItems;
   $('odcAudioAddCategory')?.addEventListener('click',addCategory);$('odcAudioSave')?.addEventListener('click',saveDictation);
   loadCategories().then(()=>{loadStudentItems();if(admin())loadAdminItems();});
@@ -2151,7 +2151,7 @@ odcSetTypingFontSize(18);
  window.odcAudioRenameCategory=async id=>{const c=cats.find(x=>x.id===id),name=prompt('New category name:',c?.name||'');if(!name?.trim())return;const {error}=await db.from('odc_audio_categories').update({name:name.trim(),updated_at:new Date().toISOString()}).eq('id',id);if(error)return notify(error.message,true);await loadCategories();};
  window.odcAudioToggleCategory=async(id,v)=>{const {error}=await db.from('odc_audio_categories').update({is_active:v,updated_at:new Date().toISOString()}).eq('id',id);if(error)return notify(error.message,true);await loadCategories();};
  window.odcAudioDeleteCategory=async id=>{if(!confirm('Delete this category? Existing dictations will remain and become uncategorised. Child categories may prevent deletion.'))return;const {error}=await db.from('odc_audio_categories').delete().eq('id',id);if(error)return notify(error.message,true);await loadCategories();};
- async function saveDictation(){if(!admin())return;const title=$('odcAudioTitle').value.trim(),file=$('odcAudioFile').files[0],html=$('odcAudioOriginal').innerHTML.trim(),text=$('odcAudioOriginal').innerText.trim();if(!title||!file||!text)return notify('Title, audio file aur original paragraph zaroori hain.',true);if(file.size>30*1024*1024)return notify('Audio file 30 MB se chhoti honi chahiye.',true);if(!file.type.startsWith('audio/'))return notify('Please choose a valid audio file.',true);const btn=$('odcAudioSave');btn.disabled=true;try{const path=`${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const up=await db.storage.from('odc-audio-dictations').upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;const {error}=await db.from('odc_audio_dictations').insert({title,category_id:$('odcAudioCategory').value||null,audio_path:path,original_html:html,original_text:text,difficulty:$('odcAudioLevel').value,is_paid:$('odcAudioPaid').checked,published:true,created_by:currentUser.id});if(error){await db.storage.from('odc-audio-dictations').remove([path]);throw error;}notify('Audio dictation uploaded successfully.');$('odcAudioTitle').value='';$('odcAudioFile').value='';$('odcAudioOriginal').innerHTML='';$('odcAudioPaid').checked=false;await loadAdminItems();await loadStudentItems();}catch(e){notify(e.message||'Upload failed.',true);}finally{btn.disabled=false;}}
+ async function saveDictation(){if(!admin())return;const title=$('odcAudioTitle').value.trim(),file=$('odcAudioFile').files[0],html=$('odcAudioOriginal').innerHTML.trim(),text=$('odcAudioOriginal').innerText.trim();if(!title||!file||!text)return notify('Title, audio file aur original paragraph zaroori hain.',true);if(file.size>30*1024*1024)return notify('Audio file 30 MB se chhoti honi chahiye.',true);if(!(file.type.startsWith('audio/')||(/\.mp4$/i.test(file.name)&&(file.type===''||file.type==='video/mp4'))))return notify('Please choose a valid audio file (MP3, WAV, M4A, OGG or MP4).',true);const btn=$('odcAudioSave');btn.disabled=true;try{const path=`${currentUser.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,'_')}`;const up=await db.storage.from('odc-audio-dictations').upload(path,file,{upsert:false,contentType:file.type});if(up.error)throw up.error;const {error}=await db.from('odc_audio_dictations').insert({title,category_id:$('odcAudioCategory').value||null,audio_path:path,original_html:html,original_text:text,difficulty:$('odcAudioLevel').value,is_paid:$('odcAudioPaid').checked,published:true,created_by:currentUser.id});if(error){await db.storage.from('odc-audio-dictations').remove([path]);throw error;}notify('Audio dictation uploaded successfully.');$('odcAudioTitle').value='';$('odcAudioFile').value='';$('odcAudioOriginal').innerHTML='';$('odcAudioPaid').checked=false;await loadAdminItems();await loadStudentItems();}catch(e){notify(e.message||'Upload failed.',true);}finally{btn.disabled=false;}}
  async function loadStudentItems(){const box=$('odcAudioList');if(!box)return;box.innerHTML='<p class="muted">Loading dictations...</p>';let q=db.from('odc_audio_dictations').select('id,title,category_id,difficulty,is_paid,created_at').eq('published',true).order('created_at',{ascending:false});const cat=$('odcAudioCategoryFilter')?.value;if(cat)q=q.eq('category_id',cat);const {data,error}=await q;if(error){box.textContent=error.message;return;}items=data||[];renderStudentItems();}
  function renderStudentItems(){const box=$('odcAudioList');if(!box)return;const q=($('odcAudioSearch')?.value||'').toLowerCase();const list=items.filter(x=>x.title.toLowerCase().includes(q));box.innerHTML=list.map(x=>`<article class="exercise"><div class="muted">${esc(cats.find(c=>c.id===x.category_id)?.name||'Uncategorised')} · ${esc(x.difficulty)} · ${x.is_paid?'PAID':'FREE'}</div><h3>${esc(x.title)}</h3><button type="button" onclick="window.odcStartAudioPractice('${x.id}')">Start Dictation</button></article>`).join('')||'<p class="muted">No audio dictations found.</p>';}
  async function startPractice(id){const box=$('odcAudioPractice');box.classList.remove('hidden');box.innerHTML='<p>Preparing audio...</p>';const {data,error}=await db.from('odc_audio_dictations').select('*').eq('id',id).single();if(error){box.textContent=error.message;return;}if(data.is_paid){await checkMembership();if(!memberActive&&!admin()){box.innerHTML='<div class="status">This is paid content. Activate your membership to practise.</div>';return;}}const {data:url,error:se}=await db.storage.from('odc-audio-dictations').createSignedUrl(data.audio_path,3600);if(se){box.textContent=se.message;return;}active=data;startedAt=Date.now();box.innerHTML=`<div class="topline"><h3>${esc(data.title)}</h3><button class="secondary" onclick="window.odcCloseAudioPractice()">Back</button></div><audio id="odcAudioPlayer" controls controlsList="nodownload" style="width:100%" src="${esc(url.signedUrl)}"></audio><div class="odc-control-grid"><label>Playback Speed<select id="odcAudioSpeed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><div><label>Elapsed Time</label><div id="odcAudioTimer" class="stat">00:00</div></div></div><label for="odcAudioStudentText">Your Dictation</label><textarea id="odcAudioStudentText" rows="12" spellcheck="false" placeholder="Type what you hear..."></textarea><button type="button" id="odcAudioSubmit">Submit &amp; Check</button><div id="odcAudioResult"></div>`;$('odcAudioSpeed').onchange=e=>$('odcAudioPlayer').playbackRate=Number(e.target.value);$('odcAudioSubmit').onclick=submitAttempt;clearInterval(timer);timer=setInterval(()=>{const sec=Math.floor((Date.now()-startedAt)/1000);$('odcAudioTimer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');},1000);box.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -2205,191 +2205,5 @@ odcSetTypingFontSize(18);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();
 
-</script>
-<script id="odc-simple-admin-layout-final">
-(function(){
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const hide = el => { if(el) el.classList.add('hidden'); };
-  const show = el => { if(el) el.classList.remove('hidden'); };
-
-  function initAdminLayout(){
-    const admin = $('adminPanel');
-    if(!admin || admin.dataset.odcSimpleLayout === '1') return;
-    admin.dataset.odcSimpleLayout = '1';
-
-    // This settings card is postponed. Its feature code and stored settings remain untouched.
-    const postponedSettings = $('odcSiteSettingsCard');
-    if(postponedSettings) hide(postponedSettings);
-
-    // Remove navigation created by earlier layout versions; do not remove management forms.
-    admin.querySelectorAll('.odc-admin-main-nav,.odc-admin-subnav,.odc-simple-main-nav,.odc-simple-main-content').forEach(n=>n.remove());
-    const extra = $('adminAdditions');
-    extra?.querySelectorAll('.odc-admin-nav').forEach(n=>n.remove());
-
-    const note = admin.querySelector('.admin-note');
-    const nav = document.createElement('nav');
-    nav.className = 'odc-simple-main-nav';
-    nav.setAttribute('aria-label','Admin sections');
-    nav.innerHTML = [
-      ['shorthand','Shorthand'],['typing','English Typing'],['results','Results'],
-      ['quiz','Quiz'],['students','Students'],['pdf','PDF Library'],['faq','FAQ & Contact']
-    ].map(([k,t])=>`<button type="button" data-main="${k}" aria-expanded="false">${t}</button>`).join('');
-    if(note) note.insertAdjacentElement('afterend',nav); else admin.insertBefore(nav,admin.children[1]||null);
-
-    // Capture the original management blocks before moving them. The blocks themselves are
-    // reused, so existing IDs, event handlers, forms, paid flags and saved-data lists survive.
-    const oldGroups = [...admin.querySelectorAll('details.odc-admin-group')];
-    const shorthand = oldGroups.filter(g=>/shorthand|kailash chandra/i.test(g.querySelector('summary')?.textContent||''));
-    const english = oldGroups.filter(g=>/english typing/i.test(g.querySelector('summary')?.textContent||''));
-    const results = oldGroups.filter(g=>/student practice results/i.test(g.querySelector('summary')?.textContent||''));
-
-    const extraBuckets = {quiz:[],students:[],pdf:[]};
-    if(extra){
-      let current=null;
-      [...extra.children].forEach(node=>{
-        if(node.tagName==='H3'){
-          const title=node.textContent.toLowerCase();
-          current=title.includes('registered profiles')?'students':
-            (title.includes('important study material')||title.includes('uploaded pdf'))?'pdf':'quiz';
-        }
-        if(current) extraBuckets[current].push(node);
-      });
-    }
-
-    const audioAdmin=$('odcAudioAdmin'), faqAdmin=$('odcFaqAdmin'), contactAdmin=$('odcContactAdmin');
-
-    // Earlier tab scripts left stale display classes on groups and the Quiz/Students/PDF nodes.
-    // Clear only organizer-generated classes. Keep genuine status/edit controls hidden as intended.
-    admin.querySelectorAll('.odc-admin-view-hidden').forEach(n=>n.classList.remove('odc-admin-view-hidden'));
-    oldGroups.forEach(g=>{g.classList.remove('hidden','odc-admin-view-hidden');g.open=false;});
-    const intentionalHiddenIds=new Set(['quizCancelEditButton','learnAdminMessage']);
-    if(extra){
-      [...extra.children].forEach(n=>{
-        n.classList.remove('odc-admin-view-hidden');
-        if(n.classList?.contains('hidden')&&!intentionalHiddenIds.has(n.id)) n.classList.remove('hidden');
-      });
-    }
-
-    // Keep all original DOM nodes connected in a hidden holding area until their subsection is
-    // selected. This is important: existing Supabase loaders use getElementById(), so detached
-    // nodes made saved Quiz/Student/PDF/FAQ/Audio data appear blank.
-    let stash=$('odcAdminContentStash');
-    if(!stash){stash=document.createElement('div');stash.id='odcAdminContentStash';stash.className='hidden';stash.setAttribute('aria-hidden','true');admin.appendChild(stash);}
-    [...oldGroups,audioAdmin,faqAdmin,contactAdmin,extra].filter(Boolean).forEach(node=>stash.appendChild(node));
-
-    const mainContent=document.createElement('div');
-    mainContent.className='odc-simple-main-content';
-    nav.insertAdjacentElement('afterend',mainContent);
-
-    const labelForShorthand=g=>{
-      const t=g.querySelector('summary')?.textContent||'Shorthand Management';
-      if(/add shorthand exercise/i.test(t))return 'Add Exercise';
-      if(/existing shorthand exercises/i.test(t))return 'Saved Exercises';
-      if(/kailash chandra/i.test(t))return 'Kailash Volumes';
-      if(/manage shorthand passages/i.test(t))return 'Add Passage';
-      if(/existing shorthand passages/i.test(t))return 'Saved Passages';
-      return t.replace(/[➕📚✍️]/g,'').trim();
-    };
-    const mainDefs=[
-      {key:'shorthand',subs:shorthand.map(g=>({label:labelForShorthand(g),nodes:[g]})).concat(audioAdmin?[{label:'Audio Dictation',nodes:[audioAdmin]}]:[])},
-      {key:'typing',subs:english.map(g=>({label:/existing/i.test(g.querySelector('summary')?.textContent||'')?'Saved Passages':'Passage Management',nodes:[g]}))},
-      {key:'results',subs:results.map(g=>({label:'Practice Results',nodes:[g]}))},
-      {key:'quiz',subs:extraBuckets.quiz.length?[{label:'Quiz Management',nodes:extraBuckets.quiz}]:[]},
-      {key:'students',subs:extraBuckets.students.length?[{label:'Student Profiles',nodes:extraBuckets.students}]:[]},
-      {key:'pdf',subs:extraBuckets.pdf.length?[{label:'PDF Management',nodes:extraBuckets.pdf}]:[]},
-      {key:'faq',subs:[...(faqAdmin?[{label:'FAQ Management',nodes:[faqAdmin]}]:[]),...(contactAdmin?[{label:'Contact Details',nodes:[contactAdmin]}]:[])]}
-    ];
-
-    const state={main:null,sub:null};
-    function clearLegacyVisibility(){
-      stash.querySelectorAll('.odc-admin-view-hidden').forEach(n=>n.classList.remove('odc-admin-view-hidden'));
-      oldGroups.forEach(g=>g.classList.remove('odc-admin-view-hidden'));
-    }
-    function closeAll(){
-      state.main=null;state.sub=null;
-      clearLegacyVisibility();
-      nav.querySelectorAll('button[data-main]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-expanded','false');});
-      mainContent.replaceChildren();
-    }
-    function activateMain(key,button){
-      if(state.main===key){closeAll();return;}
-      state.main=key;state.sub=null;
-      nav.querySelectorAll('button[data-main]').forEach(b=>{const on=b===button;b.classList.toggle('active',on);b.setAttribute('aria-expanded',String(on));});
-      mainContent.replaceChildren();
-      const def=mainDefs.find(x=>x.key===key);if(!def)return;
-      const view=document.createElement('section');view.className='odc-simple-main-view';view.dataset.mainView=key;
-      const subnav=document.createElement('nav');subnav.className='odc-simple-sub-nav';subnav.setAttribute('aria-label',key+' subsections');
-      const body=document.createElement('div');body.className='odc-simple-sub-content';
-      if(!def.subs.length)body.innerHTML='<p class="muted">No management items are available in this section.</p>';
-      def.subs.forEach((sub,i)=>{
-        const b=document.createElement('button');b.type='button';b.textContent=sub.label;b.dataset.sub=String(i);b.setAttribute('aria-expanded','false');subnav.appendChild(b);
-        const pane=document.createElement('section');pane.className='odc-simple-sub-pane hidden';pane.dataset.subPane=String(i);
-        sub.nodes.forEach(node=>{if(node){node.classList.remove('odc-admin-view-hidden');if(!intentionalHiddenIds.has(node.id))node.classList.remove('hidden');pane.appendChild(node);}});
-        pane.querySelectorAll('details.odc-admin-group').forEach(d=>{d.open=true;});
-        body.appendChild(pane);
-        b.addEventListener('click',()=>{
-          if(state.sub===i){state.sub=null;b.classList.remove('active');b.setAttribute('aria-expanded','false');hide(pane);return;}
-          state.sub=i;
-          [...subnav.querySelectorAll('button')].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-expanded',String(on));});
-          body.querySelectorAll('.odc-simple-sub-pane').forEach(p=>hide(p));show(pane);
-          // Refresh saved records only after the real controls are back in the visible document.
-          setTimeout(()=>{
-            try{
-              if(key==='quiz'){
-                if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length&&typeof window.addQuizQuestionEditor==='function')window.addQuizQuestionEditor();
-                if(typeof window.loadAdminQuizList==='function')window.loadAdminQuizList();
-              }
-              if(key==='students'&&typeof window.loadAdminUsers==='function')window.loadAdminUsers();
-              if(key==='pdf'&&typeof window.loadAdminPdfs==='function')window.loadAdminPdfs();
-              if(key==='results'&&typeof window.loadResults==='function')window.loadResults();
-              if(key==='shorthand'){
-                if(typeof window.loadAdminExercises==='function')window.loadAdminExercises();
-                if(typeof window.loadAdminTyping==='function')window.loadAdminTyping();
-                if(typeof window.loadKailashVolumes==='function')window.loadKailashVolumes(true);
-              }
-              if(key==='typing'&&typeof window.loadAdminEnglishTyping==='function')window.loadAdminEnglishTyping();
-            }catch(err){console.warn('Admin section refresh failed:',err);}
-          },0);
-        });
-      });
-      view.append(subnav,body);mainContent.appendChild(view);
-    }
-    nav.addEventListener('click',e=>{const b=e.target.closest('button[data-main]');if(b)activateMain(b.dataset.main,b);});
-
-    // The legacy organizer's delayed tab callback must not hide the new layout's content.
-    admin._odcSetAdminTab=function(){};
-    closeAll();
-
-    if(!$('odc-simple-admin-layout-css')){
-      const st=document.createElement('style');st.id='odc-simple-admin-layout-css';
-      st.textContent=`
-        #adminPanel .odc-simple-main-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 12px;padding:10px;background:#f4f7fc;border:1px solid #dce5f3;border-radius:12px;overflow:visible}
-        #adminPanel .odc-simple-main-nav button{flex:0 1 auto;min-width:0;white-space:normal;padding:9px 13px;font-size:14px;font-weight:700;border:1px solid #cbd8eb;border-radius:9px;background:#eaf1fb;color:#254d86}
-        #adminPanel .odc-simple-main-nav button.active{background:#315da8;color:#fff;border-color:#315da8}
-        #adminPanel .odc-simple-main-content{width:100%;min-width:0}
-        #adminPanel .odc-simple-main-view{margin:0 0 14px;padding:12px;border:1px solid #dce5f3;border-radius:12px;background:#fff}
-        #adminPanel .odc-simple-sub-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0 0 12px;padding:10px;background:#f7f4ff;border:1px solid #e1d8f6;border-radius:10px;overflow:visible}
-        #adminPanel .odc-simple-sub-nav button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;padding:8px 11px;font-size:13px;font-weight:650;border:1px solid #d9cef1;border-radius:8px;background:#f0eaff;color:#62439a}
-        #adminPanel .odc-simple-sub-nav button.active{background:#6b4eaa;color:#fff;border-color:#6b4eaa}
-        #adminPanel .odc-simple-sub-content,#adminPanel .odc-simple-sub-pane{width:100%;min-width:0}
-        #adminPanel .odc-simple-sub-pane>.odc-admin-group{margin-top:0}
-        #adminPanel #odcSiteSettingsCard{display:none!important}
-        @media(max-width:600px){#adminPanel .odc-simple-main-nav button{flex:1 1 auto}#adminPanel .odc-simple-sub-nav button{flex:0 1 auto}}
-      `;document.head.appendChild(st);
-    }
-
-    // Reopening Admin always resets the accordions; loaders in the original showPanel chain
-    // still work because all content remains connected inside the hidden holding area.
-    const previousShow=window.showPanel;
-    if(typeof previousShow==='function'&&!previousShow.__odcSimpleLayoutWrapped){
-      const wrapped=function(name){const result=previousShow.apply(this,arguments);if(name==='admin')requestAnimationFrame(closeAll);return result;};
-      wrapped.__odcSimpleLayoutWrapped=true;window.showPanel=wrapped;
-    }
-  }
-  if(document.readyState==='complete')initAdminLayout();
-  else window.addEventListener('load',initAdminLayout,{once:true});
-  window.addEventListener('load',()=>setTimeout(initAdminLayout,250),{once:true});
-})();
 </script>
 </body></html>
