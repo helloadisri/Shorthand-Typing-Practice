@@ -2206,53 +2206,9 @@ odcSetTypingFontSize(18);
 })();
 
 </script>
-<script id="odc-final-admin-hierarchy">
-(function(){
- 'use strict';
- const $=id=>document.getElementById(id);
- const ADMIN='adminPanel';
- let busy=false;
- function style(){if($('odcFinalAdminLayoutStyle'))return;const s=document.createElement('style');s.id='odcFinalAdminLayoutStyle';s.textContent=`
- #odcAdminWorkspace{display:grid;gap:12px;margin:16px 0}
- .odc-final-main,.odc-final-sub{border:1px solid #d8e2ef;border-radius:13px;background:#fff;overflow:hidden}
- .odc-final-main>summary{list-style:none;cursor:pointer;padding:15px 17px;font-weight:800;font-size:16px;background:#f4f7fc;display:flex;align-items:center;gap:10px}
- .odc-final-main>summary::-webkit-details-marker,.odc-final-sub>summary::-webkit-details-marker{display:none}
- .odc-final-main>summary:after,.odc-final-sub>summary:after{content:'＋';margin-left:auto;font-size:18px;color:#52647b}
- .odc-final-main[open]>summary:after,.odc-final-sub[open]>summary:after{content:'−'}
- .odc-final-main[open]>summary{border-bottom:1px solid #e5ebf3;background:#edf3fb}
- .odc-final-main-body{padding:12px;display:grid;gap:10px}
- .odc-final-sub>summary{list-style:none;cursor:pointer;padding:12px 14px;font-weight:700;background:#fbfcfe;display:flex;align-items:center;gap:8px}
- .odc-final-sub[open]>summary{background:#f1f6fc;border-bottom:1px solid #e5ebf3}
- .odc-final-sub-body{padding:12px;overflow-x:auto}
- .odc-final-sub .odc-admin-group,.odc-final-sub #odcAudioAdmin,.odc-final-sub #odcFaqAdmin,.odc-final-sub #odcContactAdmin,.odc-final-sub #odcSiteSettingsCard{margin:0!important}
- #odcAdminWorkspace .odc-admin-group{border:0;border-radius:0}
- #odcAdminWorkspace .odc-admin-group>summary{display:none}
- #odcAdminWorkspace .odc-admin-group[open]{padding:0}
- #odcAdminWorkspace .odc-admin-group>*:not(summary){max-width:100%}
- @media(max-width:650px){.odc-final-main>summary{padding:13px;font-size:15px}.odc-final-main-body,.odc-final-sub-body{padding:9px}}
- `;document.head.appendChild(s);}
- function main(key,title,icon){let el=$('odcFinalMain_'+key);if(el)return el;el=document.createElement('details');el.id='odcFinalMain_'+key;el.className='odc-final-main';el.innerHTML=`<summary><span>${icon||'▣'}</span><span>${title}</span></summary><div class="odc-final-main-body"></div>`;$('odcAdminWorkspace').appendChild(el);return el;}
- function sub(parent,key,title,node){let body=parent.querySelector('.odc-final-main-body');if(node.classList&&node.classList.contains('odc-admin-group'))node.open=true;let wrap=document.createElement('details');wrap.className='odc-final-sub';wrap.innerHTML=`<summary>${title}</summary><div class="odc-final-sub-body"></div>`;wrap.querySelector('.odc-final-sub-body').appendChild(node);body.appendChild(wrap);return wrap;}
- function moveExisting(){const p=$(ADMIN);if(!p||busy)return;const groups=[...p.querySelectorAll(':scope > .odc-admin-group')];const dynamic=[...p.querySelectorAll(':scope > #odcAudioAdmin,:scope > #odcFaqAdmin,:scope > #odcContactAdmin,:scope > #odcSiteSettingsCard')];if(!groups.length&&!dynamic.length)return;
-  if(!$('odcAdminWorkspace')){const w=document.createElement('div');w.id='odcAdminWorkspace';const note=p.querySelector('.admin-note');(note||p.querySelector('h2')||p.firstElementChild)?.insertAdjacentElement('afterend',w);if(!w.isConnected)p.prepend(w);}
-  busy=true;
-  const shorthand=main('shorthand','Shorthand','✍️'),english=main('english','English Typing','⌨️'),faq=main('faqcontact','FAQ & Contact','❓'),website=main('website','Website & Homepage Settings','🌐'),other=main('other','Other Admin Controls','⚙️');
-  groups.forEach(g=>{if(g.parentElement!==p)return;const label=g.querySelector(':scope > summary')?.textContent?.trim()||'Management';const low=label.toLowerCase();let target=other;if(/english typing/.test(low))target=english;else if(/shorthand|kailash|general matter|legal matter/.test(low))target=shorthand;else if(/website|student experience|site settings|homepage/.test(low))target=website;sub(target,'g'+Math.random().toString(36).slice(2),label,g);});
-  dynamic.forEach(node=>{if(node.parentElement!==p)return;if(node.id==='odcAudioAdmin'){sub(shorthand,'audio','🎧 Audio Dictation',node);}else if(node.id==='odcFaqAdmin'){sub(faq,'faq','❓ FAQ Management',node);}else if(node.id==='odcContactAdmin'){sub(faq,'contact','📞 Contact Details Management',node);}else if(node.id==='odcSiteSettingsCard'){sub(website,'site','🌐 Website & Student Experience',node);}});
-  // Single-open behavior at both hierarchy levels.
-  const workspace=$('odcAdminWorkspace');workspace.addEventListener('toggle',()=>{},true);
-  workspace.querySelectorAll('.odc-final-main').forEach(d=>{if(d.dataset.singleBound)return;d.dataset.singleBound='1';d.addEventListener('toggle',()=>{if(d.open)workspace.querySelectorAll(':scope > .odc-final-main').forEach(x=>{if(x!==d)x.open=false;});});});
-  workspace.querySelectorAll('.odc-final-main-body').forEach(body=>{body.querySelectorAll(':scope > .odc-final-sub').forEach(d=>{if(d.dataset.singleBound)return;d.dataset.singleBound='1';d.addEventListener('toggle',()=>{if(d.open)body.querySelectorAll(':scope > .odc-final-sub').forEach(x=>{if(x!==d)x.open=false;});});});});
-  busy=false;
- }
- function run(){style();moveExisting();}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
- const obs=new MutationObserver(()=>{if(!busy)run();});
- const start=()=>{const p=$(ADMIN);if(p)obs.observe(p,{childList:true,subtree:false});};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
- let tries=0;const timer=setInterval(()=>{run();if(++tries>60)clearInterval(timer);},500);
-})();
-
+<script id="odc-final-admin-hierarchy-disabled">
+/* Intentionally disabled: the single final Admin builder below owns all navigation.
+   Keeping this older mover active relocated content before the final builder could find it. */
 </script>
 
 <style id="odc-admin-visual-hierarchy-v2">
@@ -2389,7 +2345,7 @@ odcSetTypingFontSize(18);
  const mainTitles={
   shorthand:'✍️ Shorthand Management',typing:'⌨️ English Typing Management',results:'📊 Student Practice Results',
   quiz:'🧠 Quiz & Test Management',users:'👥 Students & Profiles',pdf:'📚 PDF Library Management',
-  faq:'❓ FAQ & Contact Management',settings:'⚙️ Website Settings'
+  faq:'❓ FAQ & Contact Management',settings:'⚙️ Website Settings',other:'🧩 Other Admin Controls'
  };
  let building=false,observer=null;
  function makeDetails(cls,title,key){
@@ -2434,12 +2390,14 @@ odcSetTypingFontSize(18);
  function titleOf(group){return group.querySelector(':scope > summary')?.textContent?.trim()||'Management';}
  function mapGroup(title){
   const t=title.toLowerCase();
-  if(/add shorthand exercise|existing shorthand exercises|kailash chandra|shorthand passage|shorthand matter/.test(t))return 'shorthand';
-  if(/english typing/.test(t))return 'typing';
-  if(/student practice results|practice results/.test(t))return 'results';
-  if(/registered profiles|student profiles|users/.test(t))return 'users';
-  if(/important study material|pdf/.test(t))return 'pdf';
-  if(/quiz|test management/.test(t))return 'quiz';
+  if(/shorthand|kailash|general matter|legal matter|audio dictation|dictation management|exercise image|shorthand passage/.test(t))return 'shorthand';
+  if(/english typing|typing passage|typing matter|typing category/.test(t))return 'typing';
+  if(/student practice results|practice results|typing results|shorthand results|result management/.test(t))return 'results';
+  if(/registered profiles|student profiles|student management|users|login access|membership|payment|subscription/.test(t))return 'users';
+  if(/important study material|pdf library|uploaded pdf|pdf management|study material/.test(t))return 'pdf';
+  if(/quiz|test management|computer test|question bank/.test(t))return 'quiz';
+  if(/faq|contact|help.?support/.test(t))return 'faq';
+  if(/website|homepage|site settings|student experience|design|branding|announcement|general settings/.test(t))return 'settings';
   return 'other';
  }
  function extractAdditions(panel){
@@ -2450,7 +2408,7 @@ odcSetTypingFontSize(18);
   headings.forEach(h=>{
    const title=h.textContent.trim();
    const key=mapGroup(title);
-   const main=createMain(panel,key==='other'?'quiz':key);
+   const main=createMain(panel,key);
    const sub=makeDetails('odc-final-admin-sub',title);
    let n=h.nextSibling;h.remove();
    while(n&&!(n.nodeType===1&&n.tagName==='H3')){const next=n.nextSibling;if(n.nodeType===1){n.classList.remove('hidden','odc-admin-view-hidden');sub.content.appendChild(n);}else if(n.nodeType===3&&n.textContent.trim()){sub.content.appendChild(n);}n=next;}
@@ -2469,7 +2427,7 @@ odcSetTypingFontSize(18);
   try{
    if(typeof window.odcUpgradeAdmin==='function'&&!panel.dataset.odcOrganized)window.odcUpgradeAdmin();
    const extra=$('adminAdditions');if(extra&&extra.parentElement!==panel)panel.appendChild(extra);
-   // Remove the previous tab/column navigation; all content is now presented as vertical accordions.
+   // Remove obsolete navigation; the final horizontal navigation is built from the preserved content groups.
    panel.querySelectorAll('.odc-admin-main-nav,.odc-admin-subnav,.odc-admin-nav').forEach(n=>n.remove());
    panel.querySelectorAll(':scope > .divider').forEach(n=>n.remove());
    const note=panel.querySelector(':scope > .admin-note');
@@ -2479,13 +2437,13 @@ odcSetTypingFontSize(18);
    groups.forEach(g=>{
     const title=titleOf(g),key=mapGroup(title);
     if(key==='other'){
-     const fallback=createMain(panel,'settings');addSub(fallback.content,title,g);return;
+     const fallback=createMain(panel,'other');addSub(fallback.content,title,g);return;
     }
     const main=createMain(panel,key);addSub(main.content,title,g);
    });
    extractAdditions(panel);
    // Re-home the dynamically-created management modules without rebuilding their controls.
-   moveLateCard(panel,'odcAudioAdmin','shorthand','🎧 Audio Dictation');
+   moveLateCard(panel,'odcAudioAdmin','shorthand','🎧 Audio Dictation Management');
    moveLateCard(panel,'odcFaqAdmin','faq','❓ FAQ Management');
    moveLateCard(panel,'odcContactAdmin','faq','📞 Contact Details Management');
    if(settings&&settings.dataset.odcAccordionMoved!=='1'){
@@ -2508,7 +2466,7 @@ odcSetTypingFontSize(18);
    });
    // Put the main accordion immediately below the admin notice and keep every panel closed initially.
    const mains=Array.from(panel.querySelectorAll(':scope > details.odc-final-admin-main'));
-   const order=['shorthand','typing','results','quiz','users','pdf','faq','settings'];
+   const order=['shorthand','typing','results','quiz','users','pdf','faq','settings','other'];
    mains.sort((a,b)=>order.indexOf(a.dataset.adminMain)-order.indexOf(b.dataset.adminMain));
    mains.forEach(m=>{m.open=false;m.querySelectorAll('details.odc-final-admin-sub').forEach(x=>x.open=false);panel.appendChild(m);});
    panel.dataset.odcFinalAdminLayout='1';
@@ -2519,7 +2477,7 @@ odcSetTypingFontSize(18);
  }
  function lateAttach(){
   const panel=$('adminPanel');if(!panel||panel.dataset.odcFinalAdminLayout!=='1')return;
-  moveLateCard(panel,'odcAudioAdmin','shorthand','🎧 Audio Dictation');
+  moveLateCard(panel,'odcAudioAdmin','shorthand','🎧 Audio Dictation Management');
   moveLateCard(panel,'odcFaqAdmin','faq','❓ FAQ Management');
   moveLateCard(panel,'odcContactAdmin','faq','📞 Contact Details Management');
   const extra=$('adminAdditions');if(extra){extractAdditions(panel);}
@@ -2629,7 +2587,7 @@ odcSetTypingFontSize(18);
   converted=true;panel.dataset.odcAdminHorizontalLayout='1';
   return true;
  }
- let attempts=0;const timer=setInterval(()=>{attempts++;if(convert()||attempts>80)clearInterval(timer);},250);
+ let attempts=0;const timer=setInterval(()=>{attempts++;if(convert()||attempts>120)clearInterval(timer);},250);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',convert);
 })();
 </script>
