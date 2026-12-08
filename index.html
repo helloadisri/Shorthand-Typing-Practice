@@ -2254,4 +2254,54 @@ odcSetTypingFontSize(18);
 })();
 
 </script>
+
+<style id="odc-admin-visual-hierarchy-v2">
+/* Clear visual hierarchy: main admin sections and their subsections are visibly distinct. */
+#odcAdminWorkspace{gap:15px!important}
+#odcAdminWorkspace>.odc-final-main{--admin-accent:#3268b2;--admin-tint:#edf4ff;border:1px solid color-mix(in srgb,var(--admin-accent) 28%,#fff)!important;border-left:6px solid var(--admin-accent)!important;border-radius:15px!important;background:#fff!important;box-shadow:0 5px 16px rgba(24,48,86,.055)!important}
+#odcAdminWorkspace>.odc-final-main:nth-child(1){--admin-accent:#2869b5;--admin-tint:#edf5ff}
+#odcAdminWorkspace>.odc-final-main:nth-child(2){--admin-accent:#7654b7;--admin-tint:#f4f0ff}
+#odcAdminWorkspace>.odc-final-main:nth-child(3){--admin-accent:#168575;--admin-tint:#eaf8f5}
+#odcAdminWorkspace>.odc-final-main:nth-child(4){--admin-accent:#b77920;--admin-tint:#fff6e8}
+#odcAdminWorkspace>.odc-final-main:nth-child(5){--admin-accent:#53677f;--admin-tint:#f0f4f8}
+#odcAdminWorkspace>.odc-final-main>summary{background:var(--admin-tint)!important;color:var(--admin-accent)!important;padding:16px 18px!important;font-size:16px!important;letter-spacing:.1px;border-radius:9px 12px 12px 9px}
+#odcAdminWorkspace>.odc-final-main>summary>span:first-child{width:34px;height:34px;display:inline-grid;place-items:center;background:#fff;border:1px solid color-mix(in srgb,var(--admin-accent) 25%,#fff);border-radius:10px;font-size:18px;flex:0 0 34px}
+#odcAdminWorkspace>.odc-final-main[open]>summary{background:var(--admin-tint)!important;border-bottom:2px solid color-mix(in srgb,var(--admin-accent) 22%,#fff)!important;border-radius:9px 12px 0 0}
+#odcAdminWorkspace>.odc-final-main>summary:after{color:var(--admin-accent)!important;font-weight:900}
+#odcAdminWorkspace .odc-final-main-body{padding:13px!important;background:linear-gradient(180deg,var(--admin-tint),#fff 115px)!important;gap:11px!important}
+#odcAdminWorkspace .odc-final-sub{--sub-accent:#7b8ba2;border:1px solid #e0e7f0!important;border-left:4px solid var(--sub-accent)!important;border-radius:11px!important;background:#fff!important;overflow:hidden;box-shadow:0 2px 7px rgba(24,48,86,.035)}
+#odcAdminWorkspace .odc-final-sub:nth-child(1){--sub-accent:#3b78bd}
+#odcAdminWorkspace .odc-final-sub:nth-child(2){--sub-accent:#8262bd}
+#odcAdminWorkspace .odc-final-sub:nth-child(3){--sub-accent:#23917f}
+#odcAdminWorkspace .odc-final-sub:nth-child(4){--sub-accent:#c18432}
+#odcAdminWorkspace .odc-final-sub:nth-child(5){--sub-accent:#bd6478}
+#odcAdminWorkspace .odc-final-sub>summary{padding:12px 15px!important;background:#f8fafc!important;color:#34465e!important;font-size:14px!important;font-weight:750!important}
+#odcAdminWorkspace .odc-final-sub>summary:before{content:'';width:8px;height:8px;border-radius:50%;background:var(--sub-accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--sub-accent) 13%,#fff);flex:0 0 8px}
+#odcAdminWorkspace .odc-final-sub[open]>summary{background:color-mix(in srgb,var(--sub-accent) 9%,#fff)!important;color:color-mix(in srgb,var(--sub-accent) 75%,#172033)!important;border-bottom:1px solid color-mix(in srgb,var(--sub-accent) 20%,#fff)!important}
+#odcAdminWorkspace .odc-final-sub>summary:after{color:var(--sub-accent)!important}
+#odcAdminWorkspace .odc-final-sub-body{padding:14px!important;background:#fff!important}
+#odcAdminWorkspace .odc-final-sub-body>.odc-control-card,
+#odcAdminWorkspace .odc-final-sub-body>#odcAudioAdmin{border:1px solid #e4eaf2!important;border-radius:10px!important;background:#fff!important;box-shadow:none!important;padding:15px!important}
+#odcAdminWorkspace .odc-final-sub-body h3{padding:9px 12px!important;border-left:4px solid var(--sub-accent)!important;background:#f6f8fb!important;border-radius:7px!important;color:#334761!important}
+#odcAdminWorkspace .odc-final-sub-body h4{padding:8px 10px!important;border-left:3px solid var(--sub-accent)!important;background:#f8fafc!important;border-radius:6px!important;color:#40536c!important}
+#odcAdminWorkspace .odc-final-sub-body .odc-category-row{border-left:3px solid #c7d4e5!important;background:#fbfcfe!important}
+#odcAdminWorkspace .odc-final-sub-body button{border-radius:8px}
+@media(max-width:650px){
+ #odcAdminWorkspace{gap:11px!important}
+ #odcAdminWorkspace>.odc-final-main>summary{padding:13px!important;font-size:14px!important}
+ #odcAdminWorkspace .odc-final-main-body{padding:9px!important}
+ #odcAdminWorkspace .odc-final-sub>summary{padding:11px!important;font-size:13px!important}
+ #odcAdminWorkspace .odc-final-sub-body{padding:9px!important}
+}
+@media(prefers-reduced-motion:reduce){#odcAdminWorkspace .odc-final-main,#odcAdminWorkspace .odc-final-sub{transition:none!important}}
+</style>
+
 </body></html>
+
+<style id="odc-restore-shorthand-admin-exercises-fix">
+/* Keep every Shorthand management group available inside the new accordion.
+   The older tab controller marked inactive groups as hidden; the new accordion
+   now owns visibility, so that legacy hidden flag must not suppress them. */
+#odcAdminWorkspace .odc-admin-group.odc-admin-view-hidden{display:block!important;visibility:visible!important}
+#odcAdminWorkspace .odc-admin-group.odc-admin-view-hidden[open]{display:block!important}
+</style>
