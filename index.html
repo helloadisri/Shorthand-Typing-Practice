@@ -2588,4 +2588,58 @@ odcSetTypingFontSize(18);
 })();
 </script>
 
+
+<!-- ODC LOGIN INPUT FOCUS GUARD: captures clicks even if a transparent layer overlaps a field -->
+<style id="odc-login-input-focus-guard">
+  body.odc-auth-visible #authCard input,
+  body.odc-auth-visible #authCard textarea,
+  body.odc-auth-visible #authCard select {
+    pointer-events:auto !important;
+    user-select:text !important;
+    -webkit-user-select:text !important;
+    caret-color:#17243a !important;
+  }
+</style>
+<script id="odc-login-input-focus-guard-js">
+(function(){
+  'use strict';
+  const ids=['loginEmail','loginPassword','signupName','signupEmail','signupPassword','forgotEmail','newPassword'];
+  function visible(el){
+    if(!el || el.disabled || el.readOnly) return false;
+    const r=el.getBoundingClientRect(), cs=getComputedStyle(el);
+    return r.width>0 && r.height>0 && cs.display!=='none' && cs.visibility!=='hidden' && Number(cs.opacity)!==0;
+  }
+  function focusFieldAtPoint(ev){
+    const card=document.getElementById('authCard');
+    if(!card || card.classList.contains('hidden')) return;
+    const x=ev.clientX, y=ev.clientY;
+    for(const id of ids){
+      const el=document.getElementById(id);
+      if(!visible(el)) continue;
+      const r=el.getBoundingClientRect();
+      if(x>=r.left && x<=r.right && y>=r.top && y<=r.bottom){
+        if(ev.cancelable) ev.preventDefault();
+        try { el.focus({preventScroll:true}); } catch(_) { el.focus(); }
+        return;
+      }
+    }
+  }
+  // Capture phase runs before page overlays' click handlers.
+  document.addEventListener('pointerdown',focusFieldAtPoint,true);
+  document.addEventListener('mousedown',focusFieldAtPoint,true);
+  document.addEventListener('touchstart',function(ev){
+    const t=ev.touches && ev.touches[0];
+    if(t) focusFieldAtPoint({clientX:t.clientX,clientY:t.clientY,cancelable:ev.cancelable,preventDefault:function(){ev.preventDefault();}});
+  },{capture:true,passive:false});
+  ids.forEach(function(id){
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.disabled=false;
+    el.readOnly=false;
+    el.setAttribute('tabindex','0');
+    el.setAttribute('autocomplete',id.toLowerCase().includes('password')?'current-password':'on');
+  });
+})();
+</script>
+
 </body></html>
