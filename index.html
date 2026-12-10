@@ -2731,5 +2731,51 @@ odcSetTypingFontSize(18);
 })();
 </script>
 <!-- ===== FINAL LOGIN - ALL IN ONE - END ===== -->
+<!-- ===== FINAL ALL FIX - START - </body> KE UPAR PASTE KARO ===== -->
+<style>
+/* 1. Beech wala double blue dabba hatao */
+#authCard .odc-new-login-top{ display:none !important; }
+/* 2. Double Student Login wala purana heading hatao */
+#authCard .odc-new-login-white > h2:not(#odcNewLoginTitle){ display:none !important; }
+/* 3. Create Account ko sahi jagah lao */
+#authCard .odc-auth-link{
+  display:block !important;
+  width:100% !important;
+  text-align:center !important;
+  margin-top:14px !important;
+  position:static !important;
+}
+#authCard .odc-field{ position:relative !important; }
+</style>
+<script>
+(function(){
+  // 4. Spelling - bina click tode, sirf text badlo
+  function fixText(node){
+    if(node.nodeType === 3){
+      if(node.textContent && node.textContent.includes('Practise')){
+        node.textContent = node.textContent.split('Practise').join('Practice');
+      }
+    } else if(node.childNodes){
+      node.childNodes.forEach(fixText);
+    }
+  }
+  fixText(document.body);
 
+  // 5. My Profile - dobara se click lagao
+  var btn = document.getElementById('headerProfileBtn');
+  if(btn){
+    btn.classList.remove('hidden');
+    btn.style.display = 'inline-block';
+    btn.onclick = function(){
+      if(typeof showPanel === 'function'){
+        showPanel('profile');
+      } else {
+        var p = document.getElementById('profilePanel');
+        if(p){ p.classList.remove('hidden'); p.scrollIntoView({behavior:'smooth'}); }
+      }
+    };
+  }
+})();
+</script>
+<!-- ===== FINAL ALL FIX - END ===== -->
 </body></html>
