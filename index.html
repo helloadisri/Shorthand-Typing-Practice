@@ -244,7 +244,7 @@ button,select,input,.exercise,.practice-pane,.card,.tabs button,.status,.result-
       <span class="odc-tile-copy"><strong>English Typing</strong><small>Build typing speed, accuracy and confidence.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" class="odc-home-tile" onclick="showPanel('quiz')" aria-label="Open Quiz and Tests">
-      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M13 12h26l10 10v30H13z"/><path d="M39 12v11h10M21 31h19M21 38h19M21 45h12"/><path d="m43 43 9-9 5 5-9 9-7 2z" class="gold-stroke"/><path d="m48 38 5 5" class="gold-stroke"/></svg></span>
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 27h27l8 8v20H14z"/><path d="M41 27v9h8M21 42h18M21 48h13"/><path d="m7 17 25-10 25 10-25 10z"/><path d="M17 21v9c0 5 7 9 15 9s15-4 15-9v-9M57 17v15" class="gold-stroke"/><path d="m43 47 9-9 5 5-9 9-7 2z" class="gold-stroke"/></svg></span>
       <span class="odc-tile-copy"><strong>Quiz &amp; Tests</strong><small>Check your knowledge with practice tests.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" class="odc-home-tile" onclick="showPanel('pdf')" aria-label="Open PDF Library">
@@ -252,7 +252,7 @@ button,select,input,.exercise,.practice-pane,.card,.tabs button,.status,.result-
       <span class="odc-tile-copy"><strong>PDF Library</strong><small>Read important study material online.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" class="odc-home-tile" onclick="showPanel('results')" aria-label="Open My Results">
-      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M10 10v44h46"/><path d="m17 42 11-12 9 7 15-19"/><path d="M45 18h7v7"/><path d="M39 43h14v11H39z" class="gold-stroke"/><path d="m42 43 4 4 5-6" class="gold-stroke"/></svg></span>
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M8 10v45h30"/><path d="m14 43 10-11 8 6 13-17"/><path d="M39 21h6v7"/><path d="M40 9h13v6c0 7-3 12-6.5 12S40 22 40 15z" class="gold-stroke"/><path d="M40 13h-5v3c0 4 2 6 6 6M53 13h5v3c0 4-2 6-6 6M46.5 27v6m-6 0h12" class="gold-stroke"/></svg></span>
       <span class="odc-tile-copy"><strong>My Results</strong><small>Review your scores and practice history.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
     </button>
     <button type="button" class="odc-home-tile" onclick="showPanel('membership')" aria-label="Open Membership">
@@ -2537,6 +2537,54 @@ odcSetTypingFontSize(18);
     wrapped.__odcHomeDashboardWrapped=true;window.showPanel=wrapped;
   }
   updateMembershipDashboard();
+})();
+</script>
+
+
+<!-- ODC LOGIN CLICK / FOCUS SAFETY FIX -->
+<style id="odc-login-layer-final-fix">
+  /* When logged out, lift the complete main area above page-level layers.
+     The rule stops an unrelated transparent overlay from covering login inputs. */
+  body.odc-auth-visible main.wrap{
+    position:relative!important;
+    z-index:2147483000!important;
+    isolation:isolate!important;
+  }
+  body.odc-auth-visible #authCard{
+    position:relative!important;
+    z-index:2147483001!important;
+    isolation:isolate!important;
+    pointer-events:auto!important;
+    overflow:visible!important;
+  }
+  body.odc-auth-visible #authCard input,
+  body.odc-auth-visible #authCard button{
+    position:relative!important;
+    z-index:2147483002!important;
+    pointer-events:auto!important;
+  }
+  body.odc-auth-visible #authCard input{
+    opacity:1!important;visibility:visible!important;
+    user-select:text!important;-webkit-user-select:text!important;
+    caret-color:#17243a!important;
+  }
+</style>
+<script id="odc-login-layer-final-fix-js">
+(function(){
+  'use strict';
+  const card=document.getElementById('authCard');
+  if(!card)return;
+  function sync(){document.body.classList.toggle('odc-auth-visible',!card.classList.contains('hidden'));}
+  sync();
+  new MutationObserver(sync).observe(card,{attributes:true,attributeFilter:['class']});
+  ['loginEmail','loginPassword','signupName','signupEmail','signupPassword','forgotEmail','newPassword'].forEach(function(id){
+    const field=document.getElementById(id);
+    if(!field)return;
+    field.disabled=false;field.readOnly=false;
+    field.style.setProperty('pointer-events','auto','important');
+    field.style.setProperty('user-select','text','important');
+    field.style.setProperty('-webkit-user-select','text','important');
+  });
 })();
 </script>
 
