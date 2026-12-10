@@ -219,8 +219,48 @@ button,select,input,.exercise,.practice-pane,.card,.tabs button,.status,.result-
 <main class="wrap">
 <section class="card hidden" id="setupWarning"><h2>Website Setup Required</h2><p>Supabase configuration is missing. Please check the CONFIG section in this file.</p></section>
 <section class="card" id="authCard"><h2>🎓 Student Login / Registration</h2><div class="grid"><div><h3>Login to Your Account</h3><label>Email</label><input id="loginEmail" placeholder="Enter your email" type="email"/><label>Password</label><input id="loginPassword" placeholder="Enter password" type="password"/><button onclick="login()">Login</button><button class="secondary" onclick="showForgot()">Forgot Password?</button></div><div><h3>Create a Free Account</h3><label>Full Name</label><input id="signupName" placeholder="Your full name"/><label>Email</label><input id="signupEmail" placeholder="Email address" type="email"/><label>Password</label><input id="signupPassword" minlength="6" placeholder="At least 6 characters" type="password"/><button onclick="signup()">Register Free</button><p class="muted">No registration fee. No payment gateway.</p></div></div><div class="status hidden" id="authMessage"></div><div class="status hidden" id="forgotBox"><h3>Reset Password</h3><label>Registered Email</label><input id="forgotEmail" placeholder="Enter your registered email" type="email"/><button onclick="sendResetLink()">Send Reset Link</button></div><div class="status hidden" id="recoveryBox"><h3>Set a New Password</h3><label>New Password</label><input id="newPassword" minlength="6" placeholder="At least 6 characters" type="password"/><button onclick="updatePassword()">Update Password</button></div></section>
-<section class="hidden" id="app"><nav class="tabs"><button data-panel="home" onclick="showPanel('home')">🏠 Home</button><button class="secondary" data-panel="shorthand" onclick="showPanel('shorthand')">✍️ Shorthand</button><button class="secondary" data-panel="typing" onclick="showPanel('typing')">⌨️ English Typing</button><button class="secondary" data-panel="quiz" onclick="showPanel('quiz')">🧠 Quiz &amp; Test Management</button><button class="secondary" data-panel="pdf" onclick="showPanel('pdf')">📚 PDF Library</button><button class="secondary hidden" data-panel="admin" id="adminTab" onclick="showPanel('admin')">⚙️ Admin Panel</button><button class="secondary" onclick="logout()">Logout</button></nav>
-<section class="card" id="homePanel"><h2>Welcome, <span id="studentName">Student</span>! 👋</h2><p class="muted">Choose a section and start practising. Your results are saved in your account.</p><div class="grid"><div class="feature blue"><h3>✍️ Pitman Shorthand</h3><p>View exercise images and practise your transcription.</p><button onclick="showPanel('shorthand')">Open Shorthand</button></div><div class="feature pink"><h3>⌨️ English Typing</h3><p>Improve your typing speed, accuracy and confidence.</p><button onclick="showPanel('typing')">Start Typing</button></div></div></section>
+<section class="hidden" id="app"><nav class="tabs"><button data-panel="home" onclick="showPanel('home')">🏠 Home</button><button class="secondary" data-panel="shorthand" onclick="showPanel('shorthand')">✍️ Shorthand</button><button class="secondary" data-panel="typing" onclick="showPanel('typing')">⌨️ English Typing</button><button class="secondary" data-panel="quiz" onclick="showPanel('quiz')">🧠 Quiz &amp; Test Management</button><button class="secondary" data-panel="pdf" onclick="showPanel('pdf')">📚 PDF Library</button><button class="secondary" data-panel="results" onclick="showPanel('results')">📊 My Results</button><button class="secondary hidden" data-panel="admin" id="adminTab" onclick="showPanel('admin')">⚙️ Admin Panel</button><button class="secondary" onclick="logout()">Logout</button></nav>
+<section class="odc-home-page" id="homePanel">
+  <div class="odc-welcome-dashboard" id="odcWelcomeDashboard" data-membership="free">
+    <div class="odc-welcome-copy">
+      <span class="odc-welcome-eyebrow">OUR DIGITAL CLASSROOM</span>
+      <h2>Welcome, <span id="studentName">Student</span>!</h2>
+      <p>Your learning space — practise, test yourself and track your progress.</p>
+    </div>
+    <div class="odc-membership-status-wrap">
+      <span class="odc-membership-caption">YOUR MEMBERSHIP</span>
+      <span class="odc-home-membership-badge" id="odcHomeMembershipBadge"><span class="odc-badge-symbol" aria-hidden="true">◈</span><span id="odcHomeMembershipText">FREE MEMBER</span></span>
+    </div>
+  </div>
+
+  <div class="odc-home-section-heading"><div><span class="odc-section-kicker">LEARN • PRACTISE • IMPROVE</span><h2>Choose Your Learning Section</h2><p>Open any section to continue your learning.</p></div></div>
+  <div class="odc-home-grid" aria-label="Learning sections">
+    <button type="button" class="odc-home-tile" onclick="showPanel('shorthand')" aria-label="Open Shorthand">
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M13 47.5 43.8 16.7a7 7 0 0 1 9.9 9.9L23 57.3 11 60z"/><path d="m39 21 10 10M12 60l11-2.7M15 12h17M15 20h11M15 28h7"/><path d="m44 16 7 7" class="gold-stroke"/></svg></span>
+      <span class="odc-tile-copy"><strong>Shorthand</strong><small>Practise shorthand exercises and transcription.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="odc-home-tile" onclick="showPanel('typing')" aria-label="Open English Typing">
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="7" y="15" width="50" height="34" rx="5"/><path d="M14 24h4m6 0h4m6 0h4m6 0h4m6 0h1M14 32h4m6 0h4m6 0h4m6 0h4m6 0h1M17 40h30M25 49v5m14-5v5m-18 0h22"/><path d="M26 40h12" class="gold-stroke"/></svg></span>
+      <span class="odc-tile-copy"><strong>English Typing</strong><small>Build typing speed, accuracy and confidence.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="odc-home-tile" onclick="showPanel('quiz')" aria-label="Open Quiz and Tests">
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 27h27l8 8v20H14z"/><path d="M41 27v9h8M21 42h18M21 48h13"/><path d="m7 17 25-10 25 10-25 10z"/><path d="M17 21v9c0 5 7 9 15 9s15-4 15-9v-9M57 17v15" class="gold-stroke"/><path d="m43 47 9-9 5 5-9 9-7 2z" class="gold-stroke"/></svg></span>
+      <span class="odc-tile-copy"><strong>Quiz &amp; Tests</strong><small>Check your knowledge with practice tests.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="odc-home-tile" onclick="showPanel('pdf')" aria-label="Open PDF Library">
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M8 17c9-4 17-3 24 2v34c-7-5-15-6-24-2zM56 17c-9-4-17-3-24 2v34c7-5 15-6 24-2z"/><path d="M15 25c5-1 9 0 13 2M15 33c5-1 9 0 13 2M49 25c-5-1-9 0-13 2M49 33c-5-1-9 0-13 2"/><path d="M29 19h6v34h-6" class="gold-stroke"/></svg></span>
+      <span class="odc-tile-copy"><strong>PDF Library</strong><small>Read important study material online.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="odc-home-tile" onclick="showPanel('results')" aria-label="Open My Results">
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M8 10v45h30"/><path d="m14 43 10-11 8 6 13-17"/><path d="M39 21h6v7"/><path d="M40 9h13v6c0 7-3 12-6.5 12S40 22 40 15z" class="gold-stroke"/><path d="M40 13h-5v3c0 4 2 6 6 6M53 13h5v3c0 4-2 6-6 6M46.5 27v6m-6 0h12" class="gold-stroke"/></svg></span>
+      <span class="odc-tile-copy"><strong>My Results</strong><small>Review your scores and practice history.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" class="odc-home-tile" onclick="showPanel('membership')" aria-label="Open Membership">
+      <span class="odc-home-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 7 51 14v15c0 13-8 22-19 28C21 51 13 42 13 29V14z"/><path d="m32 18 4 8 9 1-6.5 6.2 1.6 9-8.1-4.3-8.1 4.3 1.6-9L19 27l9-1z" class="gold-stroke"/></svg></span>
+      <span class="odc-tile-copy"><strong>Membership</strong><small>View your plan and paid-content access.</small></span><span class="odc-tile-arrow" aria-hidden="true">↗</span>
+    </button>
+  </div>
+</section>
 <section class="card hidden" id="shorthandPanel"><h2>✍️ Shorthand Practice</h2>
 <div class="tabs shorthand-subnav" id="shorthandSubnav"><button type="button" data-sh-sub="pitman" onclick="setExerciseCollection('pitman')">Pitman Shorthand</button><button type="button" class="secondary" data-sh-sub="kailash" onclick="setExerciseCollection('kailash')">Kailash Chandra</button><button type="button" class="secondary" data-sh-sub="general" onclick="setExerciseCollection('general')">General Matter</button><button type="button" class="secondary" data-sh-sub="legal" onclick="setExerciseCollection('legal')">Legal Matter</button></div>
 <div class="grid" id="exerciseList"><p class="muted">Loading exercises...</p></div>
@@ -311,7 +351,7 @@ function showForgot(){$('forgotBox').classList.toggle('hidden');$('forgotEmail')
 async function sendResetLink(){const email=$('forgotEmail').value.trim();if(!email)return showMessage('authMessage','Enter your registered email address.','bad');const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});if(error)return showMessage('authMessage',error.message,'bad');showMessage('authMessage','Password reset link sent. Check your email inbox.','good');}
 async function updatePassword(){const password=$('newPassword').value;if(password.length<6)return showMessage('authMessage','Password must contain at least 6 characters.','bad');const {error}=await db.auth.updateUser({password});if(error)return showMessage('authMessage',error.message,'bad');$('recoveryBox').classList.add('hidden');showMessage('authMessage','Password updated successfully. You can continue using your account.','good');recoveryMode=false;}
 async function logout(){clearInterval(typingTimer);await db.auth.signOut();currentUser=null;profile=null;typingStarted=false;$('app').classList.add('hidden');$('authCard').classList.remove('hidden');$('userArea').textContent='Not logged in';}
-async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;$('authCard').classList.add('hidden');$('app').classList.remove('hidden');$('studentName').textContent=profile.full_name||user.email;$('userArea').textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');$('adminTab').classList.toggle('hidden',profile.role!=='admin');let restore='home';try{restore=localStorage.getItem('odc_active_panel')||'home';}catch(e){}if(restore==='admin'&&profile.role!=='admin')restore='home';showPanel(['home','shorthand','typing','quiz','admin'].includes(restore)?restore:'home');await loadExercises();}
+async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;$('authCard').classList.add('hidden');$('app').classList.remove('hidden');$('studentName').textContent=profile.full_name||user.email;$('userArea').textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');$('adminTab').classList.toggle('hidden',profile.role!=='admin');let restore='home';try{restore=localStorage.getItem('odc_active_panel')||'home';}catch(e){}if(restore==='admin'&&profile.role!=='admin')restore='home';showPanel(['home','shorthand','typing','quiz','pdf','results','admin'].includes(restore)?restore:'home');await loadExercises();}
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await loadProfile(session.user);db.auth.onAuthStateChange(async(event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authCard').classList.remove('hidden');$('recoveryBox').classList.remove('hidden');$('forgotBox').classList.add('hidden');recoveryMode=true;}else if(session&&!currentUser){await loadProfile(session.user);}else if(!session&&currentUser){currentUser=null;profile=null;$('app').classList.add('hidden');$('authCard').classList.remove('hidden');}});}
 let activeExerciseCollection='pitman',selectedKailashExercise=null;
 function setExerciseCollection(collection){
@@ -2392,4 +2432,122 @@ odcSetTypingFontSize(18);
   window.addEventListener('load',()=>setTimeout(initAdminLayout,250),{once:true});
 })();
 </script>
+
+<style id="odc-homepage-final-design">
+  body{background:#f1f6fd}
+  #homePanel.odc-home-page{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+  .odc-welcome-dashboard{width:100%;min-height:116px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 22px;margin:0 0 25px;border-radius:17px;background:linear-gradient(112deg,#071a3b 0%,#123d78 68%,#1c5797 100%);border:1px solid #214c7f;box-shadow:0 8px 22px rgba(7,26,59,.18);color:#fff;transition:border-color .25s,box-shadow .25s}
+  .odc-welcome-copy{min-width:0}.odc-welcome-eyebrow,.odc-section-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:1.7px;color:#c7d9f2}
+  .odc-welcome-copy h2{margin:5px 0 3px;color:#fff;font-size:clamp(20px,2.5vw,27px);line-height:1.2}.odc-welcome-copy h2 span{color:#fff}.odc-welcome-copy p{margin:0;color:#d8e6f8;font-size:13px;line-height:1.45}
+  .odc-membership-status-wrap{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:0 0 auto}.odc-membership-caption{font-size:9px;font-weight:800;letter-spacing:1.3px;color:#c6d8ef}
+  .odc-home-membership-badge{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:30px;background:linear-gradient(135deg,#e9eef5,#cbd6e4);border:1px solid #f4f7fb;color:#34445b;font-size:11px;font-weight:900;letter-spacing:.7px;box-shadow:0 3px 10px #0002;white-space:nowrap}
+  .odc-badge-symbol{font-size:15px;line-height:1}.odc-welcome-dashboard.is-paid{border-color:#d7ad4b;box-shadow:0 0 0 1px #f4d98b,0 9px 26px rgba(173,126,28,.2)}
+  .odc-welcome-dashboard.is-paid .odc-welcome-eyebrow{color:#ffe4a0}.odc-welcome-dashboard.is-paid .odc-home-membership-badge{background:linear-gradient(135deg,#fff2bd,#e9bd54);border-color:#fff0b2;color:#67470b;box-shadow:0 0 15px #ffd76b55}
+  .odc-home-section-heading{display:flex;align-items:flex-end;justify-content:space-between;margin:0 0 13px;padding:0 2px}.odc-home-section-heading .odc-section-kicker{color:#9a7624;font-size:9px}.odc-home-section-heading h2{margin:4px 0 3px;color:#102d55;font-size:clamp(19px,2vw,23px)}.odc-home-section-heading p{margin:0;color:#687991;font-size:13px}
+  .odc-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+  .odc-home-tile{width:100%;min-height:116px;display:flex;align-items:center;gap:15px;text-align:left;padding:17px 18px;border-radius:15px;background:#fff!important;color:#17345d!important;border:1px solid #d9e2ed!important;box-shadow:0 3px 9px rgba(19,48,83,.07)!important;transform:translateY(0);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .2s ease;cursor:pointer}
+  .odc-home-tile:hover,.odc-home-tile:focus-visible{background:#f7fbff!important;border-color:#4e8ed4!important;box-shadow:0 10px 22px rgba(21,73,128,.17),0 0 0 2px rgba(54,126,203,.08)!important;transform:translateY(-4px);outline:none}
+  .odc-home-tile:active{background:#eaf3ff!important;border-color:#1769e0!important;box-shadow:0 3px 8px rgba(21,73,128,.15)!important;transform:translateY(-1px) scale(.995)}
+  .odc-home-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:13px;background:#f0f5fb;border:1px solid #e0e9f4;transition:background .2s,border-color .2s,transform .2s}
+  .odc-home-icon svg{width:43px;height:43px;fill:none;stroke:#173f70;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}.odc-home-icon svg .gold-stroke{stroke:#c89424;stroke-width:3}
+  .odc-home-tile:hover .odc-home-icon,.odc-home-tile:focus-visible .odc-home-icon{background:#e5f0ff;border-color:#c4d9f2;transform:scale(1.04)}
+  .odc-tile-copy{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}.odc-tile-copy strong{font-size:17px;font-weight:800;color:#102f58}.odc-tile-copy small{font-size:12px;line-height:1.45;color:#687991;font-weight:500}.odc-tile-arrow{font-size:21px;font-weight:700;color:#9a7624;opacity:.65;transition:transform .2s,opacity .2s}.odc-home-tile:hover .odc-tile-arrow{transform:translate(2px,-2px);opacity:1}
+  #resultsPanel.odc-results-page{display:block}.odc-results-page .odc-results-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}.odc-results-page .odc-profile-result{background:#fff;border:1px solid #dce6f2;border-left:4px solid #286bb4;border-radius:12px;padding:13px 15px;margin:10px 0;line-height:1.55}.odc-results-page .odc-results-back{margin-top:14px}
+  @media(max-width:650px){.odc-welcome-dashboard{min-height:0;padding:15px;align-items:flex-start;flex-direction:column;gap:12px}.odc-membership-status-wrap{align-items:flex-start;flex-direction:row;flex-wrap:wrap;justify-content:flex-start}.odc-home-grid{grid-template-columns:1fr;gap:11px}.odc-home-tile{min-height:96px;padding:13px 14px}.odc-home-icon{width:52px;height:52px;flex-basis:52px}.odc-home-icon svg{width:39px;height:39px}.odc-tile-copy strong{font-size:16px}}
+  @media(prefers-reduced-motion:reduce){.odc-home-tile,.odc-home-icon,.odc-tile-arrow,.odc-welcome-dashboard{transition:none!important}}
+</style>
+<script id="odc-homepage-final-navigation">
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const safe=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const app=$('app');
+  if(!app)return;
+
+  // Dedicated My Results page; data is read-only and existing results are never modified.
+  let resultsPage=$('resultsPanel');
+  if(!resultsPage){
+    resultsPage=document.createElement('section');resultsPage.id='resultsPanel';resultsPage.className='card hidden odc-results-page';
+    resultsPage.innerHTML='<div class="odc-results-header"><div><h2>📊 My Results</h2><p class="muted">Your saved typing, shorthand and quiz practice history.</p></div><button type="button" class="secondary" id="odcResultsRefresh">↻ Refresh Results</button></div><div id="odcMyResultsList"><p class="muted">Your results will appear here.</p></div><button type="button" class="secondary odc-results-back" onclick="showPanel(\'home\')">← Back to Home</button>';
+    app.appendChild(resultsPage);
+  }
+
+  async function loadMyResults(){
+    const box=$('odcMyResultsList');if(!box)return;
+    if(!window.currentUser && typeof currentUser==='undefined'){box.innerHTML='<p class="muted">Please log in to view your results.</p>';return;}
+    const user=(typeof currentUser!=='undefined'?currentUser:null)||window.currentUser;
+    if(!user){box.innerHTML='<p class="muted">Please log in to view your results.</p>';return;}
+    box.innerHTML='<p class="muted">Loading your results...</p>';
+    try{
+      const {data,error}=await db.from('results').select('id,practice_type,accuracy,gross_wpm,net_wpm,created_at,details').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
+      if(error)throw error;
+      if(!data?.length){box.innerHTML='<div class="status">You have not submitted any practice results yet.</div>';return;}
+      box.innerHTML=data.map(row=>{
+        let details=row.details||{};if(typeof details==='string'){try{details=JSON.parse(details)}catch(e){details={}}}
+        const kind=String(row.practice_type||'Practice').toLowerCase();
+        const title=details.quiz_title||details.passage_title||details.exercise_title||'';
+        const label=({typing:'English Typing',shorthand:'Shorthand',computer_quiz:'Computer Quiz',quiz:'Computer Quiz'})[kind]||kind.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+        const extra=kind==='typing'?`Gross WPM: ${row.gross_wpm??'—'} · Net WPM: ${row.net_wpm??'—'}`:kind==='computer_quiz'||kind==='quiz'?`Score: ${details.score??'—'} / ${details.total_questions??'—'}`:`Mistakes: ${details.total_mistakes??'—'} · Wrong: ${details.wrong??'—'} · Missing: ${details.missing??'—'}`;
+        return `<article class="odc-profile-result"><strong>${safe(label)}${title?' — '+safe(title):''}</strong><div>Accuracy: ${safe(row.accuracy??'—')}% · ${safe(extra)}</div><div class="muted">${row.created_at?safe(new Date(row.created_at).toLocaleString()):'Date unavailable'}</div></article>`;
+      }).join('');
+    }catch(error){box.innerHTML='<div class="status bad">Could not load your results: '+safe(error?.message||error)+'</div>';}
+  }
+  window.odcLoadMyResults=loadMyResults;
+  $('odcResultsRefresh')?.addEventListener('click',loadMyResults);
+
+  function updateMembershipDashboard(){
+    const panel=$('odcWelcomeDashboard'),badge=$('odcHomeMembershipBadge'),label=$('odcHomeMembershipText');if(!panel||!badge||!label)return;
+    const isAdmin=typeof profile!=='undefined'&&profile?.role==='admin';
+    const paid=!!window.__odcMembershipActive;
+    panel.classList.toggle('is-paid',paid&&!isAdmin);
+    if(isAdmin){panel.dataset.membership='admin';label.textContent='ADMIN ACCESS';badge.querySelector('.odc-badge-symbol').textContent='★';}
+    else if(paid){panel.dataset.membership='paid';label.textContent='PREMIUM MEMBER';badge.querySelector('.odc-badge-symbol').textContent='♛';}
+    else{panel.dataset.membership='free';label.textContent='FREE MEMBER';badge.querySelector('.odc-badge-symbol').textContent='◈';}
+    const name=$('studentName');if(name&&typeof profile!=='undefined'&&profile?.full_name)name.textContent=profile.full_name;
+  }
+  window.odcUpdateMembershipDashboard=updateMembershipDashboard;
+
+  const previousLoadProfile=window.loadProfile;
+  if(typeof previousLoadProfile==='function'&&!previousLoadProfile.__odcHomeDashboardWrapped){
+    const wrapped=async function(user){const result=await previousLoadProfile.apply(this,arguments);updateMembershipDashboard();try{if(typeof window.odcRefreshMembership==='function')await window.odcRefreshMembership();}catch(e){console.warn('Membership dashboard refresh failed:',e);}updateMembershipDashboard();return result;};
+    wrapped.__odcHomeDashboardWrapped=true;window.loadProfile=wrapped;
+  }
+  const previousMembershipRefresh=window.odcRefreshMembership;
+  if(typeof previousMembershipRefresh==='function'&&!previousMembershipRefresh.__odcHomeDashboardWrapped){
+    const wrapped=async function(){const result=await previousMembershipRefresh.apply(this,arguments);updateMembershipDashboard();return result;};
+    wrapped.__odcHomeDashboardWrapped=true;window.odcRefreshMembership=wrapped;
+  }
+  const nameNode=$('studentName');if(nameNode&&typeof MutationObserver!=='undefined')new MutationObserver(updateMembershipDashboard).observe(nameNode,{childList:true,characterData:true,subtree:true});
+
+  const previousShowPanel=window.showPanel;
+  if(typeof previousShowPanel==='function'&&!previousShowPanel.__odcHomeDashboardWrapped){
+    const wrapped=function(name){
+      if(name==='results'){
+        document.querySelectorAll('#app > section[id]').forEach(section=>section.classList.add('hidden'));
+        $('adminAdditions')?.classList.add('hidden');resultsPage.classList.remove('hidden');resultsPage.style.display='block';
+        document.querySelectorAll('#app nav.tabs [data-panel]').forEach(button=>button.classList.toggle('active-section',button.dataset.panel==='results'));
+        try{localStorage.setItem('odc_active_panel','results')}catch(e){}
+        loadMyResults();resultsPage.scrollIntoView({behavior:'smooth',block:'start'});return;
+      }
+      resultsPage.classList.add('hidden');
+      const result=previousShowPanel.apply(this,arguments);
+      if(name==='home')updateMembershipDashboard();
+      return result;
+    };
+    wrapped.__odcHomeDashboardWrapped=true;window.showPanel=wrapped;
+  }
+  updateMembershipDashboard();
+})();
+</script>
+
+
+<!-- ODC LOGIN CLICK / FOCUS SAFETY FIX -->
+
+
+
+
+<!-- ODC LOGIN INPUT FOCUS GUARD: captures clicks even if a transparent layer overlaps a field -->
+
+
+
 </body></html>
