@@ -347,7 +347,7 @@ async function updatePassword(){const password=$('newPassword').value;if(passwor
 async function logout(){clearInterval(typingTimer);await db.auth.signOut();currentUser=null;profile=null;window.profile=null;window.__odcCurrentUserId=null;var _n=document.querySelector('.odc-bottom-nav'); if(_n) _n.remove();
 var _h=document.getElementById('homePanel'); if(_h) delete _h.dataset.newHome;
 typingStarted=false;$('app').classList.add('hidden');$('authCard').classList.remove('hidden');$('userArea').textContent='Not logged in';}
-async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;window.profile=profile;window.__odcCurrentUserId=user.id;$('authCard').classList.add('hidden');$('app').classList.remove('hidden');if(typeof window.odcRefreshBottomNav==='function')window.odcRefreshBottomNav();$('studentName').textContent=profile.full_name||user.email;$('userArea').textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');$('adminTab').classList.toggle('hidden',profile.role!=='admin');let restore='home';try{restore=localStorage.getItem('odc_active_panel')||'home';}catch(e){}if(restore==='admin'&&profile.role!=='admin')restore='home';showPanel(['home','shorthand','typing','quiz','admin'].includes(restore)?restore:'home');await loadExercises();}
+async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;window.profile=profile;window.__odcCurrentUserId=user.id;if(window.odcRefreshMembership){try{await window.odcRefreshMembership();}catch(e){console.warn('Membership status could not be refreshed:',e.message);}}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');if(typeof window.odcRefreshBottomNav==='function')window.odcRefreshBottomNav();$('studentName').textContent=profile.full_name||user.email;$('userArea').textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');$('adminTab').classList.toggle('hidden',profile.role!=='admin');let restore='home';try{restore=localStorage.getItem('odc_active_panel')||'home';}catch(e){}if(restore==='admin'&&profile.role!=='admin')restore='home';showPanel(['home','shorthand','typing','quiz','admin'].includes(restore)?restore:'home');await loadExercises();}
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await loadProfile(session.user);db.auth.onAuthStateChange(async(event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authCard').classList.remove('hidden');$('recoveryBox').classList.remove('hidden');$('forgotBox').classList.add('hidden');recoveryMode=true;}else if(session&&!currentUser){await loadProfile(session.user);}else if(!session&&currentUser){currentUser=null;profile=null;window.profile=null;window.__odcCurrentUserId=null;var _nav=document.querySelector('.odc-bottom-nav');if(_nav)_nav.remove();$('app').classList.add('hidden');$('authCard').classList.remove('hidden');}});}
 let activeExerciseCollection='pitman',selectedKailashExercise=null;
 function setExerciseCollection(collection){
@@ -833,7 +833,9 @@ odcSetTypingFontSize(18);
     });return window.__odcPdfJsPromise;
   }
   window.openStudyPdf=async function(id){
-    if(pdfLoading)return;pdfLoading=true;
+    if(pdfLoading)return;
+    if(typeof window.__odcModes!=='undefined' && window.__odcModes.pdf==='paid' && !window.__odcMembershipActive && !window.__odcIsAdmin){alert('Paid PDF is locked. Please activate your membership first.');return;}
+    pdfLoading=true;
     const item=pdfItems.find(x=>x.id===id);if(!item){pdfLoading=false;return alert('This PDF is no longer available. Refresh the library.');}
     const reader=$id('pdfReader');reader.classList.remove('hidden');$id('pdfReaderTitle').textContent=item.title||'PDF Reader';$id('pdfCanvasStage').innerHTML='<div class="status">Opening PDF securely...</div>';
     try{
@@ -1611,6 +1613,7 @@ odcSetTypingFontSize(18);
  function say(id,text,bad=false){const el=$(id);if(el){el.textContent=text;el.className='status '+(bad?'bad':'good');}}
  function mode(k){return modes[k]||'free';}
  async function checkMembership(){if(admin()){memberActive=true;memberDetails={active:true};}else if(signedIn()){try{const {data,error}=await db.rpc('odc_get_my_membership');if(error)throw error;memberDetails=data||{};memberActive=!!memberDetails.active;}catch(e){memberDetails={active:false};memberActive=false;}}else{memberDetails={active:false};memberActive=false;}window.__odcMembershipActive=memberActive;window.__odcIsAdmin=admin();return memberActive;}
+ window.odcRefreshMembership=checkMembership;
  async function getCatalog(section){try{const {data,error}=await db.from('odc_paid_content_catalog').select('content_id,title,category,volume,created_at').eq('section',section).eq('published',true).order('created_at',{ascending:false});if(error)throw error;catalog[section]=data||[];return catalog[section];}catch(e){catalog[section]=[];return [];}}
  function lockedMarkup(items,section){if(!items?.length)return `<div class="status">No Paid content has been published in this section yet.</div>`;return items.map(x=>`<article class="exercise odc-locked-card"><div class="odc-paid-badge paid">PAID</div><h3>🔒 ${esc(x.title||'Paid content')}</h3>${x.category?`<p class="muted">${esc(x.category)}${x.volume?' • Volume '+esc(x.volume):''}</p>`:''}<p class="muted">This content is locked. Activate the common membership to open it.</p><button type="button" onclick="showPanel('membership')">View Membership Plan</button></article>`).join('');}
  function controlsMarkup(k){return `<div class="odc-mode-bar" data-odc-controls="${k}"><div><b>Choose Content</b><div class="muted">Select Free or Paid material</div></div><div class="odc-mode-buttons"><button type="button" data-mode="free" class="${mode(k)==='free'?'active':''}">Free</button><button type="button" data-mode="paid" class="${mode(k)==='paid'?'active':''}">Paid</button></div><button type="button" class="secondary odc-plan-cta ${mode(k)==='paid'?'':'hidden'}" data-plan-cta>Get Paid Access</button></div>`;}
@@ -1828,6 +1831,9 @@ odcSetTypingFontSize(18);
 .odc-welcome p{margin:4px 0 0!important;color:#cbd5e1!important;font-size:13px!important}
 .odc-welcome .odc-ava{width:48px!important;height:48px!important;border-radius:50%!important;border:3px solid #c9a86a!important;background:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:24px!important;flex-shrink:0!important}
 .odc-welcome .odc-badge{display:inline-block!important;background:rgba(255,255,255,.18)!important;padding:4px 10px!important;border-radius:12px!important;font-size:11px!important;margin-top:6px!important}
+.odc-welcome .odc-member-paid{background:#fef3c7!important;color:#78350f!important;border:1px solid #fbbf24!important;font-weight:800!important}
+.odc-welcome .odc-member-free{background:#dbeafe!important;color:#1e40af!important;border:1px solid #93c5fd!important;font-weight:800!important}
+.odc-welcome .odc-member-admin{background:#ede9fe!important;color:#5b21b6!important;border:1px solid #c4b5fd!important;font-weight:800!important}
 .odc-home-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important}
 .odc-home-card{background:#fff!important;border:1px solid #e5e7eb!important;border-radius:14px!important;padding:16px 12px!important;cursor:pointer!important;box-shadow:0 2px 8px rgba(0,0,0,.05)!important}
 .odc-home-card .ic{font-size:32px!important}
@@ -1842,7 +1848,7 @@ odcSetTypingFontSize(18);
 <script>
 (function(){
   function isAdmin(){ return !!(window.profile && window.profile.role==='admin'); }
-  function isPaid(){ var t=document.body.innerText; return t.includes('PAID') || t.includes('Premium') || (window.profile && window.profile.membership==='paid'); }
+  function isPaid(){ return window.__odcMembershipActive===true || !!(window.profile && window.profile.membership==='paid'); }
 
   // Bottom navigation is independent of the homepage's one-time HTML builder.
   // It is refreshed after every successful profile load so Admin never misses its button.
@@ -1867,21 +1873,26 @@ odcSetTypingFontSize(18);
     var home = document.getElementById('homePanel');
     if(!home) return;
     refreshBottomNav();
-    if(home.dataset.newHome) return;
-    home.dataset.newHome='1';
-    var name = document.getElementById('studentName') ? document.getElementById('studentName').textContent : 'Aditya';
-    name = name.split(' ')[0] || 'Student';
-
+    var name = (window.profile && window.profile.full_name) || (document.getElementById('studentName') ? document.getElementById('studentName').textContent : '') || 'Student';
+    name = String(name).trim() || 'Student';
     var paid = isPaid();
     var admin = isAdmin();
     var welcomeSub = '';
-    var badge = '';
+    var badge = admin ? 'ADMIN' : (paid ? '⭐ PAID MEMBER' : 'FREE MEMBER');
+    if(home.dataset.newHome){
+      var heading=home.querySelector('.odc-welcome h2');
+      var badgeEl=home.querySelector('.odc-welcome .odc-badge');
+      if(heading) heading.textContent='Welcome, '+name;
+      if(badgeEl){badgeEl.textContent=badge;badgeEl.classList.toggle('odc-member-paid',paid&&!admin);badgeEl.classList.toggle('odc-member-free',!paid&&!admin);badgeEl.classList.toggle('odc-member-admin',admin);}
+      return;
+    }
+    home.dataset.newHome='1';
     document.getElementById('rolePrefix').textContent = admin ? 'Admin ' : '';
     var dpW = document.querySelector('.dp-wrap');
     if(dpW){ var d = dpW.querySelector('.dp-dot'); if(!d){ d=document.createElement('span'); d.className='dp-dot'; dpW.appendChild(d);} d.classList.remove('paid','free'); d.classList.add(paid ? 'paid' : 'free'); dpW.style.position='relative'; }
 
     home.innerHTML =
-    '<div class="odc-welcome"><div><h2>Welcome, '+name+'</h2><p>'+welcomeSub+'</p><span class="odc-badge">'+badge+'</span></div><div class="odc-ava">👨‍🎓</div></div>'+
+    '<div class="odc-welcome"><div><h2>Welcome, '+(window.escapeHtml?escapeHtml(name):name.replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])))+'</h2><p>'+welcomeSub+'</p><span class="odc-badge '+(admin?'odc-member-admin':(paid?'odc-member-paid':'odc-member-free'))+'">'+badge+'</span></div><div class="odc-ava">👨‍🎓</div></div>'+
     '<div class="odc-home-grid">'+
       '<div class="odc-home-card" onclick="odcOpenNew(\'pitman\')"><div class="ic">📖</div><h3>Pitman Book</h3><p>Rules & Chapters</p><span class="tag tag-yellow">📖 Complete Guide</span></div>'+
       '<div class="odc-home-card" onclick="showPanel(\'shorthand\')"><div class="ic">🎙️</div><h3>Dictation & Audio</h3><p>Audio Speed Practice</p><span class="tag tag-orange">🎵 40+ Audios</span></div>'+
@@ -1890,7 +1901,7 @@ odcSetTypingFontSize(18);
       '<div class="odc-home-card" onclick="showPanel(\'pdf\')"><div class="ic">📄</div><h3>PDF Library</h3><p>Study Notes & Materials</p><span class="tag tag-blue">⬇️ Free Downloads</span></div>'+
       '<div class="odc-home-card" onclick="odcOpenNew(\'membership\')"><div class="ic">🏆</div><h3>Membership</h3><p>Premium Study Tools</p><span class="tag tag-yellow">⭐ Upgrade Plan</span></div>'+
     '</div>'+
-    '<div class="odc-notice">🟢 <b>Notice:</b>&nbsp;New SSC Steno Grade C & D Mock Test added today.</div>';
+    ''; // The old hard-coded SSC notice has been permanently removed from the homepage.
 
     // Placeholder Panels - Pitman / Membership / Settings (Code nahi hai isliye Coming Soon)
     function makePanel(id, title, desc){
