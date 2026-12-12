@@ -811,7 +811,7 @@ odcSetTypingFontSize(18);
   window.loadPdfLibrary=async function(){
     const box=$id('pdfLearnContent');if(!box)return;
     box.innerHTML='<p class="muted">Loading study material...</p>';
-    const {data,error}=await db.from(TABLE).select('id,title,description,category,storage_path,published,is_paid,created_at').eq('published',true).order('created_at',{ascending:false});
+    const {data,error}=await db.from(TABLE).select('id,title,description,category,storage_path,published,is_paid,created_at').or('published.eq.true,published.is.null').order('created_at',{ascending:false});
     if(error){box.innerHTML='<div class="status bad">PDF Library is not ready yet. Admin setup may be required. '+escape(error.message)+'</div>';return;}
     pdfItems=data||[];window.renderPdfLibrary();
   };
@@ -839,7 +839,7 @@ odcSetTypingFontSize(18);
     try{
       const {data:signed,error}=await db.storage.from(BUCKET).createSignedUrl(item.storage_path,900);
       if(error)throw error;pdfSignedUrl=signed.signedUrl;
-      const lib=await ensurePdfJs();pdfDoc=await lib.getDocument({url:pdfSignedUrl,withCredentials:false}).promise;pdfPage=1;pdfScale=1.15;
+      const response=await fetch(pdfSignedUrl,{method:'GET',mode:'cors',cache:'no-store'});if(!response.ok)throw new Error('PDF file request failed ('+response.status+'). Check the stored file and bucket permissions.');const pdfBytes=new Uint8Array(await response.arrayBuffer());if(!pdfBytes.length)throw new Error('The stored PDF file is empty.');const lib=await ensurePdfJs();pdfDoc=await lib.getDocument({data:pdfBytes}).promise;pdfPage=1;pdfScale=1.15;
       $id('pdfCanvasStage').innerHTML='<canvas id="pdfCanvas"></canvas>';await renderPdfPage();
       reader.scrollIntoView({behavior:'smooth',block:'start'});
     }catch(e){$id('pdfCanvasStage').innerHTML='<div class="status bad">Unable to open this PDF: '+escape(e.message||e)+'</div>';}
@@ -1617,7 +1617,7 @@ odcSetTypingFontSize(18);
  function ensureModeControls(){document.querySelectorAll('.odc-membership-cta').forEach(n=>n.remove());const targets=[['shorthandPanel','shorthand'],['typingPanel','typing'],['quizPanel','quiz'],['pdfPanel','pdf']];targets.forEach(([id,k])=>{const p=$(id);if(!p||p.querySelector(`[data-odc-controls="${k}"]`))return;const h=p.querySelector('h2');if(!h)return;h.insertAdjacentHTML('afterend',controlsMarkup(k));const bar=p.querySelector(`[data-odc-controls="${k}"]`);bar.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(k,b.dataset.mode)));bar.querySelector('[data-plan-cta]')?.addEventListener('click',()=>showPanel('membership'));});syncModeButtons();}
  function syncModeButtons(){document.querySelectorAll('[data-odc-controls]').forEach(bar=>{const k=bar.dataset.odcControls;bar.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode(k));b.classList.toggle('secondary',b.dataset.mode!==mode(k));});bar.querySelector('[data-plan-cta]')?.classList.toggle('hidden',mode(k)!=='paid'||memberActive||admin());});}
  async function setMode(k,v){if(!['free','paid'].includes(v))return;modes[k]=v;try{localStorage.setItem('odc_mode_'+k,v);}catch(e){}await checkMembership();syncModeButtons();if(k==='shorthand'){['shorthandWork','kailashWork','shorthandPassageWork'].forEach(id=>$(id)?.classList.add('hidden'));if(typeof selectedExercise!=='undefined')selectedExercise=null;if(typeof selectedKailashExercise!=='undefined')selectedKailashExercise=null;if(typeof selectedShorthandPassage!=='undefined')selectedShorthandPassage=null;const c=(typeof activeExerciseCollection!=='undefined'?activeExerciseCollection:'pitman');if(c==='pitman')await window.loadExercises?.();else if(c==='kailash')await window.loadKailashExercises?.();else await window.loadShorthandPassages?.(c);}if(k==='typing'){if(typeof resetTypingTest==='function')resetTypingTest();await window.loadTypingPassages?.();}if(k==='quiz'){$('quizWork')?.classList.add('hidden');$('quizList')?.classList.remove('hidden');await window.loadQuizzes?.();}if(k==='pdf'){$('pdfReader')?.classList.add('hidden');await window.loadPdfLibrary?.();}}
- async function getRows(table,section,k,extra){await checkMembership();const paid=mode(k)==='paid';if(paid&&!memberActive&&!admin()){const list=await getCatalog(section);return {locked:true,data:list};}let q=db.from(table).select('*').eq('published',true).eq('is_paid',paid).order('created_at',{ascending:false});if(extra)q=extra(q);const {data,error}=await q;if(error)throw error;return {locked:false,data:data||[]};}
+ async function getRows(table,section,k,extra){await checkMembership();const paid=mode(k)==='paid';if(paid&&!memberActive&&!admin()){const list=await getCatalog(section);return {locked:true,data:list};}let q=db.from(table).select('*').or('published.eq.true,published.is.null').order('created_at',{ascending:false});q=paid?q.eq('is_paid',true):q.or('is_paid.eq.false,is_paid.is.null');if(extra)q=extra(q);const {data,error}=await q;if(error)throw error;return {locked:false,data:data||[]};}
  function showLoadError(box,error){if(box)box.innerHTML=`<div class="status bad">Content could not be loaded. Please make sure the latest Membership SQL has been run. ${esc(error?.message||error)}</div>`;}
 
  // --- Shorthand: Pitman image exercises ---
@@ -1902,8 +1902,6 @@ odcSetTypingFontSize(18);
     makePanel('pitmanPanel','📖 Pitman Book','Rules & Chapters — Complete Guide');
     makePanel('settingsPanel','⚙️ Settings','Profile, Password & App Settings');
 
-    // FAQ/Contact ko home content render hone ke baad dobara mount karein.
-    if(typeof window.odcMountFaqContact==='function') window.odcMountFaqContact();
     // Bottom navigation is created/refreshed by refreshBottomNav().
   }
 
@@ -1912,7 +1910,6 @@ odcSetTypingFontSize(18);
     if(which==='settings'){ document.querySelectorAll('#app > section').forEach(function(x){x.classList.add('hidden')}); document.getElementById('settingsPanel').classList.remove('hidden'); }
     if(which==='membership'){ if(typeof openMembership==='function'){ openMembership(); } else { document.querySelectorAll('#app > section').forEach(function(x){x.classList.add('hidden')}); var m=document.getElementById('membershipPanel'); if(m) m.classList.remove('hidden'); } }
   };
-  window.odcOpenFAQ = function(){ if(typeof showPanel==='function') showPanel('faq'); else alert('FAQ Section'); };
 
   // Home banne ke baad + Login ke baad chalao
   setInterval(function(){ var app=document.getElementById('app'); if(app && !app.classList.contains('hidden')) buildHome(); }, 1000);
@@ -1972,7 +1969,7 @@ odcSetTypingFontSize(18);
 <script>
 (function(){
   // Har Menu = Ek Naya Page
-  var map = {home:'homePanel', shorthand:'shorthandPanel', typing:'typingPanel', quiz:'quizPanel', pdf:'pdfPanel', admin:'adminPanel', faq:'faqPanel', membership:'membershipPanel', pitman:'pitmanPanel', settings:'settingsPanel'};
+  var map = {home:'homePanel', shorthand:'shorthandPanel', typing:'typingPanel', quiz:'quizPanel', pdf:'pdfPanel', admin:'adminPanel', membership:'membershipPanel', pitman:'pitmanPanel', settings:'settingsPanel'};
   var rev = {}; Object.keys(map).forEach(function(k){ rev[map[k]]=k; });
 
   function showOnly(id){
@@ -1995,7 +1992,7 @@ odcSetTypingFontSize(18);
     document.querySelectorAll('.odc-bottom-nav button').forEach(function(b){
       var t=b.textContent.toLowerCase();
       var page=b.dataset.odcPage||'';
-      b.classList.toggle('active', page===name || (!page&&((name==='home'&&t.includes('home'))||(name==='admin'&&t.includes('admin'))||(name==='faq'&&t.includes('faq'))||(name==='settings'&&t.includes('setting')))));
+      b.classList.toggle('active', page===name || (!page&&((name==='home'&&t.includes('home'))||(name==='admin'&&t.includes('admin'))||(name==='settings'&&t.includes('setting')))));
     });
   }
 
@@ -2003,7 +2000,6 @@ odcSetTypingFontSize(18);
   var oldShow = window.showPanel;
   window.showPanel = function(name){ openPage(name, true); };
   window.odcOpenNew = function(which){ openPage(which, true); };
-  window.odcOpenFAQ = function(){ openPage('faq', true); };
 
   // Back - Mobile Back / Laptop ← - Ek Step Peeche
   window.addEventListener('popstate', function(e){
@@ -2240,7 +2236,7 @@ panel.innerHTML=
 '<div class="odc-p4-card"><h3>Change Password</h3><p class="muted">Verify your registered email to change your password.</p><button type="button" id="profileSendPasswordOtp">Send Email OTP</button><div id="profilePasswordOtpStep" class="hidden"><label>Email Verification Code</label><input id="profilePasswordOtp" inputmode="numeric" maxlength="8" placeholder="Enter code from email"><label>New Password</label><input id="profileNextPassword" type="password" minlength="6" placeholder="At least 6 characters"><label>Confirm New Password</label><input id="profileConfirmPassword" type="password" minlength="6" placeholder="Re-enter new password"><button type="button" id="p2ChangePass">Verify & Change Password</button></div><div class="status hidden" id="profilePasswordMessage"></div></div>'+
 '<div class="odc-p4-card"><h3>Optional Information <span class="muted" style="font-weight:400;font-size:13px">(Optional - Your choice)</span></h3><label>Mobile Number</label><input id="p2Mobile" placeholder="Enter mobile number"><label>Date of Birth</label><input id="p2Dob" type="date"><label>Gender</label><select id="p2Gender"><option value="">Select Gender</option><option>Male</option><option>Female</option><option>Other</option></select><button type="button" id="p2SaveOptional">Save Optional Info</button><div class="status hidden" id="p2OptionalMsg"></div></div>'+
 '<div class="odc-p4-card"><h3>Settings</h3><div class="odc-p4-row"><span>Touch Sound</span><button class="odc-p4-switch" id="p2SoundSwitch"></button></div><div class="odc-p4-row"><span>Notification</span><button class="odc-p4-switch" id="p2NotifSwitch"></button></div><div class="odc-p4-row"><span>Theme</span><button type="button" class="secondary" id="p4ThemeBtn">Light ☀️</button></div></div>'+
-'<div class="odc-p4-card"><h3>More</h3><div class="odc-p4-row"><span>FAQ & Contact</span><span>›</span></div><div class="odc-p4-row"><span>About App</span><span>›</span></div><div class="odc-p4-row"><span>Description</span><span>›</span></div><div class="odc-p4-row"><span>App Version</span><b>Version 1.0</b></div></div>'+
+'<div class="odc-p4-card"><h3>More</h3><div class="odc-p4-row"><span>About App</span><span>›</span></div><div class="odc-p4-row"><span>Description</span><span>›</span></div><div class="odc-p4-row"><span>App Version</span><b>Version 1.0</b></div></div>'+
 '<div class="odc-p4-card"><button type="button" class="secondary" id="p2LogoutBtn" style="width:100%">Logout</button><button type="button" id="p2DeleteBtn" class="odc-p4-danger" style="width:100%;margin-top:10px;background:#fff;border:1px solid #fecaca">Delete Account</button></div>';
 app.appendChild(panel);
 function msg(id,text,ok){var el=byId(id); if(!el) return; el.textContent=text; el.classList.remove('hidden'); el.style.color=ok?'green':'#dc2626';}
@@ -2691,41 +2687,6 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
 })();
 
 </script>
-<script id="odc-faq-contact-final">
-(function(){
- 'use strict';
- const $=id=>document.getElementById(id);
- const esc=s=>typeof escapeHtml==='function'?escapeHtml(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const isAdmin=()=>typeof profile!=='undefined'&&profile?.role==='admin';
- const hasDb=()=>typeof db!=='undefined'&&db;
- function mount(){
-  const home=$('homePanel'),admin=$('adminPanel'); if(!home)return;
-  if(!$('odcFaqStudent')){const faq=document.createElement('section');faq.id='odcFaqStudent';faq.className='card';faq.innerHTML='<h2>❓ Frequently Asked Questions</h2><div id="odcFaqList"><p class="muted">Loading FAQs...</p></div>';home.appendChild(faq);}
-  if(!$('odcContactStudent')){const contact=document.createElement('section');contact.id='odcContactStudent';contact.className='card';contact.innerHTML='<h2>📞 Contact Us</h2><div id="odcContactDetails"><p class="muted">Loading contact details...</p></div>';home.appendChild(contact);}
-  const footer=document.querySelector('footer');if(footer&&!$('odcFooterFaqLink')){footer.insertAdjacentHTML('beforeend','<div class="odc-footer-links"><a id="odcFooterFaqLink" href="#odcFaqStudent">FAQ</a> · <a id="odcFooterContactLink" href="#odcContactStudent">Contact Us</a></div>');}
-  if(admin&&!$('odcFaqAdmin')){const box=document.createElement('section');box.id='odcFaqAdmin';box.className='odc-control-card';box.innerHTML=`<h3>❓ FAQ Management</h3><p class="muted">Students ko dikhne wale FAQs yahan se add, edit, hide aur reorder karein.</p><input id="odcFaqEditId" type="hidden"><label>Question</label><input id="odcFaqQuestion" maxlength="250" placeholder="Write a question"><label>Answer</label><textarea id="odcFaqAnswer" rows="4" maxlength="3000" placeholder="Write the answer"></textarea><div class="odc-control-grid"><div><label>Display order</label><input id="odcFaqOrder" type="number" value="0"></div><div><label class="odc-toggle-line"><input id="odcFaqPublished" type="checkbox" checked> Visible to students</label></div></div><button type="button" id="odcFaqSave">Save FAQ</button> <button type="button" class="secondary" id="odcFaqCancel">Clear</button><div id="odcFaqAdminMessage" class="status hidden"></div><h4>Existing FAQs</h4><div id="odcFaqAdminList"></div>`;admin.appendChild(box);
-   $('odcFaqSave').onclick=saveFaq;$('odcFaqCancel').onclick=clearFaq;
-  }
-  if(admin&&!$('odcContactAdmin')){const box=document.createElement('section');box.id='odcContactAdmin';box.className='odc-control-card';box.innerHTML=`<h3>📞 Contact Details Management</h3><p class="muted">Ye details student website aur Contact Us section mein dikhenge.</p><div class="odc-control-grid"><div><label>Phone Number</label><input id="odcContactPhone" maxlength="40" placeholder="Phone number with country code"></div><div><label>WhatsApp Number</label><input id="odcContactWhatsapp" maxlength="40" placeholder="e.g. 91XXXXXXXXXX (digits only)"></div><div><label>Email</label><input id="odcContactEmail" type="email" maxlength="160" placeholder="support@example.com"></div><div><label>Office / Address</label><input id="odcContactAddress" maxlength="300" placeholder="Optional address"></div><div><label>Support Hours</label><input id="odcContactHours" maxlength="120" placeholder="e.g. Monday–Saturday, 10 AM–5 PM"></div><div><label>Other Information</label><input id="odcContactOther" maxlength="500" placeholder="Additional support information"></div></div><button type="button" id="odcContactSave">Save Contact Details</button><div id="odcContactAdminMessage" class="status hidden"></div>`;admin.appendChild(box);$('odcContactSave').onclick=saveContact;}
-  loadFaq();loadContact();if(isAdmin()){loadFaqAdmin();loadContactAdmin();}
- }
- async function loadFaq(){const box=$('odcFaqList');if(!box||!hasDb())return;const {data,error}=await db.from('odc_faq_items').select('id,question,answer').eq('is_published',true).order('sort_order').order('created_at');if(error){box.innerHTML='<p class="muted">FAQs are temporarily unavailable.</p>';return;}box.innerHTML=(data||[]).map(x=>`<details class="odc-faq-item"><summary>${esc(x.question)}</summary><div>${esc(x.answer).replace(/\n/g,'<br>')}</div></details>`).join('')||'<p class="muted">FAQs will be published here soon.</p>';}
- async function loadContact(){const box=$('odcContactDetails');if(!box||!hasDb())return;const {data,error}=await db.from('odc_contact_settings').select('*').eq('id',1).maybeSingle();if(error){box.innerHTML='<p class="muted">Contact details are temporarily unavailable.</p>';return;}if(!data){box.innerHTML='<p class="muted">Contact details will be updated soon.</p>';return;}const rows=[];if(data.phone)rows.push(`<p><b>Phone:</b> <a href="tel:${esc(data.phone)}">${esc(data.phone)}</a></p>`);if(data.whatsapp)rows.push(`<p><b>WhatsApp:</b> <a target="_blank" rel="noopener" href="https://wa.me/${esc(String(data.whatsapp).replace(/\D/g,''))}">Chat on WhatsApp</a></p>`);if(data.email)rows.push(`<p><b>Email:</b> <a href="mailto:${esc(data.email)}">${esc(data.email)}</a></p>`);if(data.address)rows.push(`<p><b>Address:</b> ${esc(data.address)}</p>`);if(data.support_hours)rows.push(`<p><b>Support Hours:</b> ${esc(data.support_hours)}</p>`);if(data.other_info)rows.push(`<p>${esc(data.other_info)}</p>`);box.innerHTML=rows.join('')||'<p class="muted">Contact details will be updated soon.</p>';}
- async function loadFaqAdmin(){if(!isAdmin()||!hasDb())return;const box=$('odcFaqAdminList');if(!box)return;const {data,error}=await db.from('odc_faq_items').select('*').order('sort_order').order('created_at');if(error){box.textContent=error.message;return;}box.innerHTML=(data||[]).map(x=>`<div class="odc-category-row"><div><b>${esc(x.question)}</b><small>${x.is_published?'Visible':'Hidden'} · Order ${x.sort_order}</small></div><div><button type="button" class="secondary small" data-faq-edit="${esc(x.id)}">Edit</button> <button type="button" class="secondary small" data-faq-toggle="${esc(x.id)}" data-published="${!x.is_published}">${x.is_published?'Hide':'Show'}</button> <button type="button" class="danger small" data-faq-delete="${esc(x.id)}">Delete</button></div></div>`).join('')||'<p class="muted">No FAQs added yet.</p>';box.querySelectorAll('[data-faq-edit]').forEach(b=>b.onclick=()=>editFaq(b.dataset.faqEdit));box.querySelectorAll('[data-faq-toggle]').forEach(b=>b.onclick=()=>toggleFaq(b.dataset.faqToggle,b.dataset.published==='true'));box.querySelectorAll('[data-faq-delete]').forEach(b=>b.onclick=()=>deleteFaq(b.dataset.faqDelete));}
- async function saveFaq(){if(!isAdmin())return;const question=$('odcFaqQuestion').value.trim(),answer=$('odcFaqAnswer').value.trim();if(!question||!answer)return msg('odcFaqAdminMessage','Question and answer are required.',true);const id=$('odcFaqEditId').value,record={question,answer,sort_order:Number($('odcFaqOrder').value)||0,is_published:$('odcFaqPublished').checked,updated_at:new Date().toISOString()};const res=id?await db.from('odc_faq_items').update(record).eq('id',id):await db.from('odc_faq_items').insert(record);if(res.error)return msg('odcFaqAdminMessage',res.error.message,true);clearFaq();msg('odcFaqAdminMessage','FAQ saved successfully.');await loadFaqAdmin();await loadFaq();}
- async function editFaq(id){const {data,error}=await db.from('odc_faq_items').select('*').eq('id',id).single();if(error)return msg('odcFaqAdminMessage',error.message,true);$('odcFaqEditId').value=id;$('odcFaqQuestion').value=data.question;$('odcFaqAnswer').value=data.answer;$('odcFaqOrder').value=data.sort_order;$('odcFaqPublished').checked=data.is_published;$('odcFaqQuestion').scrollIntoView({behavior:'smooth',block:'center'});}
- function clearFaq(){$('odcFaqEditId').value='';$('odcFaqQuestion').value='';$('odcFaqAnswer').value='';$('odcFaqOrder').value='0';$('odcFaqPublished').checked=true;}
- async function toggleFaq(id,v){const {error}=await db.from('odc_faq_items').update({is_published:v,updated_at:new Date().toISOString()}).eq('id',id);if(error)return msg('odcFaqAdminMessage',error.message,true);loadFaqAdmin();loadFaq();}
- async function deleteFaq(id){if(!confirm('Delete this FAQ?'))return;const {error}=await db.from('odc_faq_items').delete().eq('id',id);if(error)return msg('odcFaqAdminMessage',error.message,true);loadFaqAdmin();loadFaq();}
- async function loadContactAdmin(){if(!isAdmin())return;const {data,error}=await db.from('odc_contact_settings').select('*').eq('id',1).maybeSingle();if(error)return msg('odcContactAdminMessage',error.message,true);const d=data||{};[['Phone','phone'],['Whatsapp','whatsapp'],['Email','email'],['Address','address'],['Hours','support_hours'],['Other','other_info']].forEach(([id,k])=>{$('odcContact'+id).value=d[k]||'';});}
- async function saveContact(){if(!isAdmin())return;const record={id:1,phone:$('odcContactPhone').value.trim(),whatsapp:$('odcContactWhatsapp').value.trim(),email:$('odcContactEmail').value.trim(),address:$('odcContactAddress').value.trim(),support_hours:$('odcContactHours').value.trim(),other_info:$('odcContactOther').value.trim(),updated_at:new Date().toISOString()};const {error}=await db.from('odc_contact_settings').upsert(record,{onConflict:'id'});if(error)return msg('odcContactAdminMessage',error.message,true);msg('odcContactAdminMessage','Contact details saved.');loadContact();}
- function msg(id,text,bad=false){const el=$(id);if(el){el.textContent=text;el.className='status '+(bad?'bad':'good');}}
- const oldShow=window.showPanel;if(typeof oldShow==='function')window.showPanel=function(name){const r=oldShow.apply(this,arguments);if(name==='home'){loadFaq();loadContact();}if(name==='admin'&&isAdmin()){loadFaqAdmin();loadContactAdmin();}return r;};
- window.odcMountFaqContact=mount;
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
-})();
-
-</script>
 <script id="odc-simple-admin-layout-final">
 (function(){
   'use strict';
@@ -2753,7 +2714,7 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
     nav.setAttribute('aria-label','Admin sections');
     nav.innerHTML = [
       ['shorthand','Shorthand'],['typing','English Typing'],['results','Results'],
-      ['quiz','Quiz'],['students','Students'],['pdf','PDF Library'],['faq','FAQ & Contact']
+      ['quiz','Quiz'],['students','Students'],['pdf','PDF Library']
     ].map(([k,t])=>`<button type="button" data-main="${k}" aria-expanded="false">${t}</button>`).join('');
     if(note) note.insertAdjacentElement('afterend',nav); else admin.insertBefore(nav,admin.children[1]||null);
 
@@ -2777,7 +2738,7 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
       });
     }
 
-    const audioAdmin=$('odcAudioAdmin'), faqAdmin=$('odcFaqAdmin'), contactAdmin=$('odcContactAdmin');
+    const audioAdmin=$('odcAudioAdmin');
 
     // Earlier tab scripts left stale display classes on groups and the Quiz/Students/PDF nodes.
     // Clear only organizer-generated classes. Keep genuine status/edit controls hidden as intended.
@@ -2793,10 +2754,10 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
 
     // Keep all original DOM nodes connected in a hidden holding area until their subsection is
     // selected. This is important: existing Supabase loaders use getElementById(), so detached
-    // nodes made saved Quiz/Student/PDF/FAQ/Audio data appear blank.
+    // nodes made saved Quiz/Student/PDF/Audio data appear blank.
     let stash=$('odcAdminContentStash');
     if(!stash){stash=document.createElement('div');stash.id='odcAdminContentStash';stash.className='hidden';stash.setAttribute('aria-hidden','true');admin.appendChild(stash);}
-    [...oldGroups,audioAdmin,faqAdmin,contactAdmin,extra].filter(Boolean).forEach(node=>stash.appendChild(node));
+    [...oldGroups,audioAdmin,extra].filter(Boolean).forEach(node=>stash.appendChild(node));
 
     const mainContent=document.createElement('div');
     mainContent.className='odc-simple-main-content';
@@ -2817,8 +2778,7 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
       {key:'results',subs:results.map(g=>({label:'Practice Results',nodes:[g]}))},
       {key:'quiz',subs:extraBuckets.quiz.length?[{label:'Quiz Management',nodes:extraBuckets.quiz}]:[]},
       {key:'students',subs:extraBuckets.students.length?[{label:'Student Profiles',nodes:extraBuckets.students}]:[]},
-      {key:'pdf',subs:extraBuckets.pdf.length?[{label:'PDF Management',nodes:extraBuckets.pdf}]:[]},
-      {key:'faq',subs:[...(faqAdmin?[{label:'FAQ Management',nodes:[faqAdmin]}]:[]),...(contactAdmin?[{label:'Contact Details',nodes:[contactAdmin]}]:[])]}
+      {key:'pdf',subs:extraBuckets.pdf.length?[{label:'PDF Management',nodes:extraBuckets.pdf}]:[]}
     ];
 
     const state={main:null,sub:null};
