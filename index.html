@@ -1678,13 +1678,51 @@ odcSetTypingFontSize(18);
  function closeQrLightbox(){const modal=$('odcQrLightbox');if(modal){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');$('odcQrLightboxImage')?.removeAttribute('src');}}
  function openQrLightbox(src,alt){let modal=$('odcQrLightbox');if(!modal){modal=document.createElement('div');modal.id='odcQrLightbox';modal.className='odc-qr-lightbox';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-hidden','true');modal.innerHTML='<button type="button" class="odc-qr-close" aria-label="Close enlarged QR code">×</button><img id="odcQrLightboxImage" alt="Enlarged payment QR code"><p>Click outside the QR code or press Escape to close</p>';document.body.appendChild(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.odc-qr-close'))closeQrLightbox();});modal.querySelector('img')?.addEventListener('click',e=>e.stopPropagation());document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQrLightbox();});}const img=$('odcQrLightboxImage');if(img){img.src=src;img.alt=alt||'Enlarged payment QR code';}modal.classList.add('open');modal.setAttribute('aria-hidden','false');$('odcQrLightbox')?.querySelector('.odc-qr-close')?.focus();}
  function attachQrImageControls(root){if(!root)return;if(root.dataset.odcQrClickBound!=='1'){root.dataset.odcQrClickBound='1';root.addEventListener('click',e=>{const img=e.target.closest('img.odc-membership-qr');if(!img||!root.contains(img))return;openQrLightbox(img.currentSrc||img.src,img.alt);});root.addEventListener('keydown',e=>{const img=e.target.closest('img.odc-membership-qr');if(img&&root.contains(img)&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openQrLightbox(img.currentSrc||img.src,img.alt);}});}root.querySelectorAll('img.odc-membership-qr').forEach(img=>{img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','Open QR code full screen');img.title='Click to enlarge QR code';});}
- async function openMembership(){const app=$('app');if(!app)throw new Error('The main application container was not found. Please refresh the page.');const p=membershipPanel();if(!p.isConnected)app.appendChild(p);app.classList.remove('hidden');p.classList.remove('hidden');p.style.display='block';document.querySelectorAll('#app > section[id]').forEach(x=>{if(x!==p)x.classList.add('hidden');});document.querySelectorAll('#app nav.tabs [data-panel]').forEach(b=>b.classList.toggle('active-section',b.dataset.panel==='membership'));try{const isAdminAccount=await resolveMembershipRole();syncMembershipNav();if(isAdminAccount){renderAdminMembership(p);$('odcMembershipBackAdmin')?.addEventListener('click',()=>window.showPanel('admin'));$('odcAdminSavePlans2').onclick=saveAdminPlanPrices;$('odcAdminSaveQr2').onclick=saveAdminQr;await loadAdminMembership();}else{renderStudentMembership(p);$('odcStudentSubmit').onclick=submitStudentPayment;await loadStudentMembership();}attachQrImageControls(p);}catch(e){const detail=String(e?.message||e||'Unknown error');p.innerHTML=`<div class="topline"><h2>⭐ Membership</h2></div><div class="status bad">Membership could not be loaded: ${esc(detail)}</div><button type="button" class="secondary" id="odcMembershipRetry">Try Again</button>`;$('odcMembershipRetry')?.addEventListener('click',()=>openMembership());}p.scrollIntoView({behavior:'smooth',block:'start'});}
+ let membershipOpenRequest=0;
+ async function openMembership(){
+  const requestId=++membershipOpenRequest;
+  const app=$('app');
+  if(!app)throw new Error('The main application container was not found. Please refresh the page.');
+  if(!signedIn())return;
+  const openingUserId=currentUser.id;
+  const p=membershipPanel();
+  if(!p.isConnected)app.appendChild(p);
+  app.classList.remove('hidden');p.classList.remove('hidden');p.style.display='block';
+  document.querySelectorAll('#app > section[id]').forEach(x=>{if(x!==p)x.classList.add('hidden');});
+  document.querySelectorAll('#app nav.tabs [data-panel]').forEach(b=>b.classList.toggle('active-section',b.dataset.panel==='membership'));
+  // Clear the previous account's rendered view immediately. Never show stale student/admin controls while role verification is pending.
+  p.innerHTML='<div class="topline"><h2>⭐ Membership</h2></div><div class="status">Verifying account permissions and loading membership...</div>';
+  try{
+   const isAdminAccount=await resolveMembershipRole();
+   if(requestId!==membershipOpenRequest||!signedIn()||currentUser.id!==openingUserId)return;
+   syncMembershipNav();
+   if(isAdminAccount){
+    renderAdminMembership(p);
+    $('odcMembershipBackAdmin')?.addEventListener('click',()=>window.showPanel('admin'));
+    $('odcAdminSavePlans2').onclick=saveAdminPlanPrices;
+    $('odcAdminSaveQr2').onclick=saveAdminQr;
+    await loadAdminMembership();
+   }else{
+    renderStudentMembership(p);
+    $('odcStudentSubmit').onclick=submitStudentPayment;
+    await loadStudentMembership();
+   }
+   if(requestId!==membershipOpenRequest||!signedIn()||currentUser.id!==openingUserId)return;
+   attachQrImageControls(p);
+  }catch(e){
+   if(requestId!==membershipOpenRequest||!signedIn()||currentUser.id!==openingUserId)return;
+   const detail=String(e?.message||e||'Unknown error');
+   p.innerHTML=`<div class="topline"><h2>⭐ Membership</h2></div><div class="status bad">Membership could not be loaded: ${esc(detail)}</div><button type="button" class="secondary" id="odcMembershipRetry">Try Again</button>`;
+   $('odcMembershipRetry')?.addEventListener('click',()=>openMembership());
+  }
+  if(requestId===membershipOpenRequest)p.scrollIntoView({behavior:'smooth',block:'start'});
+ }
  window.odcOpenMembership=openMembership;
  function ensureAdminMembershipEntry(){const homeMembershipCard=[...document.querySelectorAll('#homePanel .odc-home-card')].find(c=>c.textContent.includes('Membership'));if(homeMembershipCard)homeMembershipCard.classList.remove('hidden');const panel=$('adminPanel');if(!panel||panel.querySelector('#odcOpenMembershipManagement'))return;const note=panel.querySelector('.admin-note');const b=document.createElement('button');b.type='button';b.id='odcOpenMembershipManagement';b.className='secondary';b.style.margin='10px 0';b.textContent='⭐ Membership Management';b.addEventListener('click',()=>window.showPanel('membership'));(note||panel.firstElementChild)?.insertAdjacentElement('afterend',b);}
  function syncMembershipNav(){const nav=document.querySelector('#app nav.tabs');if(nav)nav.querySelectorAll('[data-panel="membership"]').forEach(x=>x.remove());ensureAdminMembershipEntry();}
  function watchMembershipRole(){const adminButton=$('adminTab');if(adminButton&&!adminButton.dataset.odcRoleWatch){adminButton.dataset.odcRoleWatch='1';new MutationObserver(()=>{syncMembershipNav();ensureAdminMembershipEntry();}).observe(adminButton,{attributes:true,attributeFilter:['class']});}syncMembershipNav();}
  const priorShow=window.showPanel;
- window.showPanel=function(name){if(name==='membership'){if(!signedIn())return; if(!admin()&&profile?.role==='admin')return; $('profilePanel')?.classList.add('hidden');openMembership().catch(e=>console.error('Membership page failed to open:',e));return;} $('membershipPanel')?.classList.add('hidden');if(name!=='profile')$('profilePanel')?.classList.add('hidden');const r=priorShow?.apply(this,arguments);if(name==='admin')setTimeout(ensureAdminMembershipEntry,0);if(name==='shorthand'||name==='typing'||name==='quiz'||name==='pdf'){setTimeout(()=>{ensureModeControls();syncModeButtons();},0);}return r;};
+ window.showPanel=function(name){if(name==='membership'){if(!signedIn())return; $('profilePanel')?.classList.add('hidden');openMembership().catch(e=>console.error('Membership page failed to open:',e));return;} $('membershipPanel')?.classList.add('hidden');if(name!=='profile')$('profilePanel')?.classList.add('hidden');const r=priorShow?.apply(this,arguments);if(name==='admin')setTimeout(ensureAdminMembershipEntry,0);if(name==='shorthand'||name==='typing'||name==='quiz'||name==='pdf'){setTimeout(()=>{ensureModeControls();syncModeButtons();},0);}return r;};
  const priorLoadProfile=window.loadProfile;if(typeof priorLoadProfile==='function')window.loadProfile=async function(...args){const r=await priorLoadProfile.apply(this,args);setupProfile();setupAuthToggle();ensureModeControls();syncMembershipNav();watchMembershipRole();setTimeout(()=>{setupProfile();syncMembershipNav();checkMembership().then(syncModeButtons);},120);return r;};
  const priorLogout=window.logout;window.logout=async function(){try{await priorLogout.apply(this,arguments);}finally{verifiedRoleUserId=null;verifiedRole=null;window.__odcIsAdmin=false;$('profilePanel')?.classList.add('hidden');$('membershipPanel')?.classList.add('hidden');setupAuthToggle();syncMembershipNav();}};
  function init(){setupAuthToggle();setupProfile();ensureModeControls();syncMembershipNav();watchMembershipRole();ensureAdminMembershipEntry();document.querySelectorAll('#app nav.tabs button[onclick="logout()"]')?.forEach(b=>b.remove());checkMembership().then(syncModeButtons);}
