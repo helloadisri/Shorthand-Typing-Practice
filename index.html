@@ -1886,7 +1886,7 @@ odcSetTypingFontSize(18);
   window.odcOpenNew = function(which){
     if(which==='pitman'){ document.querySelectorAll('#app > section').forEach(function(x){x.classList.add('hidden')}); document.getElementById('pitmanPanel').classList.remove('hidden'); }
     if(which==='settings'){ document.querySelectorAll('#app > section').forEach(function(x){x.classList.add('hidden')}); document.getElementById('settingsPanel').classList.remove('hidden'); }
-    if(which==='membership'){ if(typeof openMembership==='function'){ openMembership(); } else { document.querySelectorAll('#app > section').forEach(function(x){x.classList.add('hidden')}); var m=document.getElementById('membershipPanel'); if(m) m.classList.remove('hidden'); } }
+    if(which==='membership'){ if(typeof window.odcOpenMembership==='function'){ Promise.resolve(window.odcOpenMembership()).catch(function(e){console.error('Could not open the correct Membership page:',e);}); } else if(typeof window.showPanel==='function'){ window.showPanel('membership'); } }
   };
 
   // Home banne ke baad + Login ke baad chalao
