@@ -2855,23 +2855,31 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
   function openDestination(key){
     if(!isAdmin())return;
     if(key==='membership'){
-      if(typeof originalShow==='function')originalShow('membership');
+      // The membership module itself selects the secure admin-management view by role.
+      if(typeof window.showPanel==='function')window.showPanel('membership');
       else if(typeof window.odcOpenMembership==='function')window.odcOpenMembership();
       return;
     }
     openAdminPanel();
     setTimeout(function(){
       var p=document.getElementById('adminPanel');if(!p)return;
-      var tab=key==='typing'?'typing':key==='quiz'?'quiz':key==='pdf'?'pdf':'shorthand';
-      if(p._odcSetAdminTab)p._odcSetAdminTab(tab);
-      if(key==='audio'){
-        var audio=document.getElementById('odcAudioAdmin');
-        if(audio){audio.classList.remove('hidden');audio.scrollIntoView({behavior:'smooth',block:'start'});}
-        else p.scrollIntoView({behavior:'smooth',block:'start'});
-      }else if(key==='pitman'){
-        p.scrollIntoView({behavior:'smooth',block:'start'});
-      }
-    },180);
+      var mainKey=key==='typing'?'typing':key==='quiz'?'quiz':key==='pdf'?'pdf':'shorthand';
+      var mainButton=p.querySelector('.odc-simple-main-nav button[data-main="'+mainKey+'"]');
+      if(mainButton && !mainButton.classList.contains('active')) mainButton.click();
+      // The current admin layout builds its actual controls as nested subsection buttons.
+      // Select the requested subsection instead of merely exposing the whole admin container.
+      setTimeout(function(){
+        var subButtons=[...p.querySelectorAll('.odc-simple-main-view[data-main-view="'+mainKey+'"] .odc-simple-sub-nav button')];
+        var target=null;
+        if(key==='audio') target=subButtons.find(function(b){return /audio dictation/i.test(b.textContent);});
+        else if(key==='pitman') target=subButtons.find(function(b){return /add exercise|saved exercises|kailash volumes|add passage|saved passages|shorthand/i.test(b.textContent);});
+        else if(key==='typing') target=subButtons.find(function(b){return /passage management|saved passages/i.test(b.textContent);});
+        else if(key==='quiz') target=subButtons.find(function(b){return /quiz management/i.test(b.textContent);});
+        else if(key==='pdf') target=subButtons.find(function(b){return /pdf management/i.test(b.textContent);});
+        if(target && !target.classList.contains('active')) target.click();
+        (target||mainButton||p).scrollIntoView({behavior:'smooth',block:'start'});
+      },80);
+    },100);
   }
   window.odcOpenAdminAccess=function(){if(!isAdmin())return;showOnly(ensurePanel());};
   window.showPanel=function(name){
