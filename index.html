@@ -284,7 +284,7 @@ button,select,input,.exercise,.practice-pane,.card,.tabs button,.status,.result-
 </section>
 <section class="card hidden" id="typingPanel"><h2>⌨️ English Typing Test</h2>
 <div class="tabs"><button type="button" class="active-section" data-typing-sub="test" onclick="showTypingSubsection('test')">Typing Practice</button></div>
-<div id="typingTestArea"><p class="muted">Choose your passage and test duration first. The passage stays visible while you type.</p><div class="grid"><div><label>Choose Typing Passage</label><select id="passageSelect"><option value="">Loading passages...</option></select></div><div><label>Choose Test Duration</label><select id="duration" onchange="resetTypingTest()"><option value="2">2 Minutes</option><option value="5">5 Minutes</option><option value="10">10 Minutes</option><option value="15">15 Minutes</option><option value="20">20 Minutes</option><option value="30">30 Minutes</option></select></div></div><div class="topline"><div><div class="muted">TIME LEFT</div><div class="timer" id="timer">00:00</div></div><div><button id="startTyping" onclick="startTypingTest()">Start Test</button><button class="secondary" id="resetTyping" onclick="resetTypingTest()">Reset</button><button class="secondary" type="button" onclick="toggleEnglishFullscreen()">⛶ Full Screen</button></div></div><div class="practice-layout" style="margin-top:16px"><div class="practice-pane"><h3>Typing Matter</h3><div class="pane-toolbar"><button class="secondary" onclick="zoomPassage(-1)">− Zoom</button><button class="secondary" onclick="zoomPassage(1)">+ Zoom</button><button class="secondary" onclick="resetPassageZoom()">Reset</button></div><div class="passage" id="typingPassage">Choose a passage, then press Start Test.</div></div><div class="practice-pane"><h3>Your Typing</h3><div class="pane-toolbar"><button class="secondary" onclick="changeTextSize('typingInput',-1)" type="button">A−</button><button class="secondary" onclick="changeTextSize('typingInput',1)" type="button">A+</button><button class="secondary" onclick="formatTyping('bold')" onmousedown="event.preventDefault()" type="button"><b>B</b></button><button class="secondary" onclick="formatTyping('italic')" onmousedown="event.preventDefault()" type="button"><i>I</i></button><button class="secondary" onclick="formatTyping('underline')" onmousedown="event.preventDefault()" type="button"><u>U</u></button><button class="secondary" onclick="formatTyping('strikeThrough')" onmousedown="event.preventDefault()" type="button"><s>S</s></button><button class="secondary" onclick="formatTyping('justifyLeft')" onmousedown="event.preventDefault()" type="button">Left</button><button class="secondary" onclick="formatTyping('justifyCenter')" onmousedown="event.preventDefault()" type="button">Center</button><button class="secondary" onclick="formatTyping('justifyRight')" onmousedown="event.preventDefault()" type="button">Right</button><button class="secondary" onclick="formatTyping('justifyFull')" onmousedown="event.preventDefault()" type="button">Justify</button><button class="secondary" onclick="formatTyping('insertUnorderedList')" onmousedown="event.preventDefault()" type="button">• List</button><button class="secondary" onclick="formatTyping('insertOrderedList')" onmousedown="event.preventDefault()" type="button">1. List</button><button class="secondary" onclick="formatTyping('indent')" onmousedown="event.preventDefault()" type="button">Indent</button><button class="secondary" onclick="formatTyping('outdent')" onmousedown="event.preventDefault()" type="button">Outdent</button><button class="secondary editor-case-button" onclick="editorChangeCase('typingInput','upper')" onmousedown="event.preventDefault()" type="button" title="Uppercase selected text">AA</button><button class="secondary editor-case-button" onclick="editorChangeCase('typingInput','lower')" onmousedown="event.preventDefault()" type="button" title="Lowercase selected text">aa</button><span class="muted small">Tab key inserts an indent</span></div><div aria-label="Your typing" autocapitalize="off" autocorrect="off" class="typing-editor" contenteditable="false" data-enable-grammarly="false" data-gramm="false" data-placeholder="Your typing starts here..." id="typingInput" role="textbox" spellcheck="false"></div><button class="success" disabled="" id="submitTyping" onclick="finishTypingTest('manual')" style="width:100%;margin-top:10px">Submit Test</button></div></div><div class="status hidden" id="typingResult"></div></div>
+<div id="typingTestArea"><p class="muted">Choose a passage. There is no time limit; the timer only records how long you type.</p><div class="grid"><div><label>Choose Typing Passage</label><select id="passageSelect"><option value="">Loading passages...</option></select></div><div><label for="odcPassageSearch">Find Passage</label><input id="odcPassageSearch" type="search" placeholder="Search passage name..." autocomplete="off"></div></div><div class="topline"><div><div class="muted">TIME TAKEN</div><div class="timer" id="timer">00:00</div></div><div><button id="startTyping" onclick="startTypingTest()">Start Test</button><button class="secondary" id="resetTyping" onclick="resetTypingTest()">Reset</button><button class="secondary" type="button" onclick="toggleEnglishFullscreen()">⛶ Full Screen</button></div></div><div class="practice-layout" style="margin-top:16px"><div class="practice-pane"><h3>Typing Matter</h3><div class="pane-toolbar"><button class="secondary" onclick="zoomPassage(-1)">− Zoom</button><button class="secondary" onclick="zoomPassage(1)">+ Zoom</button><button class="secondary" onclick="resetPassageZoom()">Reset</button></div><div class="passage" id="typingPassage">Choose a passage, then press Start Test.</div></div><div class="practice-pane"><h3>Your Typing</h3><div class="pane-toolbar"><button class="secondary" onclick="changeTextSize('typingInput',-1)" type="button">A−</button><button class="secondary" onclick="changeTextSize('typingInput',1)" type="button">A+</button><button class="secondary" onclick="formatTyping('bold')" onmousedown="event.preventDefault()" type="button"><b>B</b></button><button class="secondary" onclick="formatTyping('italic')" onmousedown="event.preventDefault()" type="button"><i>I</i></button><button class="secondary" onclick="formatTyping('underline')" onmousedown="event.preventDefault()" type="button"><u>U</u></button><button class="secondary" onclick="formatTyping('strikeThrough')" onmousedown="event.preventDefault()" type="button"><s>S</s></button><button class="secondary" onclick="formatTyping('justifyLeft')" onmousedown="event.preventDefault()" type="button">Left</button><button class="secondary" onclick="formatTyping('justifyCenter')" onmousedown="event.preventDefault()" type="button">Center</button><button class="secondary" onclick="formatTyping('justifyRight')" onmousedown="event.preventDefault()" type="button">Right</button><button class="secondary" onclick="formatTyping('justifyFull')" onmousedown="event.preventDefault()" type="button">Justify</button><button class="secondary" onclick="formatTyping('insertUnorderedList')" onmousedown="event.preventDefault()" type="button">• List</button><button class="secondary" onclick="formatTyping('insertOrderedList')" onmousedown="event.preventDefault()" type="button">1. List</button><button class="secondary" onclick="formatTyping('indent')" onmousedown="event.preventDefault()" type="button">Indent</button><button class="secondary" onclick="formatTyping('outdent')" onmousedown="event.preventDefault()" type="button">Outdent</button><button class="secondary editor-case-button" onclick="editorChangeCase('typingInput','upper')" onmousedown="event.preventDefault()" type="button" title="Uppercase selected text">AA</button><button class="secondary editor-case-button" onclick="editorChangeCase('typingInput','lower')" onmousedown="event.preventDefault()" type="button" title="Lowercase selected text">aa</button><span class="muted small">Tab key inserts an indent</span></div><div aria-label="Your typing" autocapitalize="off" autocorrect="off" class="typing-editor" contenteditable="false" data-enable-grammarly="false" data-gramm="false" data-placeholder="Your typing starts here..." id="typingInput" role="textbox" spellcheck="false"></div><button class="success" disabled="" id="submitTyping" onclick="finishTypingTest('manual')" style="width:100%;margin-top:10px">Submit Test</button></div></div><div class="status hidden" id="typingResult"></div></div>
 
 </section>
 
@@ -506,11 +506,11 @@ function buildComparison(expected,actual,expectedHtml='',actualHtml=''){
 
 async function loadTypingPassages(){const {data,error}=await db.from('typing_matters').select('id,title,passage,passage_html,matter_category,published').order('created_at',{ascending:false});if(error)throw error;const passages=(data||[]).filter(x=>!['general','legal','kailash'].includes(String(x.matter_category||'').toLowerCase())&&x.published!==false);if(!passages.length)throw new Error('No published English Typing passage is available yet. Please ask the admin to add a passage.');const select=$('passageSelect');select.innerHTML='<option value="">Select a passage</option>';passages.forEach(x=>{const o=document.createElement('option');o.value=x.id;o.textContent=x.title+' ('+(String(x.passage||'').trim().split(/\s+/).filter(Boolean).length)+' words)';select.appendChild(o);});activePassage=null;}
 async function selectTypingPassage(){const id=$('passageSelect').value;if(!id){activePassage=null;$('typingPassage').textContent='Choose a passage, then press Start Test.';return;}const {data,error}=await db.from('typing_matters').select('id,title,passage,passage_html').eq('id',id).single();if(error){showMessage('typingResult',error.message,'bad');scrollToOpenedContent('typingResult');return;}activePassage=data;const box=$('typingPassage');box.innerHTML='<h3 class="typing-preview-title">'+escapeHtml(data.title||'')+'</h3><div class="typing-preview-body">'+(data.passage_html?sanitizeTypingHtml(data.passage_html):plainTextToHtml(data.passage||''))+'</div>';resetPassageZoom();scrollToOpenedContent(box);}
-async function startTypingTest(){if(typingStarted)return;if(!$('passageSelect').value){showMessage('typingResult','Please choose a typing passage first.','bad');scrollToOpenedContent('typingResult');return;}try{await selectTypingPassage();}catch(e){showMessage('typingResult',e.message,'bad');return;}if(!activePassage)return;typingStarted=true;secondsLeft=Number($('duration').value)*60;typingStartTime=Date.now();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','true');scrollToOpenedContent('typingInput');$('typingInput').focus({preventScroll:true});$('startTyping').disabled=true;$('submitTyping').disabled=false;$('duration').disabled=true;$('passageSelect').disabled=true;updateTimer();typingTimer=setInterval(()=>{secondsLeft--;updateTimer();if(secondsLeft<=0)finishTypingTest('auto');},1000);}
+async function startTypingTest(){if(typingStarted)return;if(!$('passageSelect').value){showMessage('typingResult','Please choose a typing passage first.','bad');scrollToOpenedContent('typingResult');return;}try{await selectTypingPassage();}catch(e){showMessage('typingResult',e.message,'bad');return;}if(!activePassage)return;typingStarted=true;secondsLeft=Number($('duration').value)*60;typingStartTime=Date.now();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','true');scrollToOpenedContent('typingInput');$('typingInput').focus({preventScroll:true});$('startTyping').disabled=true;$('submitTyping').disabled=false;$('passageSelect').disabled=true;updateTimer();typingTimer=setInterval(()=>{secondsLeft--;updateTimer();if(secondsLeft<=0)finishTypingTest('auto');},1000);}
 
 function updateTimer(){$('timer').textContent=String(Math.floor(secondsLeft/60)).padStart(2,'0')+':'+String(secondsLeft%60).padStart(2,'0');}
-async function finishTypingTest(reason='manual'){if(!typingStarted)return;clearInterval(typingTimer);typingStarted=false;$('typingInput').setAttribute('contenteditable','false');$('submitTyping').disabled=true;$('startTyping').disabled=false;$('duration').disabled=false;$('passageSelect').disabled=false;const typed=editorPlainText($('typingInput')),typedHtml=sanitizeTypingHtml($('typingInput').innerHTML),elapsed=Math.max(1/60,(Date.now()-typingStartTime)/60000),words=typed.trim()?typed.trim().split(/\s+/).length:0,gross=Math.round(words/elapsed),r=compareText(activePassage.passage,typed),totalMistakes=r.wrong+r.missing+r.extra,net=Math.max(0,Math.round(gross*r.accuracy/100));showMessage('typingResult',`${reason==='auto'?'Time is up!':'Test submitted!'}`,r.accuracy>=90?'good':'info');$('typingResult').innerHTML=`<b>${reason==='auto'?'Time is up!':'Test submitted!'}</b><div class="result-dashboard"><div class="result-card"><small>Words typed</small><b>${words}</b></div><div class="result-card"><small>Gross WPM</small><b>${gross}</b></div><div class="result-card"><small>Net WPM</small><b>${net}</b></div><div class="result-card"><small>Accuracy</small><b>${r.accuracy}%</b></div><div class="result-card"><small>Total Mistakes</small><b>${totalMistakes}</b></div><div class="result-card"><small>Incorrect</small><b>${r.wrong}</b></div><div class="result-card"><small>Missing</small><b>${r.missing}</b></div><div class="result-card"><small>Extra</small><b>${r.extra}</b></div><div class="result-card"><small>Punctuation</small><b>${r.punctuation?'Correct':'Errors'}</b></div><div class="result-card"><small>Time taken</small><b>${Math.floor(elapsed)}m ${Math.round((elapsed%1)*60)}s</b></div></div><h3 style="margin-top:18px">Formatted Passage and Your Answer</h3><div class="compare-box"><div class="compare-col"><b>Original Passage</b><div class="compare-rich-content">${activePassage.passage_html?sanitizeTypingHtml(activePassage.passage_html):plainTextToHtml(activePassage.passage)}</div></div><div class="compare-col"><b>Your Answer</b><div class="compare-rich-content">${typedHtml}</div></div></div>`;scrollToOpenedContent('typingResult');const {error}=await db.from('results').insert({user_id:currentUser.id,practice_type:'typing',accuracy:r.accuracy,gross_wpm:gross,net_wpm:net,details:{total_mistakes:totalMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,punctuation_ok:r.punctuation,duration_minutes:Number($('duration').value),submitted_by:reason}});if(error)console.warn('Could not save typing result:',error.message);}
-function resetTypingTest(){clearInterval(typingTimer);typingStarted=false;secondsLeft=Number($('duration').value||2)*60;updateTimer();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','false');$('typingPassage').textContent='Choose a passage, then press Start Test.';activePassage=null;$('passageSelect').disabled=false;$('typingResult').classList.add('hidden');$('startTyping').disabled=false;$('submitTyping').disabled=true;$('duration').disabled=false;}
+async function finishTypingTest(reason='manual'){if(!typingStarted)return;clearInterval(typingTimer);typingStarted=false;$('typingInput').setAttribute('contenteditable','false');$('submitTyping').disabled=true;$('startTyping').disabled=false;$('passageSelect').disabled=false;const typed=editorPlainText($('typingInput')),typedHtml=sanitizeTypingHtml($('typingInput').innerHTML),elapsed=Math.max(1/60,(Date.now()-typingStartTime)/60000),words=typed.trim()?typed.trim().split(/\s+/).length:0,gross=Math.round(words/elapsed),r=compareText(activePassage.passage,typed),totalMistakes=r.wrong+r.missing+r.extra,net=Math.max(0,Math.round(gross*r.accuracy/100));showMessage('typingResult',`${reason==='auto'?'Time is up!':'Test submitted!'}`,r.accuracy>=90?'good':'info');$('typingResult').innerHTML=`<b>${reason==='auto'?'Time is up!':'Test submitted!'}</b><div class="result-dashboard"><div class="result-card"><small>Words typed</small><b>${words}</b></div><div class="result-card"><small>Gross WPM</small><b>${gross}</b></div><div class="result-card"><small>Net WPM</small><b>${net}</b></div><div class="result-card"><small>Accuracy</small><b>${r.accuracy}%</b></div><div class="result-card"><small>Total Mistakes</small><b>${totalMistakes}</b></div><div class="result-card"><small>Incorrect</small><b>${r.wrong}</b></div><div class="result-card"><small>Missing</small><b>${r.missing}</b></div><div class="result-card"><small>Extra</small><b>${r.extra}</b></div><div class="result-card"><small>Punctuation</small><b>${r.punctuation?'Correct':'Errors'}</b></div><div class="result-card"><small>Time taken</small><b>${Math.floor(elapsed)}m ${Math.round((elapsed%1)*60)}s</b></div></div><h3 style="margin-top:18px">Formatted Passage and Your Answer</h3><div class="compare-box"><div class="compare-col"><b>Original Passage</b><div class="compare-rich-content">${activePassage.passage_html?sanitizeTypingHtml(activePassage.passage_html):plainTextToHtml(activePassage.passage)}</div></div><div class="compare-col"><b>Your Answer</b><div class="compare-rich-content">${typedHtml}</div></div></div>`;scrollToOpenedContent('typingResult');const {error}=await db.from('results').insert({user_id:currentUser.id,practice_type:'typing',accuracy:r.accuracy,gross_wpm:gross,net_wpm:net,details:{total_mistakes:totalMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,punctuation_ok:r.punctuation,duration_minutes:Number($('duration').value),submitted_by:reason}});if(error)console.warn('Could not save typing result:',error.message);}
+function resetTypingTest(){clearInterval(typingTimer);typingStarted=false;secondsLeft=Number($('duration').value||2)*60;updateTimer();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','false');$('typingPassage').textContent='Choose a passage, then press Start Test.';activePassage=null;$('passageSelect').disabled=false;$('typingResult').classList.add('hidden');$('startTyping').disabled=false;$('submitTyping').disabled=true;}
 function adminEditorFormat(editorId,command){const editor=$(editorId);if(!editor)return;editorCommand(editor,command);}
 function adminEditorSize(editorId,delta){const editor=$(editorId);if(!editor)return;const size=parseInt(getComputedStyle(editor).fontSize)||16;editor.style.fontSize=Math.max(12,Math.min(32,size+delta*2))+'px';editor.focus();}
 function adminEditorPlainText(editorId){const el=$(editorId);return el?getTypingEditorText(el).trim():'';}
@@ -616,9 +616,9 @@ async function adminDeleteQuiz(id){if(profile?.role!=='admin'||!confirm('Delete 
 /* Count-up elapsed timer, matching the Shorthand stopwatch. */
 let englishElapsedSeconds=0,englishElapsedHandle=null;
 function updateTimer(){const v=Math.max(0,englishElapsedSeconds);if($('timer'))$('timer').textContent=String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');}
-async function startTypingTest(){if(typingStarted)return;if(!$('passageSelect').value){showMessage('typingResult','Please choose a typing passage first.','bad');scrollToOpenedContent('typingResult');return;}try{await selectTypingPassage();}catch(e){showMessage('typingResult',e.message,'bad');return;}if(!activePassage)return;typingStarted=true;englishElapsedSeconds=0;typingStartTime=Date.now();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','true');$('startTyping').disabled=true;$('submitTyping').disabled=false;$('duration').disabled=true;$('passageSelect').disabled=true;updateTimer();$('typingInput').focus({preventScroll:true});clearInterval(englishElapsedHandle);englishElapsedHandle=setInterval(()=>{englishElapsedSeconds=Math.floor((Date.now()-typingStartTime)/1000);updateTimer();},250);}
-async function finishTypingTest(reason='manual'){if(!typingStarted)return;clearInterval(englishElapsedHandle);englishElapsedHandle=null;englishElapsedSeconds=Math.max(0,Math.floor((Date.now()-typingStartTime)/1000));updateTimer();typingStarted=false;$('typingInput').setAttribute('contenteditable','false');$('submitTyping').disabled=true;$('startTyping').disabled=false;$('duration').disabled=false;$('passageSelect').disabled=false;const typed=editorPlainText($('typingInput')),typedHtml=sanitizeTypingHtml($('typingInput').innerHTML),elapsed=Math.max(1/60,englishElapsedSeconds/60),words=typed.trim()?typed.trim().split(/\s+/).length:0,gross=Math.round(words/elapsed),r=compareText(activePassage.passage,typed),totalMistakes=r.wrong+r.missing+r.extra,net=Math.max(0,Math.round(gross*r.accuracy/100));showMessage('typingResult',reason==='auto'?'Test completed.':'Test submitted!',r.accuracy>=90?'good':'info');$('typingResult').innerHTML=`<b>${reason==='auto'?'Test completed!':'Test submitted!'}</b><div class="result-dashboard"><div class="result-card"><small>Words typed</small><b>${words}</b></div><div class="result-card"><small>Gross WPM</small><b>${gross}</b></div><div class="result-card"><small>Net WPM</small><b>${net}</b></div><div class="result-card"><small>Accuracy</small><b>${r.accuracy}%</b></div><div class="result-card"><small>Total Mistakes</small><b>${totalMistakes}</b></div><div class="result-card"><small>Incorrect</small><b>${r.wrong}</b></div><div class="result-card"><small>Missing</small><b>${r.missing}</b></div><div class="result-card"><small>Extra</small><b>${r.extra}</b></div><div class="result-card"><small>Punctuation</small><b>${r.punctuation?'Correct':'Errors'}</b></div><div class="result-card"><small>Time taken</small><b>${Math.floor(englishElapsedSeconds/60)}m ${englishElapsedSeconds%60}s</b></div></div><h3 style="margin-top:18px">Formatted Passage and Your Answer</h3><div class="compare-box"><div class="compare-col"><b>Original Passage</b><div class="compare-rich-content">${activePassage.passage_html?sanitizeTypingHtml(activePassage.passage_html):plainTextToHtml(activePassage.passage)}</div></div><div class="compare-col"><b>Your Answer</b><div class="compare-rich-content">${typedHtml}</div></div></div>`;scrollToOpenedContent('typingResult');try{await db.from('results').insert({user_id:currentUser.id,practice_type:'typing',accuracy:r.accuracy,gross_wpm:gross,net_wpm:net,details:{total_mistakes:totalMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,punctuation_ok:r.punctuation,elapsed_seconds:englishElapsedSeconds}});}catch(e){console.warn('Could not save typing result',e);}}
-function resetTypingTest(){clearInterval(englishElapsedHandle);englishElapsedHandle=null;clearInterval(typingTimer);typingStarted=false;englishElapsedSeconds=0;typingStartTime=null;updateTimer();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','false');$('typingPassage').textContent='Choose a passage, then press Start Test.';activePassage=null;$('passageSelect').disabled=false;$('typingResult').classList.add('hidden');$('startTyping').disabled=false;$('submitTyping').disabled=true;$('duration').disabled=false;}
+async function startTypingTest(){if(typingStarted)return;if(!$('passageSelect').value){showMessage('typingResult','Please choose a typing passage first.','bad');scrollToOpenedContent('typingResult');return;}try{await selectTypingPassage();}catch(e){showMessage('typingResult',e.message,'bad');return;}if(!activePassage)return;typingStarted=true;englishElapsedSeconds=0;typingStartTime=Date.now();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','true');$('startTyping').disabled=true;$('submitTyping').disabled=false;$('passageSelect').disabled=true;updateTimer();$('typingInput').focus({preventScroll:true});clearInterval(englishElapsedHandle);englishElapsedHandle=setInterval(()=>{englishElapsedSeconds=Math.floor((Date.now()-typingStartTime)/1000);updateTimer();},250);}
+async function finishTypingTest(reason='manual'){if(!typingStarted)return;clearInterval(englishElapsedHandle);englishElapsedHandle=null;englishElapsedSeconds=Math.max(0,Math.floor((Date.now()-typingStartTime)/1000));updateTimer();typingStarted=false;$('typingInput').setAttribute('contenteditable','false');$('submitTyping').disabled=true;$('startTyping').disabled=false;$('passageSelect').disabled=false;const typed=editorPlainText($('typingInput')),typedHtml=sanitizeTypingHtml($('typingInput').innerHTML),elapsed=Math.max(1/60,englishElapsedSeconds/60),words=typed.trim()?typed.trim().split(/\s+/).length:0,gross=Math.round(words/elapsed),r=compareText(activePassage.passage,typed),totalMistakes=r.wrong+r.missing+r.extra,net=Math.max(0,Math.round(gross*r.accuracy/100));showMessage('typingResult',reason==='auto'?'Test completed.':'Test submitted!',r.accuracy>=90?'good':'info');$('typingResult').innerHTML=`<b>${reason==='auto'?'Test completed!':'Test submitted!'}</b><div class="result-dashboard"><div class="result-card"><small>Words typed</small><b>${words}</b></div><div class="result-card"><small>Gross WPM</small><b>${gross}</b></div><div class="result-card"><small>Net WPM</small><b>${net}</b></div><div class="result-card"><small>Accuracy</small><b>${r.accuracy}%</b></div><div class="result-card"><small>Total Mistakes</small><b>${totalMistakes}</b></div><div class="result-card"><small>Incorrect</small><b>${r.wrong}</b></div><div class="result-card"><small>Missing</small><b>${r.missing}</b></div><div class="result-card"><small>Extra</small><b>${r.extra}</b></div><div class="result-card"><small>Punctuation</small><b>${r.punctuation?'Correct':'Errors'}</b></div><div class="result-card"><small>Time taken</small><b>${Math.floor(englishElapsedSeconds/60)}m ${englishElapsedSeconds%60}s</b></div></div><h3 style="margin-top:18px">Formatted Passage and Your Answer</h3><div class="compare-box"><div class="compare-col"><b>Original Passage</b><div class="compare-rich-content">${activePassage.passage_html?sanitizeTypingHtml(activePassage.passage_html):plainTextToHtml(activePassage.passage)}</div></div><div class="compare-col"><b>Your Answer</b><div class="compare-rich-content">${typedHtml}</div></div></div>`;scrollToOpenedContent('typingResult');try{await db.from('results').insert({user_id:currentUser.id,practice_type:'typing',accuracy:r.accuracy,gross_wpm:gross,net_wpm:net,details:{total_mistakes:totalMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,punctuation_ok:r.punctuation,elapsed_seconds:englishElapsedSeconds}});}catch(e){console.warn('Could not save typing result',e);}}
+function resetTypingTest(){clearInterval(englishElapsedHandle);englishElapsedHandle=null;clearInterval(typingTimer);typingStarted=false;englishElapsedSeconds=0;typingStartTime=null;updateTimer();$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','false');$('typingPassage').textContent='Choose a passage, then press Start Test.';activePassage=null;$('passageSelect').disabled=false;$('typingResult').classList.add('hidden');$('startTyping').disabled=false;$('submitTyping').disabled=true;}
 /* Switching Shorthand sub-sections also closes any previously opened exercise/work view. */
 const originalSetExerciseCollection=window.setExerciseCollection;
 window.setExerciseCollection=function(collection){$('shorthandWork')?.classList.add('hidden');$('kailashWork')?.classList.add('hidden');$('shorthandPassageWork')?.classList.add('hidden');$('kailashExerciseList')?.classList.remove('hidden');$('shorthandPassageList')?.classList.remove('hidden');selectedExercise=null;selectedKailashExercise=null;selectedShorthandPassage=null;if(typeof originalSetExerciseCollection==='function')originalSetExerciseCollection(collection);};
@@ -757,18 +757,17 @@ async function startTypingTest(){
   if(!$('passageSelect')?.value){showMessage('typingResult','Please choose a typing passage first.','bad');scrollToOpenedContent('typingResult');return;}
   try{await selectTypingPassage();}catch(e){showMessage('typingResult',e.message||String(e),'bad');return;}
   if(!activePassage)return;
-  clearInterval(typingTimer);typingStarted=true;secondsLeft=Math.max(1,Number($('duration')?.value)||2)*60;typingStartTime=Date.now();
+  clearInterval(typingTimer);typingStarted=true;secondsLeft=0;typingStartTime=Date.now();
   const input=$('typingInput');input.innerHTML='';input.style.fontSize=odcTypingSharedFontSize+'px';input.setAttribute('contenteditable','true');
-  $('startTyping').disabled=true;$('submitTyping').disabled=false;$('duration').disabled=true;$('passageSelect').disabled=true;$('typingResult').classList.add('hidden');
+  $('startTyping').disabled=true;$('submitTyping').disabled=false;$('passageSelect').disabled=true;$('typingResult').classList.add('hidden');
   updateTimer();input.focus({preventScroll:true});
-  typingTimer=setInterval(()=>{if(!typingStarted)return;secondsLeft=Math.max(0,secondsLeft-1);updateTimer();if(secondsLeft<=0)finishTypingTest('auto');},1000);
+  typingTimer=setInterval(()=>{if(!typingStarted)return;secondsLeft++;updateTimer();},1000);
 }
 function updateTimer(){const remaining=Math.max(0,Number(secondsLeft)||0);if($('timer'))$('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');}
 async function finishTypingTest(reason='manual'){
   if(!typingStarted||!activePassage)return;clearInterval(typingTimer);typingStarted=false;
-  const selectedDuration=Math.max(1,Number($('duration')?.value)||2)*60;
-  const elapsedSeconds=Math.max(1,Math.min(selectedDuration,selectedDuration-Math.max(0,secondsLeft)));
-  $('typingInput').setAttribute('contenteditable','false');$('submitTyping').disabled=true;$('startTyping').disabled=false;$('duration').disabled=false;$('passageSelect').disabled=false;
+  const elapsedSeconds=Math.max(1,Number(secondsLeft)||0);
+  $('typingInput').setAttribute('contenteditable','false');$('submitTyping').disabled=true;$('startTyping').disabled=false;$('passageSelect').disabled=false;
   const typed=editorPlainText($('typingInput')),typedHtml=sanitizeTypingHtml($('typingInput').innerHTML);
   const elapsed=Math.max(1/60,elapsedSeconds/60),words=typed.trim()?typed.trim().split(/\s+/).filter(Boolean).length:0,gross=Math.round(words/elapsed);
   const r=compareText(activePassage.passage||'',typed);
@@ -786,10 +785,10 @@ async function finishTypingTest(reason='manual'){
   <div class="odc-format-note">Formatting is checked along with words: bold, italic, underline, strikethrough, paragraph alignment and uppercase/lowercase differences each count as mistakes. Font-size and zoom changes are display-only and are not counted.</div>
   <h3 style="margin-top:18px">Formatted Passage and Your Answer</h3><div class="compare-box"><div class="compare-col"><b>Original Passage</b><div class="compare-rich-content">${activePassage.passage_html?sanitizeTypingHtml(activePassage.passage_html):plainTextToHtml(activePassage.passage||'')}</div></div><div class="compare-col"><b>Your Answer</b><div class="compare-rich-content">${typedHtml}</div></div></div>`;
   scrollToOpenedContent('typingResult');
-  try{const {error}=await db.from('results').insert({user_id:currentUser.id,practice_type:'typing',accuracy,gross_wpm:gross,net_wpm:net,details:{total_mistakes:totalMistakes,word_mistakes:baseMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,bold_mistakes:fm.boldMistakes,italic_mistakes:fm.italicMistakes,underline_mistakes:fm.underlineMistakes,strikethrough_mistakes:fm.strikeMistakes,alignment_mistakes:fm.alignmentMistakes,case_mistakes:fm.caseMistakes,formatting_mistakes:fm.formattingMistakes,punctuation_ok:r.punctuation,elapsed_seconds:elapsedSeconds,duration_minutes:Number($('duration').value),submitted_by:reason}});if(error)console.warn('Could not save typing result:',error.message);}catch(e){console.warn('Could not save typing result:',e);}
+  try{const {error}=await db.from('results').insert({user_id:currentUser.id,practice_type:'typing',accuracy,gross_wpm:gross,net_wpm:net,details:{total_mistakes:totalMistakes,word_mistakes:baseMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,bold_mistakes:fm.boldMistakes,italic_mistakes:fm.italicMistakes,underline_mistakes:fm.underlineMistakes,strikethrough_mistakes:fm.strikeMistakes,alignment_mistakes:fm.alignmentMistakes,case_mistakes:fm.caseMistakes,formatting_mistakes:fm.formattingMistakes,punctuation_ok:r.punctuation,elapsed_seconds:elapsedSeconds,submitted_by:'manual'}});if(error)console.warn('Could not save typing result:',error.message);}catch(e){console.warn('Could not save typing result:',e);}
 }
 function resetTypingTest(){
-  clearInterval(typingTimer);typingStarted=false;secondsLeft=Math.max(1,Number($('duration')?.value)||2)*60;typingStartTime=null;updateTimer();
+  clearInterval(typingTimer);typingStarted=false;secondsLeft=0;typingStartTime=null;updateTimer();
   if($('typingInput')){$('typingInput').innerHTML='';$('typingInput').setAttribute('contenteditable','false');$('typingInput').style.fontSize=odcTypingSharedFontSize+'px';}
   if($('typingPassage'))$('typingPassage').textContent='Choose a passage, then press Start Test.';activePassage=null;
   if($('passageSelect'))$('passageSelect').disabled=false;if($('typingResult'))$('typingResult').classList.add('hidden');if($('startTyping'))$('startTyping').disabled=false;if($('submitTyping'))$('submitTyping').disabled=true;if($('duration'))$('duration').disabled=false;
@@ -3165,7 +3164,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    if(!typingStarted)return;
    const btn=$('odcTypingPause');
    if(!paused){clearInterval(typingTimer);paused=true;btn.textContent='Resume';$('typingInput').setAttribute('contenteditable','false');}
-   else{paused=false;btn.textContent='Pause';$('typingInput').setAttribute('contenteditable','true');$('typingInput').focus();typingTimer=setInterval(()=>{secondsLeft--;updateTimer();if(secondsLeft<=0){clearInterval(typingTimer);finishTypingTest('auto');}},1000);}
+   else{paused=false;btn.textContent='Pause';$('typingInput').setAttribute('contenteditable','true');$('typingInput').focus();typingTimer=setInterval(()=>{secondsLeft++;updateTimer();},1000);}
  }
  const installHooks=()=>{
    if(window.__odcTypingHooksInstalled)return;window.__odcTypingHooksInstalled=true;
@@ -3202,5 +3201,152 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{mount();installHooks();});else{mount();installHooks();}
  setInterval(()=>{mount();installHooks();},900);
 })();
+</script>
+
+
+<!-- ODC FINAL TYPING SIMPLIFICATION -->
+<style id="odc-typing-clean-final-style">
+#odcTypingAdminStandalone{max-width:1180px;margin:24px auto}
+#odcTypingAdminStandalone .odc-typing-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;background:#f3f7fc;border:1px solid #dce5f0;border-radius:12px}
+#odcTypingAdminStandalone .odc-typing-admin-head h2{margin:0}
+#odcPassageSearch{margin:7px 0 14px}
+</style>
+<script id="odc-typing-clean-final-script">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function setupPassageSearch(){
+   const input=$('odcPassageSearch'),select=$('passageSelect');if(!input||!select||input.dataset.bound)return;input.dataset.bound='1';
+   input.addEventListener('input',()=>{const q=input.value.trim().toLowerCase();[...select.options].forEach((o,i)=>{if(i===0){o.hidden=false;return;}o.hidden=!o.textContent.toLowerCase().includes(q);});if(select.selectedOptions[0]?.hidden){select.value='';window.resetTypingTest?.();}});
+ }
+ function buildTypingAdmin(){
+   const old=$('adminPanel');if(!old||!$('englishTypingEditor'))return;
+   let page=$('odcTypingAdminStandalone');if(!page){page=document.createElement('section');page.id='odcTypingAdminStandalone';page.className='card hidden';page.innerHTML='<div class="odc-typing-admin-head"><div><h2>⌨️ Typing</h2><p class="muted">Manage English typing passages only.</p></div><button type="button" class="secondary" id="odcTypingAdminBack">← Admin Access</button></div>';$('app').appendChild(page);}
+   const editor=$('englishTypingEditor');
+   if(editor&&!page.contains(editor)){
+     const heading=[...old.querySelectorAll('h3')].find(h=>/English Typing/.test(h.textContent));
+     if(heading){let node=heading;while(node&&node!==old){const next=node.nextElementSibling;page.appendChild(node);if(next&&next.classList?.contains('divider')){next.remove();break;}node=next;}}
+   }
+   // A paid/free switch is kept with the passage form; no other admin module is moved here.
+   if(page&&!$('odcPaidEnglishTyping')){const save=[...page.querySelectorAll('button')].find(b=>/Save English Typing Passage/.test(b.textContent));if(save){const lab=document.createElement('label');lab.innerHTML='<input id="odcPaidEnglishTyping" type="checkbox" style="width:auto"> Paid passage';save.parentNode.insertBefore(lab,save);}}
+   const back=$('odcTypingAdminBack');if(back&&!back.dataset.bound){back.dataset.bound='1';back.addEventListener('click',()=>window.odcOpenAdminAccess?window.odcOpenAdminAccess():window.showPanel('admin'));}
+ }
+ async function refreshTypingAdminList(){
+   if(!window.profile||window.profile.role!=='admin')return;
+   const box=$('adminEnglishTypingList');if(!box)return;
+   box.textContent='Loading passages...';
+   const {data,error}=await db.from('typing_matters').select('id,title,published,is_paid,matter_category').order('created_at',{ascending:false});
+   if(error){box.textContent='Could not load passages: '+error.message;return;}
+   const rows=(data||[]).filter(x=>!['general','legal','kailash'].includes(String(x.matter_category||'').toLowerCase()));
+   box.innerHTML=rows.map(x=>`<div class="status"><b>${escapeHtml(x.title||'Untitled passage')}</b> · ${x.published===false?'Hidden':'Visible'} · ${x.is_paid?'PAID':'FREE'}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px"><button type="button" class="secondary small" onclick="editEnglishTypingPassage('${x.id}')">Edit</button><button type="button" class="secondary small" onclick="odcChangeTypingPassage('${x.id}','published',${x.published===false?'true':'false'})">${x.published===false?'Show':'Hide'}</button><button type="button" class="secondary small" onclick="odcChangeTypingPassage('${x.id}','is_paid',${!x.is_paid})">${x.is_paid?'Make Free':'Make Paid'}</button><button type="button" class="danger small" onclick="deleteEnglishTypingPassage('${x.id}')">Delete</button></div></div>`).join('')||'<p class="muted">No English Typing passages added yet.</p>';
+ }
+ window.odcChangeTypingPassage=async function(id,field,value){
+   if(!window.profile||window.profile.role!=='admin'||!['published','is_paid'].includes(field))return;
+   const label=field==='published'?(value?'show':'hide'):(value?'make paid':'make free');
+   if(!confirm(`Are you sure you want to ${label} this typing passage?`))return;
+   const {error}=await db.from('typing_matters').update({[field]:value}).eq('id',id);
+   if(error){alert('Could not update passage: '+error.message);return;}
+   await refreshTypingAdminList();if(typeof window.loadTypingPassages==='function')await window.loadTypingPassages();
+ };
+ window.loadAdminEnglishTyping=refreshTypingAdminList;
+ function openTypingAdmin(){if(!window.profile||window.profile.role!=='admin')return;buildTypingAdmin();const app=$('app'),page=$('odcTypingAdminStandalone');if(!app||!page)return;app.querySelectorAll(':scope > section').forEach(s=>{s.classList.add('hidden');s.style.display='none';});page.classList.remove('hidden');page.style.display='block';window.__odcActivePage='admin-typing';try{history.pushState({page:'admin-typing'},'','#/admin-typing');}catch(e){}window.scrollTo(0,0);window.loadAdminEnglishTyping?.();}
+ window.odcOpenTypingAdmin=openTypingAdmin;
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-admin-destination="typing"]');if(!b)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation?.();openTypingAdmin();},true);
+ const init=()=>{buildTypingAdmin();setupPassageSearch();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ const obs=new MutationObserver(init);if(document.body)obs.observe(document.body,{childList:true,subtree:true});
+ window.addEventListener('popstate',e=>{if((e.state&&e.state.page==='admin-typing')||location.hash==='#/admin-typing')openTypingAdmin();});
+})();
+</script>
+
+
+<style id="odc-final-nav-layout">.odc-page-back{border-radius:9px!important}</style>
+<script id="odc-final-navigation">
+/* ODC final navigation layer: one visible app page, reversible in-app history. */
+(function(){
+ 'use strict';
+ if(window.__odcFinalNavigationInstalled)return;
+ window.__odcFinalNavigationInstalled=true;
+ const $=id=>document.getElementById(id);
+ const routeToPanel={home:'homePanel',shorthand:'shorthandPanel',typing:'typingPanel',quiz:'quizPanel',pdf:'pdfPanel',admin:'adminPanel',pitman:'pitmanPanel',settings:'settingsPanel',membership:'membershipPanel'};
+ let current='home',backStack=[],busy=false;
+ const oldShow=window.showPanel;
+ function activePanel(name){
+   const id=routeToPanel[name];
+   if(!id)return false;
+   const target=$(id);
+   if(!target)return false;
+   document.querySelectorAll('#app > section').forEach(s=>{
+     const keep=s===target;
+     s.classList.toggle('hidden',!keep);
+     s.style.display=keep?'block':'none';
+   });
+   target.classList.remove('hidden');target.style.display='block';
+   window.__odcActivePage=name;
+   document.querySelectorAll('.odc-bottom-nav [data-odc-page]').forEach(b=>b.classList.toggle('active',b.dataset.odcPage===name));
+   window.scrollTo({top:0,behavior:'auto'});
+   ensureBackButton(target,name);
+   return true;
+ }
+ function ensureBackButton(panel,name){
+   if(name==='home'||!panel)return;
+   let b=panel.querySelector(':scope > .odc-page-back');
+   if(!b){b=document.createElement('button');b.type='button';b.className='secondary odc-page-back';b.textContent='← Back';b.addEventListener('click',()=>window.odcGoBack());panel.insertBefore(b,panel.firstChild);}
+ }
+ function invokeLegacy(name){
+   if(typeof oldShow==='function'){
+     try{oldShow.call(window,name);}catch(e){console.error('ODC legacy page initializer failed:',name,e);}
+   }
+ }
+ function open(name,push=true){
+   if(!routeToPanel[name]){
+     // Keep existing handlers for dynamically-created feature pages (Results/Profile/Search/Saved).
+     if(name==='results'||name==='profile'||name==='search'||name==='saved'){
+       if(push){backStack.push(current);try{history.pushState({odcPage:name},'','#/'+name);}catch(e){}}
+       current=name;invokeLegacy(name);return;
+     }
+     return;
+   }
+   if(name==='membership'&&typeof window.odcOpenMembership==='function'){
+     if(push){backStack.push(current);try{history.pushState({odcPage:name},'','#/'+name);}catch(e){}}
+     current=name;Promise.resolve(window.odcOpenMembership()).catch(e=>console.error('Membership page open failed:',e));return;
+   }
+   invokeLegacy(name);
+   if(!activePanel(name))return;
+   if(push&&name!==current){backStack.push(current);try{history.pushState({odcPage:name},'','#/'+name);}catch(e){}}
+   current=name;
+   try{localStorage.setItem('odc_active_panel',name);}catch(e){}
+ }
+ window.showPanel=function(name){open(String(name||'home'),true);};
+ window.odcOpenNew=function(name){open(String(name||'home'),true);};
+ window.odcGoBack=function(){
+   if(backStack.length){const prev=backStack.pop();if(prev==='membership'&&typeof window.odcOpenMembership==='function'){current=prev;window.odcOpenMembership();return;}open(prev,false);}
+   else open('home',false);
+   try{history.replaceState({odcPage:current},'','#/'+current);}catch(e){}
+ };
+ window.addEventListener('popstate',e=>{
+   const name=(e.state&&e.state.odcPage)||location.hash.replace(/^#\//,'')||'home';
+   if(backStack.length)backStack.pop();
+   if(routeToPanel[name])open(name,false);
+   else if(name==='membership'&&typeof window.odcOpenMembership==='function'){current=name;window.odcOpenMembership();}
+   else {current='home';open('home',false);}
+ });
+ const css=document.createElement('style');css.id='odc-final-navigation-style';css.textContent=`
+ #odcBackBtn,.odc-back-btn,button[onclick*="odcGoBack"]{display:inline-flex!important}
+ .odc-page-back{display:inline-flex!important;align-items:center;gap:6px;margin:0 0 14px!important;min-height:38px}
+ #app>section{box-sizing:border-box}
+ @media(max-width:640px){.odc-page-back{min-height:42px}}
+ `;document.head.appendChild(css);
+ // Replace the old rule that forcibly hid all Back buttons; Home remains available in bottom navigation.
+ const boot=()=>{
+   const hash=location.hash.replace(/^#\//,'');
+   const initial=routeToPanel[hash]?hash:'home';
+   invokeLegacy(initial);activePanel(initial);current=initial;
+   try{history.replaceState({odcPage:initial},'','#/'+initial);}catch(e){}
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,350),{once:true});
+ else setTimeout(boot,350);
+})();
+
 </script>
 </body></html>
