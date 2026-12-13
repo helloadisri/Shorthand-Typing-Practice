@@ -3066,4 +3066,61 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<style id="odc-pitman-subcategory-controls">#odcPitmanAdminPanel .odc-pitman-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}#odcPitmanAdminPanel .odc-pitman-category-box{background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:13px}#odcPitmanAdminPanel .odc-pitman-category-box input,#odcPitmanAdminPanel .odc-pitman-category-box select{width:100%;box-sizing:border-box;margin:6px 0 10px}</style></body></html>
+<style id="odc-pitman-subcategory-controls">#odcPitmanAdminPanel .odc-pitman-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}#odcPitmanAdminPanel .odc-pitman-category-box{background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:13px}#odcPitmanAdminPanel .odc-pitman-category-box input,#odcPitmanAdminPanel .odc-pitman-category-box select{width:100%;box-sizing:border-box;margin:6px 0 10px}</style>
+<style id="odc-audio-single-panel-final-style">
+#odcAudioAdminStandalone{margin:0 auto;max-width:1180px;width:100%}
+#odcAudioAdminStandalone>.odc-audio-standalone-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;background:#f3f7fc;border:1px solid #dce5f0;border-radius:12px}
+#odcAudioAdminStandalone #odcAudioAdmin{margin:0}
+</style>
+<script id="odc-audio-single-panel-permanent-cleanup">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function cleanLegacyAudioAdmin(){
+   const admin=$('adminPanel'),app=$('app'); if(!admin||!app)return;
+   // Remove old shorthand exercise/passage management blocks permanently from this page.
+   [...admin.querySelectorAll('details.odc-admin-group')].forEach(g=>{
+     const title=g.querySelector('summary')?.textContent||'';
+     if(/shorthand|kailash chandra|add shorthand exercise|existing shorthand exercises|manage shorthand passages|existing shorthand passages/i.test(title))g.remove();
+   });
+   // Remove the old Dictation & Audio tab from the generic legacy organizer.
+   admin.querySelectorAll('.odc-simple-main-nav button[data-main="shorthand"],.odc-admin-main-nav button[data-admin-tab="shorthand"]').forEach(b=>b.remove());
+   // Make one dedicated, independent Dictation & Audio admin page using ONLY the latest manager.
+   const manager=$('odcAudioAdmin');
+   if(manager){
+     let page=$('odcAudioAdminStandalone');
+     if(!page){
+       page=document.createElement('section');page.id='odcAudioAdminStandalone';page.className='card hidden';
+       page.innerHTML='<div class="odc-audio-standalone-head"><div><h2>🎧 Dictation &amp; Audio</h2><p class="muted">Only categories, subcategories and audio dictations are managed here.</p></div><button type="button" class="secondary" id="odcAudioAdminBack">← Admin Access</button></div>';
+       app.appendChild(page);
+     }
+     if(manager.parentElement!==page)page.appendChild(manager);
+     const back=$('odcAudioAdminBack'); if(back&&!back.dataset.bound){back.dataset.bound='1';back.addEventListener('click',()=>window.odcOpenAdminAccess?window.odcOpenAdminAccess():window.showPanel('admin'));}
+   }
+   // Remove any old audio manager copies/duplicate wrappers, keeping the single current manager.
+   document.querySelectorAll('#adminPanel #odcAudioAdmin').forEach(n=>{if(n!==$('odcAudioAdmin'))n.remove();});
+ }
+ function openAudioAdmin(){
+   cleanLegacyAudioAdmin();
+   const app=$('app'),page=$('odcAudioAdminStandalone');if(!app||!page)return;
+   [...app.children].forEach(n=>{if(n.matches('section')){n.classList.add('hidden');n.style.display='none';}});
+   page.classList.remove('hidden');page.style.display='block';window.__odcActivePage='admin-audio';
+   try{history.pushState({page:'admin-audio'},'','#/admin-audio');}catch(e){}
+   window.scrollTo(0,0);
+   if(typeof window.odcAudioAdminRefresh==='function')window.odcAudioAdminRefresh();
+ }
+ window.odcOpenAudioAdmin=openAudioAdmin;
+ // Intercept the Dictation & Audio card so it never opens the old generic tabs.
+ document.addEventListener('click',function(e){
+   const b=e.target.closest('[data-admin-destination="audio"]');if(!b)return;
+   e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();openAudioAdmin();
+ },true);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(cleanLegacyAudioAdmin,0));
+ else setTimeout(cleanLegacyAudioAdmin,0);
+ const obs=new MutationObserver(()=>{if($('adminPanel')&&$('odcAudioAdmin'))cleanLegacyAudioAdmin();});
+ if(document.body)obs.observe(document.body,{childList:true,subtree:true});
+ window.addEventListener('popstate',e=>{if((e.state&&e.state.page==='admin-audio')||location.hash==='#/admin-audio')openAudioAdmin();});
+})();
+</script>
+
+</body></html>
