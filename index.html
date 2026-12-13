@@ -3009,7 +3009,7 @@ function ensureSavedPanel(){let p=$('savedPanel');if(!p){p=document.createElemen
 function ensureAdminPanel(){let p=$('odcPitmanAdminPanel');if(p)return p;p=document.createElement('section');p.id='odcPitmanAdminPanel';p.className='card hidden';p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2>📖 Pitman Book Management</h2><p class="muted">Manage Pitman categories, PDFs and photos.</p></div><button type="button" class="secondary" id="odcPitmanAdminBack">← Admin Access</button></div><div class="divider"></div><h3>Manage Categories</h3><div class="odc-pitman-category-grid"><div class="odc-pitman-category-box"><h4>Add Category</h4><label for="odcPitmanMainCatName">Category Name</label><input id="odcPitmanMainCatName" placeholder="e.g. Consonants" maxlength="80"><button type="button" id="odcPitmanMainCatSave">＋ Add Category</button></div><div class="odc-pitman-category-box"><h4>Add Subcategory</h4><label for="odcPitmanSubParent">Parent Category</label><select id="odcPitmanSubParent"><option value="">Choose parent category</option></select><label for="odcPitmanSubName">Subcategory Name</label><input id="odcPitmanSubName" placeholder="e.g. Vowels" maxlength="80"><button type="button" id="odcPitmanSubSave">＋ Add Subcategory</button></div></div><div id="odcPitmanCategoryMsg" class="status" aria-live="polite"></div><div id="odcPitmanCatList"></div><div class="divider"></div><h3>Add / Edit Pitman Material</h3><label>Title</label><input id="odcPitmanTitle" placeholder="Material title"><label>Description</label><textarea id="odcPitmanDesc" rows="2" placeholder="Short description (optional)"></textarea><label>Category</label><select id="odcPitmanItemCat"><option value="">Choose category</option></select><label>PDF or Photo (PDF, JPG, PNG, WEBP; max 50 MB)</label><input id="odcPitmanFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><label><input id="odcPitmanPaid" type="checkbox" style="width:auto"> Paid content</label><div class="odc-pitman-toolbar"><button type="button" id="odcPitmanItemSave">Save Material</button><button type="button" class="secondary" id="odcPitmanItemCancel">Clear</button></div><div id="odcPitmanAdminMsg" class="status"></div><h3>Existing Materials</h3><div id="odcPitmanAdminItems"></div>`;$('app')?.appendChild(p);$('odcPitmanAdminBack').onclick=()=>window.odcOpenAdminAccess?window.odcOpenAdminAccess():window.showPanel('admin');$('odcPitmanMainCatSave').onclick=()=>saveCategory();$('odcPitmanSubSave').onclick=()=>saveSubcategory();$('odcPitmanItemSave').onclick=saveItem;$('odcPitmanItemCancel').onclick=clearItemForm;return p;}
 function catName(id){return cats.find(c=>c.id===id)?.name||'Uncategorised';}
 function depth(id){let n=0,c=cats.find(x=>x.id===id),guard=0;while(c?.parent_id&&guard++<8){n++;c=cats.find(x=>x.id===c.parent_id);}return n;}
-async function loadCats(){const {data,error}=await dbx().from('pitman_book_categories').select('*').order('sort_order').order('name');if(error)throw error;cats=data||[];}
+async function loadCats(){const {data,error}=await dbx().from('pitman_book_categories').select('*').order('sort_order').order('name');if(error)throw error;cats=(data||[]).filter(c=>!c.parent_id);}
 function fillCatSelects(){const filter=$('odcPitmanFilter'),item=$('odcPitmanItemCat'),subParent=$('odcPitmanSubParent');if(subParent){const oldParent=subParent.value;subParent.innerHTML='<option value="">Choose parent category</option>'+cats.filter(c=>!c.parent_id&&c.is_visible!==false).map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');if([...subParent.options].some(o=>o.value===oldParent))subParent.value=oldParent;}if(filter){const old=filter.value||selectedCat;filter.innerHTML='<option value="all">All categories</option>'+cats.filter(c=>c.is_visible||isAdmin()).map(c=>`<option value="${c.id}">${'— '.repeat(depth(c.id))}${esc(c.name)}</option>`).join('');filter.value=[...filter.options].some(o=>o.value===old)?old:'all';selectedCat=filter.value;filter.onchange=()=>{selectedCat=filter.value;renderItems();};}if(item)item.innerHTML='<option value="">Choose category</option>'+cats.filter(c=>c.is_visible||isAdmin()).map(c=>`<option value="${c.id}">${'— '.repeat(depth(c.id))}${esc(c.name)}</option>`).join('');}
 async function loadItems(){let q=dbx().from('pitman_book_items').select('*').order('sort_order').order('created_at',{ascending:false});if(!isAdmin())q=q.eq('is_visible',true);const {data,error}=await q;if(error)throw error;items=data||[];}
 async function signed(path){const {data,error}=await dbx().storage.from(BUCKET).createSignedUrl(path,3600);if(error)throw error;return data.signedUrl;}
@@ -3123,4 +3123,84 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+\n<style id="odc-pitman-typing-final-styles">
+/* Pitman Book is category-only; English Typing has no category navigation. */
+#odcPitmanSubParent,#odcPitmanSubName,#odcPitmanSubSave,[for="odcPitmanSubParent"],[for="odcPitmanSubName"],#odcEnglishCategoryFields,#odcEnglishCategoryManager,#odcEditCategoryFields,#odcTypingFilters{display:none!important}
+#odcTypingPrestartSettings{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0;padding:14px;border:1px solid var(--line,#d8deea);border-radius:12px;background:#f8faff}
+#odcTypingPrestartSettings label{display:block;font-weight:700;margin-bottom:6px}
+#odcTypingPrestartSettings select{width:100%;min-height:42px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;background:white}
+#odcTypingPause{margin-left:6px}
+.odc-word-active{background:#fff0a6;border-radius:3px}
+.odc-word-error{background:#ffd7d7;text-decoration:underline wavy #c62828}
+@media(max-width:600px){#odcTypingPrestartSettings{grid-template-columns:1fr}}
+</style>
+<script id="odc-pitman-typing-final-update">
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const removeLegacy=()=>{
+   // Pitman Book: retain only main-category controls; remove all subcategory UI.
+   ['odcPitmanSubParent','odcPitmanSubName','odcPitmanSubSave','odcPitmanSubcategoryManager','odcPitmanSubList'].forEach(id=>$(id)?.closest('.odc-control-card,section,.odc-control-grid,div')?.remove());
+   document.querySelectorAll('#odcPitmanAdmin label').forEach(l=>{if(/subcategory/i.test(l.textContent))l.remove();});
+   document.querySelectorAll('#odcPitmanAdmin h4,#odcPitmanAdmin p').forEach(el=>{if(/subcategory/i.test(el.textContent))el.remove();});
+   // Typing: no category/subcategory manager or student filters.
+   ['odcEnglishCategoryFields','odcEnglishCategoryManager','odcEditCategoryFields','odcTypingFilters'].forEach(id=>$(id)?.remove());
+   document.querySelectorAll('#typingEditModal label').forEach(l=>{if(/category|subcategory/i.test(l.textContent))l.closest('.odc-control-grid')?.remove();});
+ };
+ const observer=new MutationObserver(()=>removeLegacy());
+ const mount=()=>{
+   removeLegacy();
+   const root=$('adminPanel')||document.body;
+   if(!observer.observeCalled){observer.observe(root,{childList:true,subtree:true});observer.observeCalled=true;}
+   const start=$('startTyping');
+   if(start&&!$('odcTypingPrestartSettings')){
+     const box=document.createElement('div');box.id='odcTypingPrestartSettings';
+     box.innerHTML=`<div><label for="odcBackspaceMode">Backspace</label><select id="odcBackspaceMode"><option value="full">Full Backspace</option><option value="deactive">Deactive Backspace</option></select></div><div><label for="odcHighlightMode">Highlighted Option</label><select id="odcHighlightMode"><option value="word">Word Highlight</option><option value="none">No Highlight</option><option value="error">Word = Error Highlight</option></select></div><div><label for="odcScrollMode">Scroll Bar Option</label><select id="odcScrollMode"><option value="show">Show Scroll Bar</option><option value="auto">Auto Scroll Bar</option></select></div>`;
+     $('typingTestArea')?.querySelector('.grid')?.insertAdjacentElement('afterend',box);
+   }
+   if(start&&!$('odcTypingPause')){const b=document.createElement('button');b.type='button';b.id='odcTypingPause';b.className='secondary';b.textContent='Pause';start.insertAdjacentElement('afterend',b);b.addEventListener('click',togglePause);}
+ };
+ let paused=false,remaining=0,pauseTick=null;
+ function togglePause(){
+   if(!typingStarted)return;
+   const btn=$('odcTypingPause');
+   if(!paused){clearInterval(typingTimer);paused=true;btn.textContent='Resume';$('typingInput').setAttribute('contenteditable','false');}
+   else{paused=false;btn.textContent='Pause';$('typingInput').setAttribute('contenteditable','true');$('typingInput').focus();typingTimer=setInterval(()=>{secondsLeft--;updateTimer();if(secondsLeft<=0){clearInterval(typingTimer);finishTypingTest('auto');}},1000);}
+ }
+ const installHooks=()=>{
+   if(window.__odcTypingHooksInstalled)return;window.__odcTypingHooksInstalled=true;
+   const originalStart=window.startTypingTest;
+   if(typeof originalStart==='function')window.startTypingTest=async function(){
+     if(!$('passageSelect')?.value){return originalStart.apply(this,arguments);}
+     paused=false;const b=$('odcTypingPause');if(b)b.textContent='Pause';
+     const input=$('typingInput');if(input){input.onkeydown=e=>{if($('odcBackspaceMode')?.value==='deactive'&&e.key==='Backspace'){e.preventDefault();}};}
+     const mode=$('odcScrollMode')?.value||'show';
+     ['typingPassage','typingInput'].forEach(id=>{const el=$(id);if(el){el.style.overflowY=mode==='show'?'scroll':'auto';}});
+     const result=await originalStart.apply(this,arguments);const p=$('typingPassage');if(p){delete p.dataset.odcWordsWrapped;const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>{const a=n.nodeValue.split(/(\s+)/);if(a.length<2)return;const f=document.createDocumentFragment();a.forEach(t=>{if(!t)return;if(/^\s+$/.test(t))f.appendChild(document.createTextNode(t));else{const z=document.createElement('span');z.className='odc-typing-word';z.textContent=t;f.appendChild(z);}});n.parentNode.replaceChild(f,n);});p.dataset.odcWordsWrapped='1';}return result;
+   };
+   const originalFinish=window.finishTypingTest;
+   if(typeof originalFinish==='function')window.finishTypingTest=async function(reason='manual'){
+     if(reason==='manual'&&typingStarted&&!window.confirm('Are you sure you want to submit this typing test? Once submitted, you cannot continue typing.'))return;
+     paused=false;const b=$('odcTypingPause');if(b)b.textContent='Pause';
+     return originalFinish.apply(this,arguments);
+   };
+   const originalReset=window.resetTypingTest;
+   if(typeof originalReset==='function')window.resetTypingTest=function(){paused=false;const b=$('odcTypingPause');if(b)b.textContent='Pause';return originalReset.apply(this,arguments);};
+   // Prevent the legacy category filters from affecting passage selection.
+   const select=$('passageSelect');if(select){select.disabled=false;}
+   // Apply the selected highlight mode to the current source word without changing saved passage HTML.
+   const passage=$('typingPassage');
+   const preparePassageWords=()=>{const p=$('typingPassage');if(!p||p.dataset.odcWordsWrapped)return;const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(node=>{const parts=node.nodeValue.split(/(\s+)/);if(parts.length<2)return;const frag=document.createDocumentFragment();parts.forEach(part=>{if(!part)return;if(/^\s+$/.test(part))frag.appendChild(document.createTextNode(part));else{const span=document.createElement('span');span.className='odc-typing-word';span.textContent=part;frag.appendChild(span);}});node.parentNode.replaceChild(frag,node);});p.dataset.odcWordsWrapped='1';};
+   if(passage)preparePassageWords();
+   const input=$('typingInput');if(input&&!input.dataset.odcHighlightBound){input.dataset.odcHighlightBound='1';input.addEventListener('input',()=>{
+     const mode=$('odcHighlightMode')?.value||'word';const spans=[...($('typingPassage')?.querySelectorAll('.odc-typing-word')||[])];spans.forEach(x=>x.classList.remove('odc-word-active','odc-word-error'));if(mode==='none'||!spans.length)return;
+     const typed=(typeof window.editorPlainText==='function'?window.editorPlainText(input):input.innerText||'').trim().split(/\s+/).filter(Boolean);const idx=Math.max(0,typed.length-1);const target=spans[idx];if(!target)return;
+     if(mode==='word')target.classList.add('odc-word-active');else{const expected=(target.textContent||'').replace(/[^\p{L}\p{N}']/gu,'').toLowerCase();const actual=(typed[idx]||'').replace(/[^\p{L}\p{N}']/gu,'').toLowerCase();if(expected!==actual)target.classList.add('odc-word-error');else target.classList.add('odc-word-active');}
+     if($('odcScrollMode')?.value==='auto')target.scrollIntoView({block:'nearest',behavior:'smooth'});
+   });}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{mount();installHooks();});else{mount();installHooks();}
+ setInterval(()=>{mount();installHooks();},900);
+})();
+</script>
 </body></html>
