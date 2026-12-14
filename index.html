@@ -3122,7 +3122,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<style id="odc-pitman-typing-final-styles">
+\n<style id="odc-pitman-typing-final-styles">
 /* Pitman Book is category-only; English Typing has no category navigation. */
 #odcPitmanSubParent,#odcPitmanSubName,#odcPitmanSubSave,[for="odcPitmanSubParent"],[for="odcPitmanSubName"],#odcEnglishCategoryFields,#odcEnglishCategoryManager,#odcEditCategoryFields,#odcTypingFilters{display:none!important}
 #odcTypingPrestartSettings{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0;padding:14px;border:1px solid var(--line,#d8deea);border-radius:12px;background:#f8faff}
@@ -3259,94 +3259,4 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-
-<style id="odc-final-nav-layout">.odc-page-back{border-radius:9px!important}</style>
-<script id="odc-final-navigation">
-/* ODC final navigation layer: one visible app page, reversible in-app history. */
-(function(){
- 'use strict';
- if(window.__odcFinalNavigationInstalled)return;
- window.__odcFinalNavigationInstalled=true;
- const $=id=>document.getElementById(id);
- const routeToPanel={home:'homePanel',shorthand:'shorthandPanel',typing:'typingPanel',quiz:'quizPanel',pdf:'pdfPanel',admin:'adminPanel',pitman:'pitmanPanel',settings:'settingsPanel',membership:'membershipPanel'};
- let current='home',backStack=[],busy=false;
- const oldShow=window.showPanel;
- function activePanel(name){
-   const id=routeToPanel[name];
-   if(!id)return false;
-   const target=$(id);
-   if(!target)return false;
-   document.querySelectorAll('#app > section').forEach(s=>{
-     const keep=s===target;
-     s.classList.toggle('hidden',!keep);
-     s.style.display=keep?'block':'none';
-   });
-   target.classList.remove('hidden');target.style.display='block';
-   window.__odcActivePage=name;
-   document.querySelectorAll('.odc-bottom-nav [data-odc-page]').forEach(b=>b.classList.toggle('active',b.dataset.odcPage===name));
-   window.scrollTo({top:0,behavior:'auto'});
-   ensureBackButton(target,name);
-   return true;
- }
- function ensureBackButton(panel,name){
-   if(name==='home'||!panel)return;
-   let b=panel.querySelector(':scope > .odc-page-back');
-   if(!b){b=document.createElement('button');b.type='button';b.className='secondary odc-page-back';b.textContent='← Back';b.addEventListener('click',()=>window.odcGoBack());panel.insertBefore(b,panel.firstChild);}
- }
- function invokeLegacy(name){
-   if(typeof oldShow==='function'){
-     try{oldShow.call(window,name);}catch(e){console.error('ODC legacy page initializer failed:',name,e);}
-   }
- }
- function open(name,push=true){
-   if(!routeToPanel[name]){
-     // Keep existing handlers for dynamically-created feature pages (Results/Profile/Search/Saved).
-     if(name==='results'||name==='profile'||name==='search'||name==='saved'){
-       if(push){backStack.push(current);try{history.pushState({odcPage:name},'','#/'+name);}catch(e){}}
-       current=name;invokeLegacy(name);return;
-     }
-     return;
-   }
-   if(name==='membership'&&typeof window.odcOpenMembership==='function'){
-     if(push){backStack.push(current);try{history.pushState({odcPage:name},'','#/'+name);}catch(e){}}
-     current=name;Promise.resolve(window.odcOpenMembership()).catch(e=>console.error('Membership page open failed:',e));return;
-   }
-   invokeLegacy(name);
-   if(!activePanel(name))return;
-   if(push&&name!==current){backStack.push(current);try{history.pushState({odcPage:name},'','#/'+name);}catch(e){}}
-   current=name;
-   try{localStorage.setItem('odc_active_panel',name);}catch(e){}
- }
- window.showPanel=function(name){open(String(name||'home'),true);};
- window.odcOpenNew=function(name){open(String(name||'home'),true);};
- window.odcGoBack=function(){
-   if(backStack.length){const prev=backStack.pop();if(prev==='membership'&&typeof window.odcOpenMembership==='function'){current=prev;window.odcOpenMembership();return;}open(prev,false);}
-   else open('home',false);
-   try{history.replaceState({odcPage:current},'','#/'+current);}catch(e){}
- };
- window.addEventListener('popstate',e=>{
-   const name=(e.state&&e.state.odcPage)||location.hash.replace(/^#\//,'')||'home';
-   if(backStack.length)backStack.pop();
-   if(routeToPanel[name])open(name,false);
-   else if(name==='membership'&&typeof window.odcOpenMembership==='function'){current=name;window.odcOpenMembership();}
-   else {current='home';open('home',false);}
- });
- const css=document.createElement('style');css.id='odc-final-navigation-style';css.textContent=`
- #odcBackBtn,.odc-back-btn,button[onclick*="odcGoBack"]{display:inline-flex!important}
- .odc-page-back{display:inline-flex!important;align-items:center;gap:6px;margin:0 0 14px!important;min-height:38px}
- #app>section{box-sizing:border-box}
- @media(max-width:640px){.odc-page-back{min-height:42px}}
- `;document.head.appendChild(css);
- // Replace the old rule that forcibly hid all Back buttons; Home remains available in bottom navigation.
- const boot=()=>{
-   const hash=location.hash.replace(/^#\//,'');
-   const initial=routeToPanel[hash]?hash:'home';
-   invokeLegacy(initial);activePanel(initial);current=initial;
-   try{history.replaceState({odcPage:initial},'','#/'+initial);}catch(e){}
- };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,350),{once:true});
- else setTimeout(boot,350);
-})();
-
-</script>
 </body></html>
