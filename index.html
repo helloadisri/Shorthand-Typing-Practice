@@ -3308,6 +3308,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:700px){.odc-typing-practice-topbar{gap:5px;padding:6px 4px}.odc-typing-brand{font-size:9px;letter-spacing:0}.odc-typing-practice-label{font-size:11px}.odc-typing-top-back{font-size:11px!important;padding:5px 7px!important}#odcTypingClock{font-size:12px;padding:4px 6px}.odc-typing-sticky-controls{bottom:72px;gap:5px}.odc-typing-sticky-controls button{font-size:12px;padding:8px 6px!important;min-width:0}}
 /* Keep every existing bottom-navigation control and action intact; only distinguish its surface subtly. */
 .odc-bottom-nav{background:#f1f5f9!important;border-top:1px solid #d5deea!important}
+
+/* Typing practice viewport: keep the whole working area and controls visible without page scrolling. */
+.odc-typing-page.odc-typing-running-page{height:calc(100dvh - 112px)!important;max-height:calc(100dvh - 112px)!important;min-height:0!important;overflow:hidden!important;box-sizing:border-box!important;padding:10px 14px!important;display:flex!important;flex-direction:column!important;}
+.odc-typing-running-page .odc-typing-body{min-height:0!important;flex:1 1 auto!important;display:flex!important;flex-direction:column!important;gap:7px!important;overflow:hidden!important;}
+.odc-typing-practice-topbar{flex:0 0 auto!important;min-height:34px!important;padding:3px 6px!important;margin:0!important;}
+.odc-typing-original-wrap{flex:0 1 30%!important;min-height:90px!important;max-height:30%!important;overflow:hidden!important;}
+.odc-typing-original{height:calc(100% - 24px)!important;max-height:none!important;overflow:auto!important;}
+.odc-typing-toolbar{flex:0 0 auto!important;margin:0 auto!important;padding:3px!important;}
+.odc-typing-input-wrap{flex:1 1 auto!important;min-height:90px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;}
+.odc-typing-input{flex:1 1 auto!important;min-height:50px!important;height:auto!important;max-height:none!important;overflow:auto!important;}
+.odc-typing-letter-status{flex:0 0 auto!important;margin-top:3px!important;padding:3px 7px!important;}
+.odc-typing-sticky-controls{position:static!important;bottom:auto!important;flex:0 0 auto!important;margin:0!important;padding:5px 0!important;z-index:5!important;}
+.odc-typing-notice{flex:0 0 auto!important;margin:0!important;font-size:11px!important;}
+.odc-char-missing{color:#b45309!important;background:#fff3cd!important;text-decoration:underline!important;text-decoration-style:dashed!important;text-decoration-color:#b45309!important;}
+@media(max-width:700px){.odc-typing-page.odc-typing-running-page{height:calc(100dvh - 122px)!important;max-height:calc(100dvh - 122px)!important;padding:6px!important}.odc-typing-original-wrap{flex-basis:25%!important;max-height:25%!important}.odc-typing-sticky-controls button{min-height:38px!important;font-size:11px!important}.odc-typing-practice-label{max-width:38vw!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}}
+
 </style>
 <script id="odc-simple-professional-typing-module">
 (function(){
@@ -3348,7 +3364,37 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function wordCount(text){return (String(text||'').match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[]).length;}
  function inputText(){const el=$('odcTypingInput');return el?(el.innerText||el.textContent||'').replace(/\u00a0/g,' '):'';}
  function onTypingInput(){const el=$('odcTypingInput');if(!el)return;if(wordLimit&&wordCount(inputText())>wordLimit){el.innerHTML=lastAllowedHtml;el.setAttribute('contenteditable','false');$('odcTypingNotice').textContent=`Word limit (${wordLimit}) reached. Submit your test.`;return;}lastAllowedHtml=el.innerHTML;updateSourceHighlight();if(settings.scrollbar==='auto'){const spans=$('odcTypingOriginal')?.querySelectorAll('.odc-typing-source-word');const idx=Math.max(0,wordCount(inputText()));spans?.[idx]?.scrollIntoView({block:'nearest',behavior:'smooth'});}}
- function updateSourceHighlight(){const src=$('odcTypingOriginal');if(!src)return;const expected=plainFromHtml(selectedPassage?passageHtml(selectedPassage):''),typed=inputText(),chars=[...src.querySelectorAll('.odc-typing-source-char')];let correct=0,wrong=0;chars.forEach((el,i)=>{el.classList.remove('odc-char-correct','odc-char-error','odc-char-current');if(i<typed.length){if(typed[i]===expected[i]){el.classList.add('odc-char-correct');correct++;}else{el.classList.add('odc-char-error');wrong++;}}else if(i===typed.length&&settings.highlight!=='none'){el.classList.add('odc-char-current');}});const status=$('odcTypingLetterStatus');if(status)status.textContent=`Character check: ${correct} correct · ${wrong} incorrect · ${Math.max(0,expected.length-typed.length)} remaining`;const words=[...src.querySelectorAll('.odc-typing-source-word')];words.forEach(w=>w.classList.remove('odc-word-active','odc-word-error'));if(settings.highlight==='word'){const idx=Math.min(wordCount(typed),Math.max(0,words.length-1));words[idx]?.classList.add('odc-word-active');}else if(settings.highlight==='error'){const active=words.find(w=>w.querySelector('.odc-char-error'));active?.classList.add('odc-word-error');}}
+ function updateSourceHighlight(){
+  const src=$('odcTypingOriginal');if(!src)return;
+  const expected=plainFromHtml(selectedPassage?passageHtml(selectedPassage):''),typed=inputText();
+  const chars=[...src.querySelectorAll('.odc-typing-source-char')];
+  let i=0,j=0,correct=0,wrong=0,missing=0,extra=0;
+  chars.forEach(el=>el.classList.remove('odc-char-correct','odc-char-error','odc-char-current','odc-char-missing'));
+  // Resynchronise after a missed/extra character instead of shifting every later character.
+  // Look ahead a few characters so one typo does not turn the rest of the line red.
+  while(i<expected.length && j<typed.length){
+   if(expected[i]===typed[j]){chars[i]?.classList.add('odc-char-correct');correct++;i++;j++;continue;}
+   let skipExpected=0,skipTyped=0;
+   for(let k=1;k<=4 && i+k<expected.length;k++){if(expected[i+k]===typed[j]){skipExpected=k;break;}}
+   for(let k=1;k<=3 && j+k<typed.length;k++){if(typed[j+k]===expected[i]){skipTyped=k;break;}}
+   if(skipExpected && (!skipTyped || skipExpected<=skipTyped)){
+    for(let k=0;k<skipExpected;k++){chars[i+k]?.classList.add('odc-char-missing');missing++;}
+    i+=skipExpected;continue;
+   }
+   if(skipTyped){extra+=skipTyped;j+=skipTyped;continue;}
+   chars[i]?.classList.add('odc-char-error');wrong++;i++;j++;
+  }
+  const remaining=Math.max(0,expected.length-i);
+  for(let k=i;k<expected.length;k++){if(k===i&&settings.highlight!=='none')chars[k]?.classList.add('odc-char-current');}
+  // Characters typed after the source has ended are extras.
+  if(j<typed.length)extra+=typed.length-j;
+  const status=$('odcTypingLetterStatus');
+  if(status)status.textContent=`Character check: ${correct} correct · ${wrong} incorrect · ${missing} missing · ${extra} extra · ${remaining} remaining`;
+  const words=[...src.querySelectorAll('.odc-typing-source-word')];
+  words.forEach(w=>w.classList.remove('odc-word-active','odc-word-error'));
+  if(settings.highlight==='word'){const idx=Math.min(wordCount(typed),Math.max(0,words.length-1));words[idx]?.classList.add('odc-word-active');}
+  else if(settings.highlight==='error'){const active=words.find(w=>w.querySelector('.odc-char-error,.odc-char-missing'));active?.classList.add('odc-word-error');}
+ }
  function startTimer(){if(!selectedPassage)return;const t=$('odcTypingInput');if(!t)return;if(!startedAt){startedAt=Date.now();elapsedSeconds=0;}paused=false;t.setAttribute('contenteditable','true');t.focus();$('odcTypingNotice').textContent='Typing test is running.';$('odcTypingPractice')?.classList.add('is-running');$('odcTypingPractice').querySelector('[data-timer-start]').disabled=true;$('odcTypingPractice').querySelector('[data-timer-pause]').disabled=false;$('odcTypingPractice').querySelector('[data-timer-resume]').disabled=true;$('odcTypingPractice').querySelector('[data-timer-submit]').disabled=false;clearInterval(testTimer);testTimer=setInterval(()=>{elapsedSeconds=Math.floor((Date.now()-startedAt)/1000);if(timeLimitSeconds){const remain=Math.max(0,timeLimitSeconds-elapsedSeconds);$('odcTypingClock').textContent=formatTime(remain);if(remain<=0)submitTest('time');}else $('odcTypingClock').textContent=formatTime(elapsedSeconds);},250);}
  function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
  function pauseTimer(){if(!startedAt||paused)return;elapsedSeconds=Math.floor((Date.now()-startedAt)/1000);paused=true;clearInterval(testTimer);$('odcTypingInput').setAttribute('contenteditable','false');$('odcTypingPractice').querySelector('[data-timer-pause]').disabled=true;$('odcTypingPractice').querySelector('[data-timer-resume]').disabled=false;$('odcTypingNotice').textContent='Paused.';}
@@ -3400,7 +3446,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const paid=e.target.closest('[data-paid-id]');if(paid){await adminChange(paid.dataset.paidId,'is_paid',paid.dataset.paid==='true');return;}
   const del=e.target.closest('[data-delete-id]');if(del){await adminDelete(del.dataset.deleteId);return;}
  });
- window.addEventListener('popstate',e=>{if(e.state?.odcTyping||/^#\/(typing|admin-typing)/.test(location.hash)){routeFromHash();}});
+ window.addEventListener('popstate',e=>{if(e.state?.odcTyping||/^#\/(typing|admin-typing)/.test(location.hash)){routeFromHash();return;}const h=location.hash.replace(/^#\//,'');const legacyMap={home:'home',pitman:'pitman',dictation:'shorthand',shorthand:'shorthand',typing:'typing',quiz:'quiz',pdf:'pdf',membership:'membership',profile:'profile',admin:'admin',results:'results',result:'results',search:'search',saved:'saved'};const target=legacyMap[h]||e.state?.page||'home';if(typeof oldShow==='function')oldShow(target);});
  const init=()=>{ensurePanels();if($('odcTypingAdminLevel'))return;};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  // Keep the old Typing panel and all other modules intact; only route its menu entry to the new pages.
