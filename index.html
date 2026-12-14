@@ -3463,4 +3463,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
 
+
+<style id="odc-typing-practice-visible-area-fix">
+/* Keep the entire typing workspace visible; compact controls and let the editor take remaining height. */
+#odcTypingPractice.odc-typing-running-page{
+  height:calc(100dvh - 112px)!important; max-height:calc(100dvh - 112px)!important;
+  min-height:0!important; overflow:hidden!important; box-sizing:border-box!important;
+  display:flex!important; flex-direction:column!important; padding:8px 12px!important;
+}
+#odcTypingPractice.odc-typing-running-page > .odc-typing-body{
+  display:grid!important; grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(88px,22vh) auto minmax(100px,1fr) auto auto!important;
+  gap:5px!important; flex:1 1 auto!important; min-height:0!important;
+  height:100%!important; overflow:hidden!important; align-content:stretch!important;
+}
+#odcTypingPractice .odc-typing-practice-topbar{grid-row:1;min-height:32px!important;padding:2px 5px!important;margin:0!important;flex-wrap:nowrap!important}
+#odcTypingPractice .odc-typing-original-wrap{grid-row:2;min-height:0!important;max-height:none!important;height:auto!important;flex:none!important;overflow:hidden!important;margin:0!important;padding:7px 9px!important}
+#odcTypingPractice .odc-typing-original{height:calc(100% - 21px)!important;min-height:0!important;max-height:none!important;overflow:auto!important;padding:6px 8px!important;line-height:1.45!important}
+#odcTypingPractice .odc-typing-toolbar{grid-row:3;min-height:30px!important;max-height:36px!important;margin:0!important;padding:1px!important;gap:4px!important;flex-wrap:nowrap!important;overflow-x:auto!important}
+#odcTypingPractice .odc-typing-toolbar button{padding:4px 8px!important;min-height:28px!important;font-size:12px!important}
+#odcTypingPractice .odc-typing-input-wrap{grid-row:4;display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:7px 9px!important}
+#odcTypingPractice .odc-typing-input{flex:1 1 auto!important;height:100%!important;min-height:0!important;max-height:none!important;overflow:auto!important;padding:9px!important;line-height:1.5!important}
+#odcTypingPractice .odc-typing-letter-status{flex:0 0 auto!important;margin:3px 0 0!important;padding:2px 6px!important;font-size:11px!important}
+#odcTypingPractice .odc-typing-sticky-controls{grid-row:5;display:flex!important;flex-wrap:nowrap!important;gap:5px!important;min-height:0!important;margin:0!important;padding:3px 0!important;position:static!important;overflow:visible!important}
+#odcTypingPractice .odc-typing-sticky-controls button{flex:1 1 0!important;min-width:0!important;min-height:30px!important;height:32px!important;padding:4px 5px!important;font-size:12px!important;line-height:1.1!important}
+#odcTypingPractice .odc-typing-notice{grid-row:6;min-height:14px!important;margin:0!important;padding:0 4px!important;font-size:10px!important;line-height:1.2!important;overflow:hidden!important}
+@media(max-width:700px){
+ #odcTypingPractice.odc-typing-running-page{height:calc(100dvh - 118px)!important;max-height:calc(100dvh - 118px)!important;padding:5px!important}
+ #odcTypingPractice.odc-typing-running-page > .odc-typing-body{grid-template-rows:auto minmax(78px,20vh) auto minmax(90px,1fr) auto auto!important;gap:4px!important}
+ #odcTypingPractice .odc-typing-sticky-controls button{font-size:10px!important;min-height:29px!important;height:30px!important;padding:3px 2px!important}
+ #odcTypingPractice .odc-typing-brand{font-size:9px!important}
+ #odcTypingPractice .odc-typing-practice-label{font-size:10px!important}
+}
+@media(max-height:650px){
+ #odcTypingPractice.odc-typing-running-page{height:calc(100dvh - 95px)!important;max-height:calc(100dvh - 95px)!important}
+ #odcTypingPractice.odc-typing-running-page > .odc-typing-body{grid-template-rows:auto minmax(65px,17vh) auto minmax(75px,1fr) auto auto!important}
+ #odcTypingPractice .odc-typing-original{line-height:1.3!important}
+}
+</style>
+
 </body></html>
