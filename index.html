@@ -3324,6 +3324,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .odc-char-missing{color:#b45309!important;background:#fff3cd!important;text-decoration:underline!important;text-decoration-style:dashed!important;text-decoration-color:#b45309!important;}
 @media(max-width:700px){.odc-typing-page.odc-typing-running-page{height:calc(100dvh - 122px)!important;max-height:calc(100dvh - 122px)!important;padding:6px!important}.odc-typing-original-wrap{flex-basis:25%!important;max-height:25%!important}.odc-typing-sticky-controls button{min-height:38px!important;font-size:11px!important}.odc-typing-practice-label{max-width:38vw!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}}
 
+
+/* Keep exactly one standalone Typing view visible at a time. */
+#app > .odc-typing-page.hidden, #app .odc-typing-page.hidden, #typingPanel.hidden{display:none!important}
 </style>
 <script id="odc-simple-professional-typing-module">
 (function(){
@@ -3341,7 +3344,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function ensurePanel(id,title){let p=$(id);if(!p){p=document.createElement('section');p.id=id;p.className='card hidden odc-typing-page';p.innerHTML=`<div class="odc-typing-head"><div><div class="eyebrow">OUR DIGITAL CLASSROOM</div><h2>${esc(title)}</h2></div><button type="button" class="secondary odc-typing-back" data-typing-back>← Back</button></div><div class="odc-typing-body"></div>`;app.appendChild(p);}return p;}
  function ensurePanels(){ensurePanel(panelIds.hub,'⌨️ Typing');ensurePanel(panelIds.simple,'Simple Typing');ensurePanel(panelIds.professional,'Professional Typing');ensurePanel(panelIds.settings,'Typing Settings');ensurePanel(panelIds.practice,'Typing Practice');ensurePanel(panelIds.result,'Typing Result');ensurePanel(panelIds.admin,'Typing Management');}
  function body(view){return $(panelIds[view])?.querySelector('.odc-typing-body');}
- function showOnly(id){app.querySelectorAll(':scope > section').forEach(s=>{s.classList.add('hidden');s.style.display='none';});const p=$(id);if(p){p.classList.remove('hidden');p.style.display='block';}window.scrollTo(0,0);}
+ function showOnly(id){
+  // Hide every app page, including legacy Typing panel and any nested/previous Typing view.
+  document.querySelectorAll('#app > section, #app .odc-typing-page, #typingPanel').forEach(s=>{s.classList.add('hidden');s.style.setProperty('display','none','important');});
+  const p=$(id);
+  if(p){p.classList.remove('hidden');p.style.setProperty('display','block','important');}
+  window.scrollTo({top:0,left:0,behavior:'instant'});
+ }
  function setView(view,push=true,addStack=true){ensurePanels();if(!panelIds[view])view='hub';currentView=view;if(addStack&&viewStack[viewStack.length-1]!==view)viewStack.push(view);showOnly(panelIds[view]);document.querySelectorAll('.odc-typing-page').forEach(p=>p.classList.toggle('odc-typing-running-page',p.id===panelIds.practice));if(push){const hash=view==='hub'?'#/typing':(view==='admin'?'#/admin-typing':`#/typing-${view}`);try{history.pushState({odcTyping:true,view,page:`odc-typing-${view}`},'',hash);}catch(e){}}
   if(view==='hub')renderHub();if(view==='simple'||view==='professional')loadPassages(view);if(view==='settings')renderSettings();if(view==='practice')renderPractice();if(view==='admin')loadAdminPassages();
  }
