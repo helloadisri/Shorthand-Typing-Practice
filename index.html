@@ -3984,4 +3984,147 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 </script>
+<script id="odc-quiz-category-controls-and-no-top-filter">
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ function install(){
+  // Quiz uses per-test Free/Paid flags; never show the section-wide Free/Paid selector.
+  document.querySelectorAll('#quizPanel [data-odc-controls="quiz"]').forEach(n=>n.remove());
+  const manager=$('quizCategoryAdmin');
+  if(manager&&!manager.dataset.odcSeparateAddControls){
+   const oldName=$('quizNewCategoryName'),oldParent=$('quizNewCategoryParent');
+   if(oldName&&oldParent){
+    const controls=document.createElement('div');
+    controls.id='odcQuizSeparateCategoryControls';
+    controls.innerHTML=`
+      <div class="odc-quiz-add-box">
+       <h4>Add Parent Category</h4>
+       <label for="odcQuizMainName">Parent Category Name</label>
+       <input id="odcQuizMainName" type="text" maxlength="80" placeholder="Example: Computer Fundamentals">
+       <button type="button" id="odcQuizAddMain">＋ Add Parent Category</button>
+      </div>
+      <div class="odc-quiz-add-box">
+       <h4>Add Subcategory</h4>
+       <label for="odcQuizSubParent">Select Parent Category</label>
+       <select id="odcQuizSubParent"><option value="">Choose parent category</option></select>
+       <label for="odcQuizSubName">Subcategory Name</label>
+       <input id="odcQuizSubName" type="text" maxlength="80" placeholder="Example: MS Word">
+       <button type="button" id="odcQuizAddSub">＋ Add Subcategory</button>
+      </div>`;
+    // Replace the confusing combined name/type row with two explicit add workflows.
+    const combined=oldName.closest('.grid')||oldName.parentElement?.parentElement;
+    if(combined)combined.replaceWith(controls);else manager.insertBefore(controls,oldName);
+    // Keep the original hidden inputs because the existing Supabase save handler uses their IDs.
+    const stash=document.createElement('div');stash.hidden=true;stash.id='odcQuizLegacyCategoryFields';stash.append(oldName,oldParent);manager.appendChild(stash);
+    manager.dataset.odcSeparateAddControls='1';
+    const refreshParents=()=>{
+     const source=$('quizAdminCategorySelect');
+     const select=$('odcQuizSubParent');if(!select)return;
+     const previous=select.value;
+     const opts=source?[...source.options].filter(o=>o.value).map(o=>`<option value="${o.value}">${o.textContent}</option>`).join(''):'';
+     select.innerHTML='<option value="">Choose parent category</option>'+opts;
+     if([...select.options].some(o=>o.value===previous))select.value=previous;
+    };
+    $('odcQuizAddMain').addEventListener('click',async()=>{
+     const name=$('odcQuizMainName').value.trim();if(!name)return alert('Parent category ka naam likho.');
+     $('quizNewCategoryName').value=name;$('quizNewCategoryParent').value='';
+     await window.quizAddCategory();$('odcQuizMainName').value='';refreshParents();
+    });
+    $('odcQuizAddSub').addEventListener('click',async()=>{
+     const name=$('odcQuizSubName').value.trim(),parent=$('odcQuizSubParent').value;
+     if(!parent)return alert('Pehle parent category select karo.');if(!name)return alert('Subcategory ka naam likho.');
+     $('quizNewCategoryName').value=name;$('quizNewCategoryParent').value=parent;
+     await window.quizAddCategory();$('odcQuizSubName').value='';refreshParents();
+    });
+    manager._odcRefreshParents=refreshParents;
+   }
+   if(manager._odcRefreshParents)manager._odcRefreshParents();
+   // Make category controls immediately visible; the quiz form and existing list remain collapsed.
+   const catAccordion=manager.closest('.odc-quiz-accordion');if(catAccordion)catAccordion.open=true;
+  }
+ }
+ const css=document.createElement('style');css.id='odc-quiz-no-top-free-paid-css';css.textContent=`
+  #quizPanel [data-odc-controls="quiz"]{display:none!important}
+  #adminPanel #odcQuizSeparateCategoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  #adminPanel .odc-quiz-add-box{background:#fff;border:1px solid #dce5f0;border-radius:11px;padding:12px;min-width:0}
+  #adminPanel .odc-quiz-add-box h4{margin:0 0 9px;color:#173e78}
+  #adminPanel .odc-quiz-add-box label{display:block;margin:8px 0 4px}
+  #adminPanel .odc-quiz-add-box input,#adminPanel .odc-quiz-add-box select{width:100%;box-sizing:border-box}
+  @media(max-width:620px){#adminPanel #odcQuizSeparateCategoryControls{grid-template-columns:1fr}}
+ `;document.head.appendChild(css);
+ const obs=new MutationObserver(install);obs.observe(document.documentElement,{childList:true,subtree:true});
+ let n=0;const t=setInterval(()=>{install();if(++n>40)clearInterval(t)},300);
+ document.addEventListener('DOMContentLoaded',install);install();
+})();
+</script>
+
+
+<script id="odc-quiz-actions-and-pdf-loading-final">
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const admin=()=>typeof profile!=='undefined'&&profile?.role==='admin';
+ const esc=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+ // Quiz Admin: each test has its own published (Show/Hide) and is_paid (Paid/Free) controls.
+ window.loadAdminQuizList=async function(){
+  const box=$('quizAdminList');if(!box||!admin())return;
+  box.innerHTML='<p class="muted">Loading quizzes...</p>';
+  const {data,error}=await db.from('computer_quizzes').select('id,title,duration_minutes,is_paid,published,category_id,subcategory_id,created_at').order('created_at',{ascending:false});
+  if(error){box.innerHTML='<div class="status bad">Could not load quizzes: '+esc(error.message)+'</div>';return;}
+  if(!data?.length){box.innerHTML='<p class="muted">No quizzes created yet.</p>';return;}
+  box.innerHTML=data.map(q=>{
+   const id=String(q.id).replace(/[^a-zA-Z0-9-]/g,'');
+   return `<div class="quiz-admin-item" data-odc-quiz-id="${id}"><b>${esc(q.title||'Untitled Quiz')}</b><span class="muted">${Number(q.duration_minutes)||10} min · ${q.is_paid?'Paid':'Free'} · ${q.published?'Visible':'Hidden'}</span><div class="odc-quiz-row-actions"><button type="button" class="secondary" onclick="adminEditQuiz('${id}')">Edit</button><button type="button" class="secondary" onclick="odcQuizTogglePublished('${id}',${!q.published})">${q.published?'Hide':'Show'}</button><button type="button" class="secondary" onclick="odcQuizTogglePaid('${id}',${!q.is_paid})">Mark ${q.is_paid?'Free':'Paid'}</button><button type="button" class="danger" onclick="adminDeleteQuiz('${id}')">Delete</button></div></div>`;
+  }).join('');
+ };
+ window.odcQuizTogglePublished=async(id,published)=>{
+  if(!admin())return alert('Admin access required.');
+  if(!confirm((published?'Show':'Hide')+' this quiz for students?'))return;
+  const {error}=await db.from('computer_quizzes').update({published,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)return alert('Could not change quiz visibility: '+error.message);
+  await window.loadAdminQuizList();await window.loadQuizzes();
+ };
+ window.odcQuizTogglePaid=async(id,is_paid)=>{
+  if(!admin())return alert('Admin access required.');
+  if(!confirm('Mark this quiz as '+(is_paid?'Paid':'Free')+'?'))return;
+  const {error}=await db.from('computer_quizzes').update({is_paid,updated_at:new Date().toISOString()}).eq('id',id);
+  if(error)return alert('Could not change Free/Paid status: '+error.message);
+  await window.loadAdminQuizList();await window.loadQuizzes();
+ };
+ // Category deletion remains guarded: no child categories or assigned quizzes can be orphaned.
+
+ // PDF: always call the final PDF-library loader when the student opens the PDF panel.
+ // A timeout replaces a stuck spinner with a useful error; it does not alter stored PDFs.
+ const originalPdfLoader=window.loadPdfLibrary;
+ let pdfLoadPromise=null;
+ if(typeof originalPdfLoader==='function'){
+  window.loadPdfLibrary=async function(){
+   if(pdfLoadPromise)return pdfLoadPromise;
+   const box=$('pdfLearnContent');
+   if(box)box.innerHTML='<p class="muted">Loading PDF Library...</p>';
+   const work=Promise.resolve().then(()=>originalPdfLoader.apply(this,arguments));
+   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('PDF list is taking too long to load. Check the Supabase connection and PDF table read permission, then retry.')),18000));
+   pdfLoadPromise=Promise.race([work,timeout]);
+   try{await pdfLoadPromise;}catch(e){if(box)box.innerHTML='<div class="status bad">PDF Library load failed: '+esc(e.message||e)+' <button type="button" class="secondary" onclick="loadPdfLibrary()">Retry</button></div>';}finally{pdfLoadPromise=null;}
+  };
+ }
+ const oldShowPanel=window.showPanel;
+ if(typeof oldShowPanel==='function'&&!oldShowPanel.__odcPdfReloadWrapped){
+  const wrapped=function(name,...args){const out=oldShowPanel.call(this,name,...args);if(name==='pdf')setTimeout(()=>{if(typeof window.loadPdfLibrary==='function')window.loadPdfLibrary();},80);return out;};
+  wrapped.__odcPdfReloadWrapped=true;window.showPanel=wrapped;
+ }
+ // Keep the Quiz section-wide Free/Paid bar removed. Paid/Free is controlled per quiz above.
+ document.querySelectorAll('#quizPanel [data-odc-controls="quiz"]').forEach(n=>n.remove());
+ const css=document.createElement('style');css.id='odc-quiz-row-actions-final-css';css.textContent=`
+  #adminPanel .odc-quiz-row-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+  #adminPanel .quiz-admin-item{display:block;border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff}
+  #adminPanel .quiz-admin-item>b{display:block;font-size:15px;margin-bottom:5px}
+  #adminPanel .quiz-admin-item .muted{display:block}
+  @media(max-width:620px){#adminPanel .odc-quiz-row-actions button{flex:1 1 42%}}
+ `;document.head.appendChild(css);
+})();
+</script>
+
 </body></html>
