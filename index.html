@@ -2941,9 +2941,13 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
   function openDestination(key){
     if(!isAdmin())return;
     if(key==='membership'){
-      // The membership module itself selects the secure admin-management view by role.
-      if(typeof window.showPanel==='function')window.showPanel('membership');
-      else if(typeof window.odcOpenMembership==='function')window.odcOpenMembership();
+      // Admin navigation must explicitly open the admin renderer; the normal
+      // Membership entry point is intentionally reserved for the student view.
+      if(typeof window.odcOpenAdminMembership==='function'){
+        window.odcOpenAdminMembership();
+      }else{
+        console.error('Admin Membership Management is not ready yet.');
+      }
       return;
     }
     openAdminPanel();
