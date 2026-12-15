@@ -3243,47 +3243,64 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
- function setupPassageSearch(){
-   const input=$('odcPassageSearch'),select=$('passageSelect');if(!input||!select||input.dataset.bound)return;input.dataset.bound='1';
-   input.addEventListener('input',()=>{const q=input.value.trim().toLowerCase();[...select.options].forEach((o,i)=>{if(i===0){o.hidden=false;return;}o.hidden=!o.textContent.toLowerCase().includes(q);});if(select.selectedOptions[0]?.hidden){select.value='';window.resetTypingTest?.();}});
+ let page=null, activeLevel=null, editingId=null;
+ const isAdmin=()=>!!(window.profile&&window.profile.role==='admin');
+ const uid=()=>window.__odcCurrentUserId||(typeof currentUser!=='undefined'&&currentUser?.id)||window.currentUser?.id||null;
+ const esc=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function ensurePage(){
+  if(page)return page;
+  page=$('odcTypingAdminStandalone');
+  if(!page){page=document.createElement('section');page.id='odcTypingAdminStandalone';page.className='card hidden';$('app')?.appendChild(page);}
+  return page;
  }
- function buildTypingAdmin(){
-   const old=$('adminPanel');if(!old||!$('englishTypingEditor'))return;
-   let page=$('odcTypingAdminStandalone');if(!page){page=document.createElement('section');page.id='odcTypingAdminStandalone';page.className='card hidden';page.innerHTML='<div class="odc-typing-admin-head"><div><h2>⌨️ Typing</h2><p class="muted">Manage English typing passages only.</p></div><button type="button" class="secondary" id="odcTypingAdminBack">← Admin Access</button></div>';$('app').appendChild(page);}
-   const editor=$('englishTypingEditor');
-   if(editor&&!page.contains(editor)){
-     const heading=[...old.querySelectorAll('h3')].find(h=>/English Typing/.test(h.textContent));
-     if(heading){let node=heading;while(node&&node!==old){const next=node.nextElementSibling;page.appendChild(node);if(next&&next.classList?.contains('divider')){next.remove();break;}node=next;}}
-   }
-   // A paid/free switch is kept with the passage form; no other admin module is moved here.
-   if(page&&!$('odcPaidEnglishTyping')){const save=[...page.querySelectorAll('button')].find(b=>/Save English Typing Passage/.test(b.textContent));if(save){const lab=document.createElement('label');lab.innerHTML='<input id="odcPaidEnglishTyping" type="checkbox" style="width:auto"> Paid passage';save.parentNode.insertBefore(lab,save);}}
-   const back=$('odcTypingAdminBack');if(back&&!back.dataset.bound){back.dataset.bound='1';back.addEventListener('click',()=>window.odcOpenAdminAccess?window.odcOpenAdminAccess():window.showPanel('admin'));}
+ function adminHome(){
+  activeLevel=null;editingId=null;const p=ensurePage();
+  p.innerHTML=`<div class="odc-typing-admin-head"><div><h2>⌨️ English Typing Management</h2><p class="muted">Choose which student typing section you want to manage.</p></div><button type="button" class="secondary" id="odcTypingAdminBackHome">← Back to Admin Menu</button></div><div class="odc-typing-admin-choice-grid"><button type="button" class="odc-typing-admin-choice" data-typing-admin-level="simple"><b>⌨️ Simple Typing</b><span>Manage Simple Typing passages only.</span><strong>Open Simple Typing →</strong></button><button type="button" class="odc-typing-admin-choice" data-typing-admin-level="professional"><b>📝 Professional Typing</b><span>Manage Professional Typing passages and Free/Paid access.</span><strong>Open Professional Typing →</strong></button></div>`;
+  $('odcTypingAdminBackHome').onclick=()=>window.odcOpenAdminAccess?window.odcOpenAdminAccess():window.showPanel('admin');
  }
- async function refreshTypingAdminList(){
-   if(!window.profile||window.profile.role!=='admin')return;
-   const box=$('adminEnglishTypingList');if(!box)return;
-   box.textContent='Loading passages...';
-   const {data,error}=await db.from('typing_matters').select('id,title,published,is_paid,matter_category').order('created_at',{ascending:false});
-   if(error){box.textContent='Could not load passages: '+error.message;return;}
-   const rows=(data||[]).filter(x=>!['general','legal','kailash'].includes(String(x.matter_category||'').toLowerCase()));
-   box.innerHTML=rows.map(x=>`<div class="status"><b>${escapeHtml(x.title||'Untitled passage')}</b> · ${x.published===false?'Hidden':'Visible'} · ${x.is_paid?'PAID':'FREE'}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px"><button type="button" class="secondary small" onclick="editEnglishTypingPassage('${x.id}')">Edit</button><button type="button" class="secondary small" onclick="odcChangeTypingPassage('${x.id}','published',${x.published===false?'true':'false'})">${x.published===false?'Show':'Hide'}</button><button type="button" class="secondary small" onclick="odcChangeTypingPassage('${x.id}','is_paid',${!x.is_paid})">${x.is_paid?'Make Free':'Make Paid'}</button><button type="button" class="danger small" onclick="deleteEnglishTypingPassage('${x.id}')">Delete</button></div></div>`).join('')||'<p class="muted">No English Typing passages added yet.</p>';
+ function manager(level){
+  activeLevel=level;editingId=null;const p=ensurePage();const label=level==='simple'?'Simple Typing':'Professional Typing';
+  p.innerHTML=`<div class="odc-typing-admin-head"><div><h2>${level==='simple'?'⌨️':'📝'} ${label} Management</h2><p class="muted">Only ${label} passages are managed on this page.</p></div><button type="button" class="secondary" id="odcTypingAdminBackLevels">← Back to Typing Menu</button></div><div class="odc-typing-admin-form"><h3 id="odcTypingFormHeading">Add ${label} Passage</h3><label>Passage Title<input id="odcLevelTitle" maxlength="180" placeholder="Enter passage title"></label>${level==='professional'?'<label class="odc-admin-paid-label"><input id="odcLevelPaid" type="checkbox" style="width:auto"> Mark as Paid Professional Passage</label>':''}<label>Passage Content</label><div class="odc-typing-toolbar"><button type="button" data-level-format="bold"><b>B</b></button><button type="button" data-level-format="italic"><i>I</i></button><button type="button" data-level-format="underline"><u>U</u></button><button type="button" data-level-format="justifyLeft">Left</button><button type="button" data-level-format="justifyCenter">Center</button><button type="button" data-level-format="justifyRight">Right</button><button type="button" data-level-format="justifyFull">Justify</button></div><div id="odcLevelEditor" class="odc-typing-admin-editor" contenteditable="true" spellcheck="false" data-placeholder="Type or paste passage here..."></div><div class="odc-typing-actions"><button type="button" id="odcLevelSave">Save ${label} Passage</button><button type="button" class="secondary hidden" id="odcLevelCancel">Cancel Edit</button></div><div id="odcLevelMessage" class="status hidden" aria-live="polite"></div></div><h3 style="margin-top:20px">Existing ${label} Passages</h3><div id="odcLevelList">Loading...</div>`;
+  $('odcTypingAdminBackLevels').onclick=adminHome;
+  $('odcLevelSave').onclick=savePassage;
+  $('odcLevelCancel').onclick=resetForm;
+  p.querySelectorAll('[data-level-format]').forEach(b=>b.addEventListener('click',()=>{$('odcLevelEditor').focus();document.execCommand(b.dataset.levelFormat,false,null);}));
+  loadList();
  }
- window.odcChangeTypingPassage=async function(id,field,value){
-   if(!window.profile||window.profile.role!=='admin'||!['published','is_paid'].includes(field))return;
-   const label=field==='published'?(value?'show':'hide'):(value?'make paid':'make free');
-   if(!confirm(`Are you sure you want to ${label} this typing passage?`))return;
-   const {error}=await db.from('typing_matters').update({[field]:value}).eq('id',id);
-   if(error){alert('Could not update passage: '+error.message);return;}
-   await refreshTypingAdminList();if(typeof window.loadTypingPassages==='function')await window.loadTypingPassages();
- };
- window.loadAdminEnglishTyping=refreshTypingAdminList;
- function openTypingAdmin(){if(!window.profile||window.profile.role!=='admin')return;buildTypingAdmin();const app=$('app'),page=$('odcTypingAdminStandalone');if(!app||!page)return;app.querySelectorAll(':scope > section').forEach(s=>{s.classList.add('hidden');s.style.display='none';});page.classList.remove('hidden');page.style.display='block';window.__odcActivePage='admin-typing';try{history.pushState({page:'admin-typing'},'','#/admin-typing');}catch(e){}window.scrollTo(0,0);window.loadAdminEnglishTyping?.();}
+ function resetForm(){editingId=null;$('odcLevelTitle').value='';$('odcLevelEditor').innerHTML='';if($('odcLevelPaid'))$('odcLevelPaid').checked=false;$('odcTypingFormHeading').textContent='Add '+(activeLevel==='simple'?'Simple':'Professional')+' Typing Passage';$('odcLevelSave').textContent='Save '+(activeLevel==='simple'?'Simple':'Professional')+' Typing Passage';$('odcLevelCancel').classList.add('hidden');}
+ async function loadList(){
+  const box=$('odcLevelList');if(!box||!activeLevel)return;box.textContent='Loading passages...';
+  const {data,error}=await db.from('typing_matters').select('*').eq('typing_level',activeLevel).order('created_at',{ascending:false});
+  if(error){box.innerHTML='<div class="status bad">Could not load '+(activeLevel==='simple'?'Simple':'Professional')+' Typing passages: '+esc(error.message)+'. Run the supplied additive Typing Level SQL first.</div>';return;}
+  const rows=(data||[]).filter(x=>!['general','legal','kailash'].includes(String(x.matter_category||'').toLowerCase()));
+  box.innerHTML=rows.map(x=>`<article class="odc-typing-admin-row"><div><b>${esc(x.title||'Untitled passage')}</b><small>${x.published===false?'Hidden':'Visible'}${activeLevel==='professional'?' · '+(x.is_paid?'PAID':'FREE'):''}</small></div><div class="odc-typing-actions"><button type="button" class="secondary" data-level-edit="${esc(x.id)}">Edit</button><button type="button" class="secondary" data-level-publish="${esc(x.id)}" data-value="${x.published===false?'true':'false'}">${x.published===false?'Show':'Hide'}</button>${activeLevel==='professional'?`<button type="button" class="secondary" data-level-paid="${esc(x.id)}" data-value="${x.is_paid?'false':'true'}">${x.is_paid?'Make Free':'Make Paid'}</button>`:''}<button type="button" class="danger" data-level-delete="${esc(x.id)}">Delete</button></div></article>`).join('')||'<p class="muted">No passages added yet.</p>';
+ }
+ async function savePassage(){
+  if(!isAdmin())return alert('Admin access required.');const title=$('odcLevelTitle').value.trim(),editor=$('odcLevelEditor');const passage=(typeof getTypingEditorText==='function'?getTypingEditorText(editor):(editor.innerText||editor.textContent||'')).trim();const html=typeof sanitizeTypingHtml==='function'?sanitizeTypingHtml(editor.innerHTML):editor.innerHTML;
+  if(!title||!passage)return alert('Enter a passage title and content.');
+  const payload={title,passage,passage_html:html,matter_category:'typing',typing_level:activeLevel,is_paid:activeLevel==='professional'&&!!$('odcLevelPaid')?.checked};
+  let result;if(editingId)result=await db.from('typing_matters').update(payload).eq('id',editingId);else result=await db.from('typing_matters').insert({...payload,published:true,created_by:uid()});
+  if(result.error)return alert('Could not save passage: '+result.error.message);
+  const msg=$('odcLevelMessage');msg.classList.remove('hidden');msg.textContent=editingId?'Passage updated successfully.':'Passage added successfully.';resetForm();await loadList();
+ }
+ async function editPassage(id){const {data,error}=await db.from('typing_matters').select('*').eq('id',id).single();if(error)return alert(error.message);if(data.typing_level!==activeLevel)return alert('This passage belongs to a different Typing section.');editingId=id;$('odcLevelTitle').value=data.title||'';$('odcLevelEditor').innerHTML=data.passage_html||(typeof plainTextToHtml==='function'?plainTextToHtml(data.passage||''):esc(data.passage||''));if($('odcLevelPaid'))$('odcLevelPaid').checked=!!data.is_paid;$('odcTypingFormHeading').textContent='Edit '+(activeLevel==='simple'?'Simple':'Professional')+' Typing Passage';$('odcLevelSave').textContent='Save Changes';$('odcLevelCancel').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
+ async function changePassage(id,field,value){if(!isAdmin())return;const label=field==='published'?(value?'show':'hide'):(value?'make paid':'make free');if(!confirm('Are you sure you want to '+label+' this passage?'))return;const patch={[field]:value};if(field==='is_paid'&&activeLevel!=='professional')return alert('Simple Typing passages are always Free.');const {error}=await db.from('typing_matters').update(patch).eq('id',id);if(error)return alert(error.message);await loadList();}
+ async function deletePassage(id){if(!isAdmin()||!confirm('Delete this passage permanently? This cannot be undone.'))return;const {error}=await db.from('typing_matters').delete().eq('id',id);if(error)return alert(error.message);await loadList();}
+ function openTypingAdmin(){if(!isAdmin())return alert('Admin access required.');adminHome();const app=$('app'),p=ensurePage();if(!app)return;app.querySelectorAll(':scope > section').forEach(s=>{s.classList.add('hidden');s.style.display='none';});p.classList.remove('hidden');p.style.display='block';window.__odcActivePage='admin-typing';try{history.pushState({page:'admin-typing'},'','#/admin-typing');}catch(e){}window.scrollTo(0,0);}
  window.odcOpenTypingAdmin=openTypingAdmin;
- document.addEventListener('click',e=>{const b=e.target.closest('[data-admin-destination="typing"]');if(!b)return;e.preventDefault();e.stopPropagation();e.stopImmediatePropagation?.();openTypingAdmin();},true);
- const init=()=>{buildTypingAdmin();setupPassageSearch();};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
- const obs=new MutationObserver(init);if(document.body)obs.observe(document.body,{childList:true,subtree:true});
- window.addEventListener('popstate',e=>{if((e.state&&e.state.page==='admin-typing')||location.hash==='#/admin-typing')openTypingAdmin();});
+ // The legacy dashboard calls this during general admin initialization; keep it harmless.
+ window.loadAdminEnglishTyping=async function(){if(activeLevel)await loadList();};
+ document.addEventListener('click',function(e){
+  const card=e.target.closest('[data-admin-destination="typing"]');if(card){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();openTypingAdmin();return;}
+  const level=e.target.closest('[data-typing-admin-level]');if(level){e.preventDefault();manager(level.dataset.typingAdminLevel);return;}
+  const edit=e.target.closest('[data-level-edit]');if(edit){editPassage(edit.dataset.levelEdit);return;}
+  const pub=e.target.closest('[data-level-publish]');if(pub){changePassage(pub.dataset.levelPublish,'published',pub.dataset.value==='true');return;}
+  const paid=e.target.closest('[data-level-paid]');if(paid){changePassage(paid.dataset.levelPaid,'is_paid',paid.dataset.value==='true');return;}
+  const del=e.target.closest('[data-level-delete]');if(del){deletePassage(del.dataset.levelDelete);return;}
+ },true);
+ window.addEventListener('popstate',e=>{if((e.state&&e.state.page==='admin-typing')||location.hash==='#/admin-typing'){if(isAdmin())openTypingAdmin();}});
+ const style=document.createElement('style');style.textContent=`#odcTypingAdminStandalone{max-width:1180px;margin:24px auto}#odcTypingAdminStandalone .odc-typing-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;background:#f3f7fc;border:1px solid #dce5f0;border-radius:12px}#odcTypingAdminStandalone .odc-typing-admin-head h2{margin:0}#odcTypingAdminStandalone .odc-typing-admin-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}#odcTypingAdminStandalone .odc-typing-admin-choice{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;background:#fff;border:1px solid #d7e0eb;border-left:5px solid #477f78;border-radius:12px;padding:20px;cursor:pointer}#odcTypingAdminStandalone .odc-typing-admin-choice span{color:#64748b}#odcTypingAdminStandalone .odc-typing-admin-choice strong{margin-top:8px;color:#24527b}@media(max-width:650px){#odcTypingAdminStandalone .odc-typing-admin-choice-grid{grid-template-columns:1fr}}`;
+ document.head.appendChild(style);
 })();
 </script>
 
@@ -3667,7 +3684,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  const member=()=>admin()||window.__odcMembershipActive===true;
  const mode=()=>window.__odcModes?.pdf||'free';
  function notify(msg,bad=false){if(typeof showMessage==='function')showMessage('learnAdminMessage',msg,bad?'bad':'good');else alert(msg);}
- async function loadCats(){const {data,error}=await db.from(CAT).select('*').order('sort_order',{ascending:true}).order('name');if(error)throw error;pdfCats=data||[];}
+ async function loadCats(){const {data,error}=await db.from(CAT).select('*').order('sort_order',{ascending:true}).order('name');if(error){pdfCats=[];window.__odcPdfCategorySetupError=error.message||String(error);return false;}pdfCats=data||[];window.__odcPdfCategorySetupError='';return true;}
  function catName(id){return pdfCats.find(x=>x.id===id)?.name||'';}
  function visibleCats(){return pdfCats.filter(x=>x.is_visible!==false);}
  function fillCatSelects(){
@@ -3681,10 +3698,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function fillSubSelects(){const parent=$('pdfAdminCategory')?.value||$('pdfCategoryFilter')?.value;const options=pdfCats.filter(x=>x.parent_id&&x.parent_id===parent);const a=$('pdfAdminSubcategory');if(a){const keep=a.value;a.innerHTML='<option value="">No subcategory</option>'+options.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');if([...a.options].some(o=>o.value===keep))a.value=keep;}}
  window.odcPdfCategoryChanged=function(){fillSubSelects();const sf=$('pdfSubcategoryFilter');if(sf)sf.value='all';window.renderPdfLibrary();};
  $('pdfAdminCategory')?.addEventListener('change',fillSubSelects);
- async function loadRows(){const {data,error}=await db.from(TABLE).select('id,title,description,category,category_id,subcategory_id,storage_path,published,is_paid,created_at').or('published.eq.true,published.is.null').order('created_at',{ascending:false});if(error)throw error;pdfRows=data||[];}
- window.loadPdfLibrary=async function(){const box=$('pdfLearnContent');if(!box)return;box.innerHTML='<p class="muted">Loading PDF Library…</p>';try{await loadCats();await loadRows();fillCatSelects();window.renderPdfLibrary();}catch(e){box.innerHTML='<div class="status bad">PDF Library could not be loaded: '+esc(e.message||e)+'</div>';}};
+ async function loadRows(){let r=await db.from(TABLE).select('id,title,description,category,category_id,subcategory_id,storage_path,published,is_paid,created_at').or('published.eq.true,published.is.null').order('created_at',{ascending:false});if(r.error){const msg=String(r.error.message||'');if(/column .* does not exist|schema cache|could not find the .* column/i.test(msg)){r=await db.from(TABLE).select('id,title,description,category,storage_path,published,created_at').or('published.eq.true,published.is.null').order('created_at',{ascending:false});if(!r.error)pdfRows=(r.data||[]).map(x=>({...x,category_id:null,subcategory_id:null,is_paid:false}));else throw r.error;}else throw r.error;}else pdfRows=r.data||[];}
+ window.loadPdfLibrary=async function(){const box=$('pdfLearnContent');if(!box)return;box.innerHTML='<p class="muted">Loading PDF Library…</p>';try{await loadRows();await loadCats();fillCatSelects();window.renderPdfLibrary();if(window.__odcPdfCategorySetupError)console.warn('PDF category setup is incomplete; legacy PDF rows are still displayed:',window.__odcPdfCategorySetupError);}catch(e){box.innerHTML='<div class="status bad">PDF Library could not be loaded: '+esc(e.message||e)+'</div>';}};
  window.renderPdfLibrary=function(){const box=$('pdfLearnContent');if(!box)return;const q=($('pdfLearnSearch')?.value||'').trim().toLowerCase(),cat=$('pdfCategoryFilter')?.value||'all',sub=$('pdfSubcategoryFilter')?.value||'all',paid=mode()==='paid';
-   const rows=pdfRows.filter(x=>(!x.category_id||pdfCats.some(c=>c.id===x.category_id&&c.is_visible!==false))&&(!x.subcategory_id||pdfCats.some(c=>c.id===x.subcategory_id&&c.is_visible!==false))&&(cat==='all'||x.category_id===cat||(!x.category_id&&x.category===cat))&&(sub==='all'||x.subcategory_id===sub)&&(!q||[x.title,x.description,x.category,catName(x.category_id),catName(x.subcategory_id)].join(' ').toLowerCase().includes(q)));
+   const rows=pdfRows.filter(x=>(!!window.__odcPdfCategorySetupError||!x.category_id||pdfCats.some(c=>c.id===x.category_id&&c.is_visible!==false))&&(!!window.__odcPdfCategorySetupError||!x.subcategory_id||pdfCats.some(c=>c.id===x.subcategory_id&&c.is_visible!==false))&&(cat==='all'||x.category_id===cat||(!x.category_id&&x.category===cat))&&(sub==='all'||x.subcategory_id===sub)&&(!q||[x.title,x.description,x.category,catName(x.category_id),catName(x.subcategory_id)].join(' ').toLowerCase().includes(q)));
    box.innerHTML=rows.map(x=>{const locked=!!x.is_paid&&!member();const catLabel=catName(x.category_id)||x.category||'Study Material',subLabel=catName(x.subcategory_id);return `<article class="odc-pdf-card ${locked?'odc-pdf-locked':''}"><span class="odc-pdf-tag">${esc(catLabel)}${subLabel?' · '+esc(subLabel):''}</span><h3>${locked?'🔒 ':''}${esc(x.title)}</h3><p class="muted">${esc(x.description||'PDF study material')}</p><div class="odc-pdf-actions">${locked?'<button type="button" onclick="showPanel(\'membership\')">View Membership</button>':`<button type="button" onclick="odcOpenPdf('${esc(x.id)}')">📖 Open PDF</button><button type="button" class="secondary" onclick="odcSavePdfOffline('${esc(x.id)}')">⇩ Save Offline</button>`}</div></article>`;}).join('')||'<div class="status">No PDFs found in this category.</div>';
  };
  async function signedUrl(path){const {data,error}=await db.storage.from(BUCKET).createSignedUrl(path,900);if(error)throw error;return data.signedUrl;}
@@ -3714,7 +3731,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.odcPdfToggleCategory=async(id,is_visible)=>{if(!admin())return;if(!confirm((is_visible?'Show':'Hide')+' this category?'))return;const {error}=await db.from(CAT).update({is_visible,updated_at:new Date().toISOString()}).eq('id',id);if(error)return alert(error.message);await refreshCats();await window.loadPdfLibrary();};
  window.odcPdfDeleteCategory=async id=>{if(!admin())return;const c=pdfCats.find(x=>x.id===id);if(!c)return;if(!confirm('Remove this category? PDFs will be kept, and their category link will be cleared.'))return;const {error}=await db.from(CAT).delete().eq('id',id);if(error)return alert(error.message);await refreshCats();await window.loadPdfLibrary();};
  // Admin PDF controls: add/edit, hide/show, paid/free, delete. Data files are removed only on confirmed PDF deletion/replacement.
- window.loadAdminPdfs=async function(){const box=$('adminLearnList');if(!box||!admin())return;box.innerHTML='Loading PDFs…';try{await loadCats();const {data,error}=await db.from(TABLE).select('*').order('created_at',{ascending:false});if(error)throw error;const rows=data||[];box.innerHTML=rows.map(x=>`<div class="pdf-admin-item"><b>${esc(x.title)}</b><div class="muted">${esc(catName(x.category_id)||x.category||'Uncategorised')}${x.subcategory_id?' · '+esc(catName(x.subcategory_id)):''} · ${x.published?'Visible':'Hidden'} · ${x.is_paid?'Paid':'Free'}</div><div class="muted">${esc(x.description||'No description')}</div><button type="button" class="secondary small" onclick="editStudyPdf('${x.id}')">Edit</button> <button type="button" class="secondary small" onclick="toggleStudyPdf('${x.id}',${!x.published})">${x.published?'Hide':'Show'}</button> <button type="button" class="secondary small" onclick="odcPdfTogglePaid('${x.id}',${!x.is_paid})">Mark ${x.is_paid?'Free':'Paid'}</button> <button type="button" class="danger small" onclick="deleteStudyPdf('${x.id}')">Delete</button></div>`).join('')||'<p class="muted">No PDFs uploaded yet.</p>';renderCatAdmin();fillCatSelects();}catch(e){box.innerHTML='<div class="status bad">Could not load PDFs: '+esc(e.message||e)+'</div>';}};
+ window.loadAdminPdfs=async function(){const box=$('adminLearnList');if(!box||!admin())return;box.innerHTML='Loading PDFs…';try{const {data,error}=await db.from(TABLE).select('*').order('created_at',{ascending:false});if(error)throw error;await loadCats();const rows=data||[];box.innerHTML=rows.map(x=>`<div class="pdf-admin-item"><b>${esc(x.title)}</b><div class="muted">${esc(catName(x.category_id)||x.category||'Uncategorised')}${x.subcategory_id&&catName(x.subcategory_id)?' · '+esc(catName(x.subcategory_id)):''} · ${x.published?'Visible':'Hidden'} · ${x.is_paid?'Paid':'Free'}</div><div class="muted">${esc(x.description||'No description')}</div><button type="button" class="secondary small" onclick="editStudyPdf('${x.id}')">Edit</button> <button type="button" class="secondary small" onclick="toggleStudyPdf('${x.id}',${!x.published})">${x.published?'Hide':'Show'}</button> <button type="button" class="secondary small" onclick="odcPdfTogglePaid('${x.id}',${!x.is_paid})">Mark ${x.is_paid?'Free':'Paid'}</button> <button type="button" class="danger small" onclick="deleteStudyPdf('${x.id}')">Delete</button></div>`).join('')||'<p class="muted">No PDFs uploaded yet.</p>';renderCatAdmin();fillCatSelects();if(window.__odcPdfCategorySetupError){const m=$('learnAdminMessage');if(m){m.classList.remove('hidden');m.textContent='PDFs are loaded, but category management needs the supplied PDF category SQL. '+window.__odcPdfCategorySetupError;}}}catch(e){box.innerHTML='<div class="status bad">Could not load PDFs: '+esc(e.message||e)+'</div>';}};
  window.saveStudyPdf=async function(){if(!admin()||!currentUser)return alert('Admin access required.');const title=$('pdfAdminTitle').value.trim(),category_id=$('pdfAdminCategory').value||null,subcategory_id=$('pdfAdminSubcategory').value||null,description=$('pdfAdminDescription').value.trim(),file=$('pdfAdminFile').files[0],editingId=$('pdfAdminEditingId').value,published=$('pdfAdminPublished').checked,is_paid=!!$('odcPaidPdf')?.checked;if(!title)return notify('Please enter a PDF title.',true);if(!category_id)return notify('Please choose a category.',true);if(!editingId&&!file)return notify('Please choose a PDF file.',true);if(file&&(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf')))return notify('Only PDF files are allowed.',true);if(file&&file.size>50*1024*1024)return notify('PDF size must be 50 MB or less.',true);
    let path=null,oldPath=null;if(editingId){const {data,error}=await db.from(TABLE).select('storage_path').eq('id',editingId).single();if(error)return notify(error.message,true);oldPath=data?.storage_path||null;}if(file){const clean=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');path=`${currentUser.id}/${Date.now()}-${clean}`;const {error}=await db.storage.from(BUCKET).upload(path,file,{upsert:false,contentType:'application/pdf'});if(error)return notify('PDF upload failed: '+error.message,true);}
    const category=catName(category_id)||'Study Material';const payload={title,description:description||null,category,category_id,subcategory_id,published,is_paid,updated_at:new Date().toISOString()};if(path)payload.storage_path=path;let result;if(editingId)result=await db.from(TABLE).update(payload).eq('id',editingId);else result=await db.from(TABLE).insert({...payload,storage_path:path,created_by:currentUser.id});if(result.error){if(path)await db.storage.from(BUCKET).remove([path]);return notify('Could not save PDF: '+result.error.message,true);}if(path&&oldPath)await db.storage.from(BUCKET).remove([oldPath]);window.cancelStudyPdfEdit();notify(editingId?'PDF updated successfully.':'PDF uploaded successfully.');await window.loadAdminPdfs();await window.loadPdfLibrary();};
@@ -3748,9 +3765,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const kids=[...host.children];
     let start=-1,end=kids.length;
     for(let i=0;i<kids.length;i++){
-      const t=kids[i].tagName==='H3'?(kids[i].textContent||'').toLowerCase():'';
-      if(start<0 && (key==='quiz'?t.includes('computer quiz management'):t.includes('important study material'))){start=i;continue;}
-      if(start>=0 && key==='quiz' && t.includes('registered profiles')){end=i;break;}
+      const t=kids[i].tagName==='H3'?(kids[i].textContent||'').toLowerCase().replace(/\s+/g,' ').trim():'';
+      if(start<0){
+        if(key==='quiz' && t.includes('computer quiz management')){start=i;continue;}
+        if(key==='pdf' && t.includes('important study material')){start=i;continue;}
+      }else if(key==='quiz' && t.includes('registered profiles')){
+        end=i;break;
+      }else if(key==='pdf' && t && !t.includes('manage pdf categories') && !t.includes('uploaded pdfs')){
+        // A future admin section appended after the PDF controls must stay in Admin Menu.
+        end=i;break;
+      }
     }
     return start<0?[]:kids.slice(start,end);
   }
@@ -3808,8 +3832,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
     openModule(key).catch(err=>{console.error('Focused admin module error:',err);const c=$('odcFocusedAdminContent');if(c)c.insertAdjacentHTML('afterbegin','<div class="status bad">Could not open this admin section: '+String(err.message||err)+'</div>');});
   },true);
-  // PDF Library uses one combined catalogue; remove only its old top Free/Paid selector.
-  function hidePdfModeBar(){const bar=document.querySelector('#pdfPanel [data-odc-controls="pdf"]');if(bar)bar.style.display='none';}
+  // PDF Library uses one combined catalogue; keep its admin workspace bounded to PDF headings/controls and remove only the old top Free/Paid selector.
+  function hidePdfModeBar(){const bar=document.querySelector('#pdfPanel [data-odc-controls="pdf"]');if(bar){bar.style.setProperty('display','none','important');bar.setAttribute('aria-hidden','true');}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hidePdfModeBar);else hidePdfModeBar();
   new MutationObserver(hidePdfModeBar).observe(document.documentElement,{childList:true,subtree:true});
   const style=document.createElement('style');style.textContent=`
