@@ -1512,7 +1512,6 @@ odcSetTypingFontSize(18);
    {anchor:'newImageFile',id:'odcPaidShorthandImage',label:'Shorthand exercise',save:()=>[...document.querySelectorAll('#adminPanel button[onclick]')].find(b=>/addExercise\s*\(/.test(b.getAttribute('onclick')||''))},
    {anchor:'typingMatterEditor',id:'odcPaidShorthandMatter',label:'Shorthand passage',save:()=>[...document.querySelectorAll('#adminPanel button[onclick]')].find(b=>/addTypingMatter\s*\(/.test(b.getAttribute('onclick')||''))},
    {anchor:'englishTypingEditor',id:'odcPaidEnglishTyping',label:'English Typing passage',save:()=>[...document.querySelectorAll('#adminPanel button[onclick]')].find(b=>/addEnglishTypingPassage\s*\(/.test(b.getAttribute('onclick')||''))},
-   {anchor:'quizAdminTitle',id:'odcPaidQuiz',label:'Computer Quiz',save:()=>byId('quizSaveButton')},
    {anchor:'pdfAdminPublished',id:'odcPaidPdf',label:'PDF',save:()=>byId('pdfAdminSaveBtn')}
   ];
   items.forEach(item=>{
@@ -3607,7 +3606,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
   if(!$q('quizAdminCategorySelect')){
    const title=$q('quizAdminTitle'); if(title){const wrap=document.createElement('div');wrap.className='grid';wrap.id='quizAdminCategoryFields';wrap.innerHTML='<div><label for="quizAdminCategorySelect">Category</label><select id="quizAdminCategorySelect"><option value="">Select category</option></select></div><div><label for="quizAdminSubcategorySelect">Subcategory</label><select id="quizAdminSubcategorySelect"><option value="">No subcategory</option></select></div>';
-    const paid=document.createElement('label');paid.className='pdf-publish-toggle';paid.innerHTML='<input type="checkbox" id="odcPaidQuiz"> Mark this quiz as Paid (membership required)';
+    const paid=document.createElement('label');paid.className='odc-quiz-inline-paid';paid.innerHTML='<input type="checkbox" id="odcPaidQuiz"> <span>Paid Quiz — active membership required</span>';
     title.after(wrap,paid);$q('quizAdminCategorySelect').addEventListener('change',fillAdminSubcategory);
    }
   }
@@ -3983,7 +3982,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   manager.querySelectorAll('button[onclick*="quizAddCategory"]').forEach(b=>b.remove());
   const stash=document.createElement('div');stash.hidden=true;stash.setAttribute('aria-hidden','true');stash.append(oldName,oldParent);manager.appendChild(stash);
   manager.dataset.odcStableControls='1';
-  const refresh=()=>{const sel=$('odcQuizSubParent');if(!sel)return;const prev=sel.value;const parents=quizCats.filter(c=>!c.parent_id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.name.localeCompare(b.name));const html='<option value="">Choose parent category</option>'+parents.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.is_active?'':' (Hidden)'}</option>`).join('');if(sel.innerHTML!==html)sel.innerHTML=html;if(parents.some(c=>c.id===prev))sel.value=prev;};
+  const refresh=()=>{const sel=$('odcQuizSubParent');if(!sel)return;const prev=sel.value;const categories=Array.isArray(window.__odcQuizCategories)?window.__odcQuizCategories:[];const parents=categories.filter(c=>!c.parent_id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||a.name.localeCompare(b.name));const html='<option value="">Choose parent category</option>'+parents.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.is_active?'':' (Hidden)'}</option>`).join('');if(sel.innerHTML!==html)sel.innerHTML=html;if(parents.some(c=>c.id===prev))sel.value=prev;};
   $('odcQuizAddMain').addEventListener('click',async()=>{const name=$('odcQuizMainName').value.trim();if(!name)return alert('Parent category ka naam likho.');oldName.value=name;oldParent.value='';await window.quizAddCategory();$('odcQuizMainName').value='';refresh();});
   $('odcQuizAddSub').addEventListener('click',async()=>{const name=$('odcQuizSubName').value.trim(),parent=$('odcQuizSubParent').value;if(!parent)return alert('Pehle parent category select karo.');if(!name)return alert('Subcategory ka naam likho.');oldName.value=name;oldParent.value=parent;await window.quizAddCategory();$('odcQuizSubName').value='';refresh();});
   manager._odcRefreshStableParents=refresh;
@@ -3994,9 +3993,55 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(title&&!$('odcQuizFormHeading')){const h=document.createElement('h3');h.id='odcQuizFormHeading';h.className='odc-quiz-admin-section-title';h.textContent='＋ Add New Quiz / Edit Quiz';title.before(h);}
   if(list&&!$('odcQuizListHeading')){const h=document.createElement('h3');h.id='odcQuizListHeading';h.className='odc-quiz-admin-section-title';list.before(h);}
  }
- function run(){if(installing||!isAdmin())return;installing=true;try{style();installCategoryControls();addSectionTitles();addCategoryDeleteButtons();$('quizCategoryAdmin')?._odcRefreshStableParents?.();}finally{installing=false;}}
- const obs=new MutationObserver(()=>run());obs.observe(document.documentElement,{childList:true,subtree:true});
+ function run(){if(installing||!isAdmin())return;installing=true;try{style();installCategoryControls();addSectionTitles();$('quizCategoryAdmin')?._odcRefreshStableParents?.();}finally{installing=false;}addCategoryDeleteButtons();}
+ const obs=new MutationObserver(()=>{run();addCategoryDeleteButtons();});obs.observe(document.documentElement,{childList:true,subtree:true});
  document.addEventListener('DOMContentLoaded',run);let tries=0;const timer=setInterval(()=>{run();if(++tries>50)clearInterval(timer);},400);run();
+})();
+</script>
+
+
+
+<!-- Quiz Admin cleanup: scoped to Quiz UI only; no database or unrelated module changes. -->
+<script id="odc-quiz-clean-final">
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const css=document.createElement('style');css.id='odcQuizCleanFinalCss';css.textContent=`
+  #quizPanel [data-odc-controls="quiz"]{display:none!important}
+  #odcFocusedAdminWorkspace #odcFocusedAdminContent{display:block!important;visibility:visible!important}
+  #odcFocusedAdminWorkspace #quizCategoryAdmin{display:block!important;visibility:visible!important;margin:0 0 18px!important;padding:14px!important;border:1px solid #dce5f0!important;border-radius:12px!important;background:#fff!important}
+  #odcFocusedAdminWorkspace #quizAdminTitle,#odcFocusedAdminWorkspace #quizAdminDuration{width:100%;max-width:100%;box-sizing:border-box}
+  #odcFocusedAdminWorkspace #quizAdminCategoryFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  #odcFocusedAdminWorkspace #quizAdminCategoryFields>div{min-width:0}
+  #odcFocusedAdminWorkspace #quizAdminCategoryFields select{width:100%;max-width:100%;box-sizing:border-box}
+  #odcFocusedAdminWorkspace .odc-quiz-inline-paid{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin:12px 0;padding:8px 12px;border:1px solid #dce5f0;border-radius:9px;background:#f8faff;font-weight:650}
+  #odcFocusedAdminWorkspace .odc-quiz-inline-paid input{width:17px;height:17px;margin:0;flex:0 0 auto}
+  #odcFocusedAdminWorkspace #quizQuestionBuilder{display:grid;gap:10px}
+  #odcFocusedAdminWorkspace #quizAdminList{margin-top:12px}
+  #odcFocusedAdminWorkspace .odc-quiz-category-admin-row{padding:10px 8px;border-bottom:1px solid #edf1f6}
+  #odcFocusedAdminWorkspace .odc-quiz-category-admin-actions button{min-height:34px}
+  @media(max-width:620px){#odcFocusedAdminWorkspace #quizAdminCategoryFields{grid-template-columns:1fr}#odcFocusedAdminWorkspace .odc-quiz-inline-paid{width:100%;box-sizing:border-box}}
+ `;
+ if(!document.getElementById('odcQuizCleanFinalCss'))document.head.appendChild(css);
+ function normalizePaidControl(){
+  const checks=[...document.querySelectorAll('#odcPaidQuiz')];
+  let input=checks[0]||null;
+  if(!input){const title=$('quizAdminTitle');if(!title)return;input=document.createElement('input');input.type='checkbox';input.id='odcPaidQuiz';}
+  const oldLabel=input.closest('label');
+  let label=document.querySelector('label.odc-quiz-inline-paid');
+  if(oldLabel&&oldLabel!==label){oldLabel.parentNode.insertBefore(input,oldLabel);oldLabel.remove();}
+  if(!label){label=document.createElement('label');label.className='odc-quiz-inline-paid';label.append(input,document.createElement('span'));label.lastChild.textContent='Paid Quiz — active membership required';}
+  else if(!label.contains(input)){label.replaceChildren(input,document.createElement('span'));label.lastChild.textContent='Paid Quiz — active membership required';}
+  checks.slice(1).forEach(x=>{const wrap=x.closest('label');if(wrap&&wrap!==label)wrap.remove();else if(x!==input)x.remove();});
+  const fields=$('quizAdminCategoryFields');
+  if(fields&&label.parentElement!==fields.parentElement)fields.insertAdjacentElement('afterend',label);
+  else if(fields&&label.previousElementSibling!==fields)fields.insertAdjacentElement('afterend',label);
+ }
+ function hideOldQuizModeBar(){document.querySelectorAll('#quizPanel [data-odc-controls="quiz"]').forEach(n=>n.remove());}
+ function refresh(){hideOldQuizModeBar();normalizePaidControl();}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
+ // Limited retries handle delayed admin markup; deliberately no document-wide MutationObserver.
+ let ticks=0;const timer=setInterval(()=>{refresh();if(++ticks>=12)clearInterval(timer);},1000);
 })();
 </script>
 
