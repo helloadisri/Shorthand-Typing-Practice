@@ -1727,7 +1727,7 @@ odcSetTypingFontSize(18);
   if(requestId===membershipOpenRequest)p.scrollIntoView({behavior:'smooth',block:'start'});
  }
  window.odcOpenMembership=openMembership;
- function ensureAdminMembershipEntry(){const homeMembershipCard=[...document.querySelectorAll('#homePanel .odc-home-card')].find(c=>c.textContent.includes('Membership'));if(homeMembershipCard)homeMembershipCard.classList.remove('hidden');const panel=$('adminPanel');if(!panel||panel.querySelector('#odcOpenMembershipManagement'))return;const note=panel.querySelector('.admin-note');const b=document.createElement('button');b.type='button';b.id='odcOpenMembershipManagement';b.className='secondary';b.style.margin='10px 0';b.textContent='⭐ Membership Management';b.addEventListener('click',()=>window.showPanel('membership'));(note||panel.firstElementChild)?.insertAdjacentElement('afterend',b);}
+ function ensureAdminMembershipEntry(){const homeMembershipCard=[...document.querySelectorAll('#homePanel .odc-home-card')].find(c=>c.textContent.includes('Membership'));if(homeMembershipCard)homeMembershipCard.classList.remove('hidden');const panel=$('adminPanel');if(!panel||panel.querySelector('#odcOpenMembershipManagement'))return;const note=panel.querySelector('.admin-note');const b=document.createElement('button');b.type='button';b.id='odcOpenMembershipManagement';b.className='secondary';b.style.margin='10px 0';b.textContent='⭐ Membership Management';b.addEventListener('click',()=>{if(typeof window.odcOpenAdminMembership==='function')window.odcOpenAdminMembership();else window.showPanel('membership');});(note||panel.firstElementChild)?.insertAdjacentElement('afterend',b);}
  function syncMembershipNav(){const nav=document.querySelector('#app nav.tabs');if(nav)nav.querySelectorAll('[data-panel="membership"]').forEach(x=>x.remove());ensureAdminMembershipEntry();}
  function watchMembershipRole(){const adminButton=$('adminTab');if(adminButton&&!adminButton.dataset.odcRoleWatch){adminButton.dataset.odcRoleWatch='1';new MutationObserver(()=>{syncMembershipNav();ensureAdminMembershipEntry();}).observe(adminButton,{attributes:true,attributeFilter:['class']});}syncMembershipNav();}
  const priorShow=window.showPanel;
@@ -4045,4 +4045,267 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<style id="odc-membership-v2-style">
+.odc-mem-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;margin:0 0 16px;border-radius:18px;color:#fff;background:linear-gradient(120deg,#123c72,#2369a9 58%,#3d86bf);box-shadow:0 8px 24px rgba(20,65,110,.14)}
+.odc-mem-hero.admin{background:linear-gradient(120deg,#253b56,#3d5875)}.odc-mem-hero h2{margin:4px 0;font-size:26px}.odc-mem-hero p{margin:3px 0 0;color:#e5effa}.odc-mem-eyebrow{font-size:10px;letter-spacing:1.6px;font-weight:800;opacity:.82}.odc-mem-hero-star{font-size:48px;opacity:.8}.odc-mem-hero #odcMemBackAdmin{white-space:nowrap}
+.odc-mem-status{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:15px;margin:0 0 18px;border:1px solid #dce5ef;background:#f8fafc}.odc-mem-status.paid{background:linear-gradient(110deg,#fff9e7,#fff1c7);border-color:#e8ce7c;color:#694b08}.odc-mem-status.free{background:#f2f6fb;border-color:#d8e1ed;color:#30445c}.odc-mem-status-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;font-size:23px;background:#fff;box-shadow:0 2px 8px #142a4515}.odc-mem-status>div{display:grid;gap:3px;flex:1}.odc-mem-status>div b{font-size:16px}.odc-mem-status small{font-size:12px;color:inherit;opacity:.82}.odc-mem-status-tag{font-size:10px;font-weight:900;letter-spacing:.8px;padding:6px 10px;border-radius:30px;background:#fff9;white-space:nowrap}
+.odc-mem-section{padding:18px;border:1px solid #e1e8f0;border-radius:16px;background:#fff;margin:0 0 17px;box-shadow:0 4px 16px rgba(20,40,70,.045)}.odc-mem-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.odc-mem-section-head h3{margin:0 0 4px}.odc-mem-section-head p,.odc-mem-muted{margin:0;color:#68778a;font-size:12px}.odc-mem-secure{font-size:11px;color:#23724a;background:#eaf8f0;border-radius:30px;padding:7px 10px;white-space:nowrap}
+.odc-mem-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:13px}.odc-mem-plan{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:190px;padding:19px;border:1px solid #dce5ef;border-radius:15px;background:linear-gradient(160deg,#fff,#f8fbff);overflow:hidden;transition:transform .18s,box-shadow .18s,border-color .18s}.odc-mem-plan:hover{transform:translateY(-3px);box-shadow:0 9px 22px rgba(27,72,119,.10);border-color:#9bb8d8}.odc-mem-plan-ribbon{font-size:9px;font-weight:900;letter-spacing:1px;color:#8a6411;background:#fff3c8;padding:5px 8px;border-radius:20px}.odc-mem-plan h4{margin:13px 0 3px;font-size:17px;color:#203d5e}.odc-mem-price{font-size:29px;font-weight:900;color:#174e83;letter-spacing:-.5px}.odc-mem-plan p{margin:2px 0 15px;color:#64748b;font-size:12px}.odc-mem-primary{border:0!important;border-radius:9px!important;padding:10px 16px!important;color:#fff!important;background:linear-gradient(110deg,#185b99,#287fba)!important;font-weight:800!important;cursor:pointer}.odc-mem-plan .odc-mem-primary{margin-top:auto;width:100%}
+.odc-mem-checkout-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.odc-mem-checkout-head h3{margin:4px 0}.odc-mem-checkout-head p{margin:0;color:#68778a;font-size:12px}.odc-mem-selected{background:#e9f6ee;color:#227247;font-size:11px;font-weight:800;padding:7px 11px;border-radius:30px}.odc-mem-checkout-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.85fr);gap:16px}.odc-mem-order,.odc-mem-qr-panel{padding:16px;border-radius:13px;background:#f7faff;border:1px solid #e1e9f3}.odc-mem-order h4,.odc-mem-qr-panel h4{margin:0 0 12px}.odc-mem-order-row,.odc-mem-order-total{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #e4ebf3;font-size:13px}.odc-mem-order-total{align-items:center;border:0;margin-top:5px}.odc-mem-order-total strong{font-size:25px;color:#174e83}.odc-mem-order label,.odc-mem-proof label{display:block;margin:14px 0 6px;font-weight:750;font-size:13px}.odc-mem-order input,.odc-mem-proof input[type=file],.odc-mem-add-plan input{width:100%;min-width:0;padding:10px;border:1px solid #cbd7e4;border-radius:9px;background:#fff}.odc-mem-qr-panel{text-align:center}.odc-mem-qr-panel .odc-membership-qr{width:min(260px,100%);max-height:260px;object-fit:contain;background:#fff;padding:8px;border:1px solid #dce5ef;border-radius:12px;margin:5px auto}.odc-mem-upi{font-size:12px;overflow-wrap:anywhere}.odc-mem-help{font-size:12px;color:#5f7084}.odc-mem-proof{margin-top:15px;padding:15px;border:1px dashed #b9c9da;border-radius:12px;background:#fbfdff}.odc-mem-proof small{display:block;color:#68778a;font-size:11px;margin-top:5px}.odc-mem-proof-preview{display:block;max-width:180px;max-height:180px;object-fit:contain;margin:10px 0;border-radius:9px;border:1px solid #dce5ef}.odc-mem-proof .odc-mem-primary{margin-top:12px}.odc-mem-message{padding:10px 12px;border-radius:9px;margin-top:10px;font-size:12px;background:#eaf7ef;color:#17643b}.odc-mem-message.bad{background:#fff0f0;color:#a52b2b}.odc-mem-history,.odc-mem-admin-plan,.odc-mem-member{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 13px;border:1px solid #e4eaf1;border-radius:11px;margin:8px 0;background:#fff}.odc-mem-history>div,.odc-mem-admin-plan>div:first-child,.odc-mem-member>div{display:grid;gap:4px;flex:1}.odc-mem-history small,.odc-mem-admin-plan small,.odc-mem-member small{font-size:11px;color:#68778a}.odc-mem-history>strong{white-space:nowrap;color:#244d75}.odc-mem-state{font-size:10px;font-weight:900;letter-spacing:.4px;padding:6px 9px;border-radius:30px;background:#eef2f7;color:#4b5d72;white-space:nowrap}.odc-mem-state.pending{background:#fff5d8;color:#8b6200}.odc-mem-state.approved{background:#e6f7ed;color:#1c7846}.odc-mem-state.rejected{background:#fff0f0;color:#ad3333}.odc-mem-admin-section{border:1px solid #e0e7ef;border-radius:13px;margin:12px 0;background:#fff;overflow:hidden}.odc-mem-admin-section>summary{padding:15px 17px;cursor:pointer;font-weight:800;color:#29445f;display:flex;justify-content:space-between;align-items:center;list-style:none}.odc-mem-admin-section>summary::-webkit-details-marker{display:none}.odc-mem-admin-section[open]>summary{background:#f3f7fb;border-bottom:1px solid #e0e7ef}.odc-mem-admin-body{padding:15px}.odc-mem-add-plan{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end;padding:13px;background:#f6f9fc;border:1px solid #e4ebf2;border-radius:12px;margin:12px 0 16px}.odc-mem-add-plan label{font-size:12px;font-weight:750}.odc-mem-add-plan input{display:block;margin-top:5px}.odc-mem-admin-actions{display:flex;gap:6px;flex-wrap:wrap}.odc-mem-admin-actions button,.odc-mem-member button{font-size:11px!important;padding:7px 10px!important}.odc-mem-request{border:1px solid #e0e8f1;border-radius:13px;padding:14px;margin:10px 0;background:#fff}.odc-mem-request-head,.odc-mem-request-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}.odc-mem-request-head>div{display:grid;gap:3px}.odc-mem-request-head small,.odc-mem-request-meta small{font-size:11px;color:#68778a}.odc-mem-request-meta{justify-content:flex-start;margin:10px 0;font-size:13px}.odc-mem-request-meta b{margin-left:auto;color:#174e83;font-size:17px}.odc-mem-proof-link{display:inline-block;margin:6px 0;color:#1765a3;font-size:12px;font-weight:800}.odc-mem-admin-proof{display:block;max-width:220px;max-height:220px;object-fit:contain;padding:5px;border:1px solid #dce5ef;border-radius:9px;background:#f8fafc}.odc-mem-loading{padding:20px;text-align:center;color:#63758a}.odc-mem-notif-popover{display:none;position:fixed;z-index:10020;top:62px;right:16px;width:min(370px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:#fff;border:1px solid #dce4ee;border-radius:14px;box-shadow:0 14px 40px rgba(15,35,60,.2)}.odc-mem-notif-popover.open{display:block}.odc-mem-notif-head{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-bottom:1px solid #e5ebf2}.odc-mem-notif-head button{font-size:22px!important;padding:1px 8px!important}.odc-mem-notif-item{display:grid;gap:5px;text-align:left;width:100%;border:0;border-bottom:1px solid #edf1f5;background:#fff;padding:12px 14px;cursor:pointer}.odc-mem-notif-item.unread{background:#f0f7ff}.odc-mem-notif-item span{font-size:12px;color:#526174;line-height:1.4}.odc-mem-notif-item small{font-size:10px;color:#8591a0}.dp-bell .dot{display:none}
+@media(max-width:700px){.odc-mem-hero{padding:17px;align-items:flex-start}.odc-mem-hero h2{font-size:22px}.odc-mem-checkout-grid{grid-template-columns:1fr}.odc-mem-add-plan{grid-template-columns:1fr 1fr}.odc-mem-add-plan label:first-child{grid-column:1/-1}.odc-mem-add-plan button{grid-column:1/-1}.odc-mem-section{padding:13px}.odc-mem-section-head{align-items:flex-start;flex-direction:column}.odc-mem-history,.odc-mem-admin-plan,.odc-mem-member{align-items:flex-start;flex-wrap:wrap}.odc-mem-history>strong{margin-left:auto}.odc-mem-hero.admin{flex-direction:column}.odc-mem-admin-actions{width:100%}}
+</style>
+
+<script id="odc-membership-v2-system">
+/* ODC MEMBERSHIP V2 — isolated UI override; leaves login/auth and other modules untouched. */
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const escM = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const money = value => '₹' + Number(value || 0).toLocaleString('en-IN', {maximumFractionDigits:2});
+  const isSignedIn = () => !!(typeof currentUser !== 'undefined' && currentUser && currentUser.id);
+  const isAdmin = () => !!(typeof profile !== 'undefined' && profile && profile.role === 'admin');
+  let planList = [], chosenPlan = null, checkoutData = null, notifOpen = false;
+
+  function panel(){
+    let p = $('membershipPanel');
+    if(!p){ p=document.createElement('section'); p.id='membershipPanel'; p.className='card hidden'; $('app')?.appendChild(p); }
+    return p;
+  }
+  function msg(id,text,bad){ const el=$(id); if(el){el.textContent=text;el.className='odc-mem-message '+(bad?'bad':'good');el.hidden=false;} }
+  function statusCard(active,expiry){
+    if(active) return `<div class="odc-mem-status paid"><span class="odc-mem-status-icon">★</span><div><b>Premium Member</b><small>Membership Active · Paid content unlocked</small>${expiry?`<small>Valid until ${escM(new Date(expiry).toLocaleDateString('en-IN'))}</small>`:''}</div><span class="odc-mem-status-tag">ACTIVE</span></div>`;
+    return `<div class="odc-mem-status free"><span class="odc-mem-status-icon">♧</span><div><b>Free Member</b><small>Choose a plan to unlock all premium learning sections.</small></div><span class="odc-mem-status-tag">FREE</span></div>`;
+  }
+  async function verifyRole(){
+    if(!isSignedIn()) throw new Error('Please log in first.');
+    const {data,error}=await db.from('profiles').select('id,role,full_name,email').eq('id',currentUser.id).single();
+    if(error || !data) throw new Error('Account permission could not be verified. Please refresh and try again.');
+    profile=data;
+    return data.role==='admin';
+  }
+  async function getMemberStatus(){
+    const {data,error}=await db.rpc('odc_get_my_membership');
+    if(error) throw error;
+    return data || {};
+  }
+  async function openMembership(view='student'){
+    if(!isSignedIn()) return;
+    const p=panel();
+    document.querySelectorAll('#app > section[id]').forEach(el=>{if(el!==p)el.classList.add('hidden');});
+    document.querySelectorAll('#app nav.tabs [data-panel]').forEach(b=>b.classList.toggle('active-section',b.dataset.panel==='membership'));
+    p.classList.remove('hidden');p.style.display='block';
+    p.innerHTML='<div class="odc-mem-loading">Loading Membership…</div>';
+    try{
+      const accountIsAdmin=await verifyRole();
+      // The normal Membership page is always the student's own membership view,
+      // even when the signed-in account is the administrator. Admin controls are
+      // reachable only through the separate Membership Management button.
+      if(view==='admin'){
+        if(!accountIsAdmin) throw new Error('Admin permission is required to open Membership Management.');
+        await renderAdmin(p);
+      }else{
+        await renderStudent(p);
+      }
+    }catch(e){
+      p.innerHTML=`<div class="topline"><h2>⭐ Membership</h2></div><div class="status bad">${escM(e.message||'Membership could not be loaded.')}</div><button type="button" class="secondary" id="odcMemRetry">Try Again</button>`;
+      $('odcMemRetry')?.addEventListener('click',()=>openMembership(view));
+    }
+    p.scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  async function renderStudent(p){
+    const member=await getMemberStatus();
+    const {data,error}=await db.rpc('odc_get_membership_plan');
+    if(error) throw error;
+    planList=Array.isArray(data?.plans)?data.plans:[];chosenPlan=null;checkoutData=null;
+    const activeMember=!!member.active;
+    p.innerHTML=`<div class="odc-mem-hero odc-mem-student-hero ${activeMember?'premium':'free'}"><div><span class="odc-mem-eyebrow">OUR DIGITAL CLASSROOM</span><h2>${activeMember?'Premium Membership':'Membership'}</h2><p>${activeMember?'Your premium learning access is active.':'Choose a plan to unlock all premium learning sections.'}</p></div><span class="odc-mem-hero-star">${activeMember?'✦':'♧'}</span></div>
+      <div id="odcMemStudentStatus">${statusCard(activeMember,member.expires_at)}</div>
+      ${activeMember?'<div class="odc-mem-member-note premium-note"><b>✦ Premium access is active</b><span>Enjoy your unlocked premium learning sections. You can select a plan below if you want to extend your membership.</span></div>':'<div class="odc-mem-member-note free-note"><b>Upgrade to Premium</b><span>Choose any available plan below. One approved membership unlocks all premium learning sections.</span></div>'}
+      <section class="odc-mem-section"><div class="odc-mem-section-head"><div><h3>${activeMember?'Extend Your Membership':'Choose Your Premium Plan'}</h3><p>${activeMember?'Select a plan whenever you are ready to extend your access.':'Select the membership duration that suits you.'}</p></div><span class="odc-mem-secure">✓ Secure manual verification</span></div>
+      <div id="odcMemPlanGrid" class="odc-mem-plan-grid">${planList.length?planList.map(x=>`<article class="odc-mem-plan"><span class="odc-mem-plan-ribbon">PREMIUM ACCESS</span><h4>${escM(x.plan_name)}</h4><div class="odc-mem-price">${money(x.amount)}</div><p>${escM(x.duration_months)} month${Number(x.duration_months)===1?'':'s'} access</p><button type="button" class="odc-mem-primary" data-mem-plan="${escM(x.plan_code)}">Select Plan</button></article>`).join(''):'<div class="status">No membership plans are available right now. Please check again later.</div>'}</div></section>
+      <section id="odcMemCheckout" class="odc-mem-section" hidden></section>
+      <section class="odc-mem-section"><div class="odc-mem-section-head"><div><h3>My Payment Requests</h3><p>Track your payment verification and membership status.</p></div></div><div id="odcMemStudentHistory">Loading…</div></section>`;
+    $('odcMemPlanGrid').addEventListener('click',e=>{const b=e.target.closest('[data-mem-plan]');if(b)startCheckout(b.dataset.memPlan);});
+    await loadStudentHistory();
+  }
+  async function startCheckout(code){
+    const box=$('odcMemCheckout'); if(!box)return;
+    const plan=planList.find(x=>x.plan_code===code); if(!plan)return;
+    box.hidden=false;box.innerHTML='<div class="odc-mem-loading">Preparing your selected plan…</div>';
+    try{
+      const {data,error}=await db.rpc('odc_get_membership_checkout',{p_plan_code:code});
+      if(error)throw error;
+      checkoutData=data;chosenPlan=plan;
+      if(!data.qr_image_url) throw new Error('Payment QR code has not been uploaded by the administrator yet.');
+      box.innerHTML=`<div class="odc-mem-checkout-head"><div><span class="odc-mem-eyebrow">STEP 2 · PAYMENT</span><h3>Complete Your Payment</h3><p>Your selected plan is ready. Pay the exact amount shown below.</p></div><span class="odc-mem-selected">Selected</span></div>
+        <div class="odc-mem-checkout-grid"><div class="odc-mem-order"><h4>Order Summary</h4><div class="odc-mem-order-row"><span>Plan</span><b>${escM(data.plan_name)}</b></div><div class="odc-mem-order-row"><span>Validity</span><b>${escM(data.duration_months)} month${Number(data.duration_months)===1?'':'s'}</b></div><div class="odc-mem-order-total"><span>Total payable</span><strong>${money(data.amount)}</strong></div>
+          <label for="odcMemStudentName">Your Name</label><input id="odcMemStudentName" maxlength="100" autocomplete="name" placeholder="Enter your name"></div>
+        <div class="odc-mem-qr-panel"><h4>Scan & Pay</h4><img class="odc-membership-qr" src="${escM(data.qr_image_url)}" alt="Membership payment QR code">${data.upi_id?`<p class="odc-mem-upi"><b>UPI ID:</b> ${escM(data.upi_id)}</p>`:''}<p class="odc-mem-help">After paying ${money(data.amount)}, attach the payment screenshot below.</p></div></div>
+        <div class="odc-mem-proof"><label for="odcMemProofFile">Payment Screenshot</label><input id="odcMemProofFile" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG or WEBP · Maximum 5 MB</small><div id="odcMemProofPreview"></div><button type="button" class="odc-mem-primary" id="odcMemSubmitPayment">Submit Payment Request</button><div id="odcMemCheckoutMessage" class="odc-mem-message" hidden></div></div>`;
+      const file=$('odcMemProofFile');file.addEventListener('change',()=>{
+        const f=file.files?.[0], preview=$('odcMemProofPreview'); if(!preview)return;
+        if(!f){preview.innerHTML='';return;}
+        if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>5*1024*1024){file.value='';preview.textContent='Choose a PNG, JPG or WEBP image up to 5 MB.';return;}
+        const url=URL.createObjectURL(f);preview.innerHTML=`<img class="odc-mem-proof-preview" src="${url}" alt="Selected payment screenshot">`;
+      });
+      $('odcMemSubmitPayment').addEventListener('click',submitPayment);
+      box.scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(e){box.innerHTML=`<div class="status bad">${escM(e.message||'Could not prepare payment checkout.')}</div>`;}
+  }
+  async function submitPayment(){
+    const name=$('odcMemStudentName')?.value.trim(),file=$('odcMemProofFile')?.files?.[0],button=$('odcMemSubmitPayment');
+    if(!name||name.length<2){msg('odcMemCheckoutMessage','Please enter your name.',true);return;}
+    if(!file){msg('odcMemCheckoutMessage','Please attach your payment screenshot.',true);return;}
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){msg('odcMemCheckoutMessage','Screenshot must be PNG, JPG or WEBP and no larger than 5 MB.',true);return;}
+    if(!chosenPlan||!checkoutData){msg('odcMemCheckoutMessage','Please select a plan again.',true);return;}
+    button.disabled=true;let path='';
+    try{
+      const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+      const token=(window.crypto?.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2));
+      path=`${currentUser.id}/${token}.${ext}`;
+      const {error:uploadError}=await db.storage.from('odc-membership-proofs').upload(path,file,{upsert:false,contentType:file.type});
+      if(uploadError)throw uploadError;
+      const {error}=await db.rpc('odc_submit_membership_payment_v2',{p_plan_code:chosenPlan.plan_code,p_amount:Number(chosenPlan.amount),p_name:name,p_proof_path:path});
+      if(error)throw error;
+      msg('odcMemCheckoutMessage','Payment screenshot submitted successfully. Your request is pending admin verification.',false);
+      $('odcMemStudentName').value='';$('odcMemProofFile').value='';$('odcMemProofPreview').innerHTML='';
+      await loadStudentHistory();await refreshNotifications();
+    }catch(e){
+      if(path){try{await db.storage.from('odc-membership-proofs').remove([path]);}catch(_){}}
+      msg('odcMemCheckoutMessage',e.message||'Could not submit the payment request.',true);
+    }finally{button.disabled=false;}
+  }
+  async function loadStudentHistory(){
+    const box=$('odcMemStudentHistory');if(!box)return;
+    const {data,error}=await db.from('odc_membership_payments').select('id,amount,status,created_at,admin_note,plan_code,plan_name_snapshot,plan_duration_months').order('created_at',{ascending:false}).limit(30);
+    if(error){box.textContent='Payment history could not be loaded: '+error.message;return;}
+    box.innerHTML=data?.length?data.map(x=>`<article class="odc-mem-history"><div><b>${escM(x.plan_name_snapshot||x.plan_code||'Membership')}</b><small>${escM(new Date(x.created_at).toLocaleString('en-IN'))}</small></div><strong>${money(x.amount)}</strong><span class="odc-mem-state ${escM(x.status)}">${escM(String(x.status||'pending').toUpperCase())}</span>${x.admin_note?`<p>${escM(x.admin_note)}</p>`:''}</article>`).join(''):'<p class="odc-mem-muted">No payment requests submitted yet.</p>';
+  }
+
+  async function renderAdmin(p){
+    p.innerHTML=`<div class="odc-mem-hero admin"><div><span class="odc-mem-eyebrow">ADMIN CONTROL CENTER</span><h2>Membership Management</h2><p>Manage plans, verify payment screenshots and control memberships.</p></div><button type="button" class="secondary" id="odcMemBackAdmin">← Back to Admin Panel</button></div>
+      <details class="odc-mem-admin-section"><summary>Membership Plans <span>+</span></summary><div class="odc-mem-admin-body"><p class="odc-mem-muted">Add any plan duration, edit price or archive a plan. Existing payments and active memberships are preserved.</p><div class="odc-mem-add-plan"><label>Plan Name<input id="odcMemNewPlanName" maxlength="60" placeholder="e.g. Yearly Plan"></label><label>Amount (₹)<input id="odcMemNewPlanAmount" type="number" min="1" max="100000" step="1" placeholder="799"></label><label>Validity (Months)<input id="odcMemNewPlanMonths" type="number" min="1" max="120" step="1" placeholder="12"></label><button type="button" class="odc-mem-primary" id="odcMemAddPlan">+ Add Plan</button></div><div id="odcMemPlanAdminList">Loading plans…</div><div id="odcMemPlanAdminMessage" class="odc-mem-message" hidden></div></div></details>
+      <details class="odc-mem-admin-section"><summary>Payment Requests <span class="odc-mem-pending-count" id="odcMemPendingCount">…</span></summary><div class="odc-mem-admin-body"><p class="odc-mem-muted">Open each request to view the private payment screenshot. Verify payment independently before approval.</p><div id="odcMemAdminPayments">Loading…</div></div></details>
+      <details class="odc-mem-admin-section"><summary>Members Management <span>+</span></summary><div class="odc-mem-admin-body"><div id="odcMemAdminMembers">Loading…</div></div></details>
+      <details class="odc-mem-admin-section"><summary>Payment QR Code <span>+</span></summary><div class="odc-mem-admin-body"><div id="odcMemQrCurrent"></div><label for="odcMemAdminQrFile">Upload / Replace QR (PNG, JPG or WEBP; max 5 MB)</label><input id="odcMemAdminQrFile" type="file" accept="image/png,image/jpeg,image/webp"><button type="button" class="odc-mem-primary" id="odcMemSaveQr">Save QR Code</button><div id="odcMemQrMessage" class="odc-mem-message" hidden></div></div></details>`;
+    $('odcMemBackAdmin').onclick=()=>window.showPanel('admin');
+    $('odcMemAddPlan').onclick=addPlan;
+    $('odcMemSaveQr').onclick=saveQr;
+    await Promise.all([loadAdminPlans(),loadAdminPayments(),loadAdminMembers(),loadAdminQr()]);
+  }
+  async function loadAdminPlans(){
+    const box=$('odcMemPlanAdminList');if(!box)return;
+    const {data,error}=await db.from('odc_membership_plans').select('plan_code,plan_name,amount,duration_months,active,updated_at').order('duration_months',{ascending:true});
+    if(error){box.textContent='Could not load plans: '+error.message;return;}
+    box.innerHTML=data?.length?data.map(x=>`<article class="odc-mem-admin-plan"><div><b>${escM(x.plan_name)}</b><small>${money(x.amount)} · ${escM(x.duration_months)} month${Number(x.duration_months)===1?'':'s'} · ${x.active?'Visible to students':'Archived'}</small></div><div class="odc-mem-admin-actions"><button type="button" class="secondary" data-plan-edit="${escM(x.plan_code)}">Edit</button><button type="button" class="secondary" data-plan-toggle="${escM(x.plan_code)}" data-active="${x.active?'1':'0'}">${x.active?'Hide':'Show'}</button><button type="button" class="danger" data-plan-archive="${escM(x.plan_code)}">Remove</button></div></article>`).join(''):'<p class="odc-mem-muted">No plans created yet.</p>';
+    box.onclick=async e=>{
+      const edit=e.target.closest('[data-plan-edit]'),toggle=e.target.closest('[data-plan-toggle]'),archive=e.target.closest('[data-plan-archive]');
+      if(edit){const x=data.find(z=>z.plan_code===edit.dataset.planEdit);if(!x)return;const name=prompt('Plan name:',x.plan_name);if(name===null)return;const amount=prompt('Plan amount (₹):',x.amount);if(amount===null)return;const months=prompt('Validity in months (1–120):',x.duration_months);if(months===null)return;const n=Number(amount),m=Number(months);if(name.trim().length<2||!Number.isFinite(n)||n<1||n>100000||!Number.isInteger(m)||m<1||m>120)return msg('odcMemPlanAdminMessage','Enter a valid plan name, amount and duration.',true);if(!confirm('Save these plan changes? Existing active memberships and submitted request snapshots will not change.'))return;const {error}=await db.from('odc_membership_plans').update({plan_name:name.trim(),amount:n,duration_months:m,updated_at:new Date().toISOString()}).eq('plan_code',x.plan_code);if(error)return msg('odcMemPlanAdminMessage',error.message,true);msg('odcMemPlanAdminMessage','Plan updated successfully.');await loadAdminPlans();}
+      else if(toggle){const x=data.find(z=>z.plan_code===toggle.dataset.planToggle);if(!x)return;const active=toggle.dataset.active!=='1';if(!confirm(`${active?'Show':'Hide'} this plan for students?`))return;const {error}=await db.from('odc_membership_plans').update({active,updated_at:new Date().toISOString()}).eq('plan_code',x.plan_code);if(error)return msg('odcMemPlanAdminMessage',error.message,true);await loadAdminPlans();}
+      else if(archive){const x=data.find(z=>z.plan_code===archive.dataset.planArchive);if(!x)return;if(!confirm('Remove this plan from the student list? It will be archived, not deleted. Old payment and membership records will remain safe.'))return;const {error}=await db.from('odc_membership_plans').update({active:false,updated_at:new Date().toISOString()}).eq('plan_code',x.plan_code);if(error)return msg('odcMemPlanAdminMessage',error.message,true);msg('odcMemPlanAdminMessage','Plan archived. Historical records were preserved.');await loadAdminPlans();}
+    };
+  }
+  async function addPlan(){
+    const name=$('odcMemNewPlanName').value.trim(),amount=Number($('odcMemNewPlanAmount').value),months=Number($('odcMemNewPlanMonths').value);
+    if(name.length<2||!Number.isFinite(amount)||amount<1||amount>100000||!Number.isInteger(months)||months<1||months>120)return msg('odcMemPlanAdminMessage','Enter a plan name, amount ₹1–₹100,000 and duration 1–120 months.',true);
+    const code='custom_'+(window.crypto?.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,20):Date.now().toString(36)+Math.random().toString(36).slice(2,8));
+    const {error}=await db.from('odc_membership_plans').insert({plan_code:code,plan_name:name,amount,duration_months:months,active:true,updated_at:new Date().toISOString()});
+    if(error)return msg('odcMemPlanAdminMessage',error.message,true);
+    $('odcMemNewPlanName').value='';$('odcMemNewPlanAmount').value='';$('odcMemNewPlanMonths').value='';
+    msg('odcMemPlanAdminMessage','New plan added. It is now available to students.');await loadAdminPlans();
+  }
+  async function loadAdminQr(){
+    const {data,error}=await db.from('odc_membership_settings').select('qr_image_url').eq('id',1).maybeSingle();
+    if(error){$('odcMemQrCurrent').textContent=error.message;return;}
+    $('odcMemQrCurrent').innerHTML=data?.qr_image_url?`<p class="odc-mem-muted">Current QR code:</p><img class="odc-membership-qr" src="${escM(data.qr_image_url)}" alt="Current membership QR code">`:'<p class="odc-mem-muted">No QR code uploaded yet.</p>';
+  }
+  async function saveQr(){
+    const file=$('odcMemAdminQrFile').files?.[0];if(!file)return msg('odcMemQrMessage','Please choose a QR image.',true);
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024)return msg('odcMemQrMessage','QR must be PNG, JPG or WEBP and no larger than 5 MB.',true);
+    const b=$('odcMemSaveQr');b.disabled=true;
+    try{const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`membership-qr/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;const {error:up}=await db.storage.from('odc-membership-assets').upload(path,file,{upsert:false,contentType:file.type});if(up)throw up;const url=db.storage.from('odc-membership-assets').getPublicUrl(path).data.publicUrl;const {error}=await db.from('odc_membership_settings').upsert({id:1,qr_image_url:url,updated_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;$('odcMemAdminQrFile').value='';msg('odcMemQrMessage','Payment QR code updated successfully.');await loadAdminQr();}
+    catch(e){msg('odcMemQrMessage',e.message||'Could not update QR code.',true);}finally{b.disabled=false;}
+  }
+  async function loadAdminPayments(){
+    const box=$('odcMemAdminPayments');if(!box)return;
+    const {data,error}=await db.from('odc_membership_payments').select('id,user_id,student_name,amount,status,created_at,plan_code,plan_name_snapshot,plan_duration_months,payment_proof_path,utr').eq('status','pending').order('created_at',{ascending:true});
+    if(error){box.textContent='Could not load payment requests: '+error.message;return;}
+    $('odcMemPendingCount').textContent=String(data?.length||0);
+    if(!data?.length){box.innerHTML='<p class="odc-mem-muted">No pending payment requests.</p>';return;}
+    const ids=[...new Set(data.map(x=>x.user_id))];let profilesById={};
+    if(ids.length){const r=await db.from('profiles').select('id,full_name,email').in('id',ids);if(r.error){box.textContent=r.error.message;return;}(r.data||[]).forEach(x=>profilesById[x.id]=x);}
+    const cards=await Promise.all(data.map(async x=>{
+      let proof='';if(x.payment_proof_path){const signed=await db.storage.from('odc-membership-proofs').createSignedUrl(x.payment_proof_path,300);if(!signed.error&&signed.data?.signedUrl)proof=`<a class="odc-mem-proof-link" href="${escM(signed.data.signedUrl)}" target="_blank" rel="noopener">View Payment Screenshot ↗</a><img class="odc-mem-admin-proof" src="${escM(signed.data.signedUrl)}" alt="Student payment screenshot">`;else proof=`<span class="odc-mem-muted">Screenshot unavailable: ${escM(signed.error?.message||'access denied')}</span>`;}
+      const prof=profilesById[x.user_id]||{};
+      return `<article class="odc-mem-request"><div class="odc-mem-request-head"><div><b>${escM(x.student_name||prof.full_name||'Student')}</b><small>${escM(prof.email||'')}</small></div><span class="odc-mem-state pending">PENDING</span></div><div class="odc-mem-request-meta"><span>${escM(x.plan_name_snapshot||x.plan_code||'Legacy plan')}</span><b>${money(x.amount)}</b><small>${escM(new Date(x.created_at).toLocaleString('en-IN'))}</small></div>${proof}${!x.payment_proof_path&&x.utr?`<p class="odc-mem-muted">Legacy UTR: ${escM(x.utr)}</p>`:''}<div class="odc-mem-admin-actions"><button type="button" class="odc-mem-primary" data-review="approve" data-payment="${escM(x.id)}">Accept & Activate</button><button type="button" class="danger" data-review="reject" data-payment="${escM(x.id)}">Reject</button></div></article>`;
+    }));
+    box.innerHTML=cards.join('');
+    box.onclick=async e=>{const b=e.target.closest('[data-review]');if(!b)return;const action=b.dataset.review,id=b.dataset.payment;if(action==='approve'&&!confirm('Confirm that you independently verified the payment. Approve and activate this membership?'))return;let note='';if(action==='reject'){note=prompt('Reason for rejection (optional):');if(note===null)return;}b.disabled=true;try{const {error}=await db.rpc('odc_review_membership_payment',{p_payment_id:id,p_action:action,p_admin_note:note});if(error)throw error;await Promise.all([loadAdminPayments(),loadAdminMembers()]);alert(action==='approve'?'Payment approved. Membership activated and student notified.':'Payment request rejected and student notified.');}catch(err){alert(err.message||'Could not review payment.');b.disabled=false;}};
+  }
+  async function loadAdminMembers(){
+    const box=$('odcMemAdminMembers');if(!box)return;
+    const {data,error}=await db.from('odc_memberships').select('*').order('expires_at',{ascending:false}).limit(500);
+    if(error){box.textContent='Could not load members: '+error.message;return;}
+    const ids=[...new Set((data||[]).map(x=>x.user_id))];let map={};if(ids.length){const r=await db.from('profiles').select('id,full_name,email,role').in('id',ids);if(r.error){box.textContent=r.error.message;return;}(r.data||[]).forEach(x=>map[x.id]=x);}
+    const rows=(data||[]).filter(x=>map[x.user_id]?.role!=='admin');
+    box.innerHTML=rows.length?rows.map(x=>{const active=x.is_active!==false&&Date.parse(x.expires_at)>Date.now();const state=active?'Active':(x.is_active===false?'Deactivated':'Expired');return `<article class="odc-mem-member"><div><b>${escM(map[x.user_id]?.full_name||'Student')}</b><small>${escM(map[x.user_id]?.email||'')}</small><small>Expires: ${escM(new Date(x.expires_at).toLocaleDateString('en-IN'))}</small></div><span class="odc-mem-state ${active?'approved':'rejected'}">${state.toUpperCase()}</span><button type="button" class="${active?'danger':'secondary'}" data-member="${escM(x.user_id)}" data-active="${active?'1':'0'}">${active?'Deactivate':'Activate'}</button></article>`;}).join(''):'<p class="odc-mem-muted">No membership records found.</p>';
+    box.onclick=async e=>{const b=e.target.closest('[data-member]');if(!b)return;const next=b.dataset.active!=='1';if(!confirm(`${next?'Activate':'Deactivate'} this membership?`))return;const {error}=await db.rpc('odc_admin_set_membership_active',{p_user_id:b.dataset.member,p_active:next});if(error)return alert(error.message);await loadAdminMembers();};
+  }
+
+  async function refreshNotifications(){
+    if(!isSignedIn()||typeof db==='undefined')return;
+    try{const {data,error}=await db.from('odc_membership_notifications').select('id,is_read').order('created_at',{ascending:false}).limit(50);if(error)throw error;const unread=(data||[]).filter(x=>!x.is_read).length;const dot=document.querySelector('.dp-bell .dot');if(dot){dot.style.display=unread?'block':'none';dot.title=unread?`${unread} unread notification(s)`:'';}}
+    catch(e){console.warn('Membership notifications unavailable:',e.message);}
+  }
+  function notificationPanel(){
+    let box=$('odcMembershipNotificationPopover');if(box)return box;
+    box=document.createElement('div');box.id='odcMembershipNotificationPopover';box.className='odc-mem-notif-popover';box.innerHTML='<div class="odc-mem-notif-head"><b>Notifications</b><button type="button" aria-label="Close notifications" id="odcMemNotifClose">×</button></div><div id="odcMemNotifList">Loading…</div>';
+    document.body.appendChild(box);$('odcMemNotifClose').onclick=()=>{box.classList.remove('open');notifOpen=false;};
+    box.addEventListener('click',async e=>{const b=e.target.closest('[data-notif-id]');if(!b)return;const id=b.dataset.notifId;try{await db.rpc('odc_mark_membership_notification_read',{p_notification_id:id});}catch(err){console.warn(err);}box.classList.remove('open');notifOpen=false;await refreshNotifications();window.showPanel('membership');});
+    return box;
+  }
+  window.openNotif=async function(){
+    if(!isSignedIn())return;
+    const box=notificationPanel();notifOpen=!notifOpen;box.classList.toggle('open',notifOpen);if(!notifOpen)return;
+    const list=$('odcMemNotifList');list.textContent='Loading notifications…';
+    const {data,error}=await db.from('odc_membership_notifications').select('id,notification_type,title,message,is_read,created_at').order('created_at',{ascending:false}).limit(50);
+    if(error){list.textContent='Could not load notifications: '+error.message;return;}
+    list.innerHTML=data?.length?data.map(x=>`<button type="button" class="odc-mem-notif-item ${x.is_read?'':'unread'}" data-notif-id="${escM(x.id)}"><b>${escM(x.title)}</b><span>${escM(x.message)}</span><small>${escM(new Date(x.created_at).toLocaleString('en-IN'))}</small></button>`).join(''):'<p class="odc-mem-muted">No notifications yet.</p>';
+    await refreshNotifications();
+  };
+  document.addEventListener('click',e=>{const box=$('odcMembershipNotificationPopover');if(notifOpen&&box&&!box.contains(e.target)&&!e.target.closest('.dp-bell')){box.classList.remove('open');notifOpen=false;}});
+
+  const priorShow=window.showPanel;
+  window.showPanel=function(name,...args){if(name==='membership'){openMembership();return;}return priorShow?.apply(this,[name,...args]);};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshNotifications);else refreshNotifications();
+  setInterval(refreshNotifications,30000);
+  window.odcOpenMembershipV2=()=>openMembership('student');
+  // Student-facing Membership always opens the student design, including for admin login.
+  window.odcOpenMembership=()=>openMembership('student');
+  // Admin controls have a separate, explicit, role-verified entry point.
+  window.odcOpenAdminMembership=()=>openMembership('admin');
+})();
+
+</script>
+
+<style id="odc-membership-role-and-heading-fix">
+/* Keep the admin hero title readable on its dark blue background. */
+.odc-mem-hero.admin h2{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.18)}
+.odc-mem-hero.admin .odc-mem-eyebrow{color:#f3f7ff!important}
+</style>
+
 </body></html>
+<style id="odc-membership-student-free-paid-design">
+.odc-mem-student-hero.premium{background:linear-gradient(120deg,#65420a,#b88622 58%,#e0b84e);box-shadow:0 9px 26px rgba(150,105,20,.20)}
+.odc-mem-student-hero.free{background:linear-gradient(120deg,#173e70,#286ca8 58%,#4b91c5)}
+.odc-mem-student-hero.premium .odc-mem-hero-star{color:#fff4c6}
+.odc-mem-student-hero.free .odc-mem-hero-star{color:#e8f3ff}
+.odc-mem-member-note{display:flex;flex-direction:column;gap:5px;padding:15px 18px;margin:0 0 18px;border-radius:14px;border:1px solid;font-size:13px}
+.odc-mem-member-note b{font-size:15px}
+.odc-mem-member-note span{line-height:1.5}
+.odc-mem-member-note.premium-note{background:linear-gradient(110deg,#fff9e8,#fff1c8);border-color:#e7d08a;color:#694b08}
+.odc-mem-member-note.free-note{background:#eff6ff;border-color:#c9ddf3;color:#244b73}
+</style>
+
