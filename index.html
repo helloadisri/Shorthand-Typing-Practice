@@ -304,7 +304,7 @@ button,select,input,.exercise,.practice-pane,.card,.tabs button,.status,.result-
 <div class="divider"></div><h3>⌨️ English Typing — Passage Management</h3><p class="muted">Only English Typing passages are managed here. Add, edit or delete passages. Formatting and paragraph breaks are saved.</p><label>English Typing Passage Title</label><input id="englishTypingTitle" placeholder="Example: English Typing Passage 1"/><label>English Typing Passage</label><div class="admin-rich-toolbar" data-editor-toolbar="englishTypingEditor"><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','bold')"><b>B</b></button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','italic')"><i>I</i></button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','underline')"><u>U</u></button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','justifyLeft')">Left</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','justifyCenter')">Center</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','justifyRight')">Right</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','justifyFull')">Justify</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','insertUnorderedList')">• List</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="adminEditorFormat('englishTypingEditor','insertOrderedList')">1. List</button><button type="button" class="secondary" onclick="adminEditorSize('englishTypingEditor',-1)">A−</button><button type="button" class="secondary" onclick="adminEditorSize('englishTypingEditor',1)">A+</button><button type="button" class="secondary editor-case-button" onmousedown="event.preventDefault()" onclick="editorChangeCase('englishTypingEditor','upper')">AA</button><button type="button" class="secondary editor-case-button" onmousedown="event.preventDefault()" onclick="editorChangeCase('englishTypingEditor','lower')">aa</button><span class="muted small">Enter = new paragraph • Tab = indent</span></div><div id="englishTypingEditor" class="admin-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Type or paste the English passage here..." spellcheck="false"></div><button type="button" onclick="addEnglishTypingPassage()">Save English Typing Passage</button><h3 style="margin-top:20px">Existing English Typing Passages</h3><div id="adminEnglishTypingList"></div>
 <div class="divider"></div><h3>📊 Student Practice Results</h3><button class="secondary" onclick="loadResults()">Refresh Results</button><div id="allResults"></div></section></section>
 </main><footer>© <span id="year"></span> Our Digital Classroom • Learn • Practise • Improve</footer>
-<div id="adminAdditions" class="hidden"><div class="divider"></div><h3>🧠 Computer Quiz Management</h3><p class="muted">Create tests with questions in JSON format. Existing content remains unchanged.</p><label>Quiz title</label><input id="quizAdminTitle" placeholder="Computer Fundamentals Test"/><label>Duration (minutes)</label><input id="quizAdminDuration" type="number" min="1" value="10"/><h4>Add Questions and Options</h4><div id="quizQuestionBuilder"></div><button type="button" class="secondary" onclick="addQuizQuestionEditor()">＋ Add Question</button><button type="button" id="quizSaveButton" onclick="adminSaveQuiz()">Save Quiz</button><button type="button" id="quizCancelEditButton" class="secondary hidden" onclick="adminCancelQuizEdit()">Cancel Edit</button><div id="quizAdminList"></div><div class="divider"></div><h3>👥 Registered Profiles</h3><p class="muted">Disable Login safely blocks a user from signing in while preserving their profile and all practice history. Re-enable Login restores access. No user or result data is deleted.</p><button type="button" onclick="loadAdminUsers()">Refresh Users</button><div id="adminUsers"></div><div class="divider"></div><h3>📚 Important Study Material — PDF Management</h3><p class="muted">Upload PDFs for students to read online. Student view has no download, copy or print controls. Legacy learning records are preserved and are not displayed.</p><div class="divider"></div><h3>Manage PDF Categories</h3>
+<div id="adminAdditions" class="hidden"><div class="divider"></div><h3>🧠 Computer Quiz Management</h3><p class="muted">Create and manage quizzes using the question builder below. Existing quizzes and student results remain preserved.</p><label>Quiz title</label><input id="quizAdminTitle" placeholder="Computer Fundamentals Test"/><label>Duration (minutes)</label><input id="quizAdminDuration" type="number" min="1" value="10"/><h4>Add Questions and Options</h4><div id="quizQuestionBuilder"></div><button type="button" class="secondary" onclick="addQuizQuestionEditor()">＋ Add Question</button><button type="button" id="quizSaveButton" onclick="adminSaveQuiz()">Save Quiz</button><button type="button" id="quizCancelEditButton" class="secondary hidden" onclick="adminCancelQuizEdit()">Cancel Edit</button><div id="quizAdminList"></div><div class="divider"></div><h3>👥 Registered Profiles</h3><p class="muted">Disable Login safely blocks a user from signing in while preserving their profile and all practice history. Re-enable Login restores access. No user or result data is deleted.</p><button type="button" onclick="loadAdminUsers()">Refresh Users</button><div id="adminUsers"></div><div class="divider"></div><h3>📚 Important Study Material — PDF Management</h3><p class="muted">Upload PDFs for students to read online. Student view has no download, copy or print controls. Legacy learning records are preserved and are not displayed.</p><div class="divider"></div><h3>Manage PDF Categories</h3>
 <div class="odc-pdf-cat-manager">
  <div><label for="odcPdfMainCategoryName">Add Main Category</label><input id="odcPdfMainCategoryName" maxlength="80" placeholder="Category name"><button type="button" onclick="odcPdfAddCategory()">＋ Add Category</button></div>
  <div><label for="odcPdfSubParent">Parent Category</label><select id="odcPdfSubParent"><option value="">Choose parent</option></select><label for="odcPdfSubcategoryName">Add Subcategory</label><input id="odcPdfSubcategoryName" maxlength="80" placeholder="Subcategory name"><button type="button" onclick="odcPdfAddSubcategory()">＋ Add Subcategory</button></div>
@@ -3932,21 +3932,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function style(){
   if($('odcQuizAdminUxCss'))return;
   const st=document.createElement('style');st.id='odcQuizAdminUxCss';st.textContent=`
-  #quizPanel .odc-quiz-accordion{border:1px solid #dbe4f0;border-radius:13px;background:#fff;margin:12px 0;overflow:hidden}
-  #quizPanel .odc-quiz-accordion>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;color:#173e78;background:#f5f8fd;display:flex;align-items:center;gap:8px}
-  #quizPanel .odc-quiz-accordion>summary::-webkit-details-marker{display:none}
-  #quizPanel .odc-quiz-accordion>summary:after{content:'＋';margin-left:auto;font-size:19px}
-  #quizPanel .odc-quiz-accordion[open]>summary:after{content:'−'}
-  #quizPanel .odc-quiz-accordion-content{padding:14px}
-  #quizPanel .odc-quiz-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
-  #quizPanel .odc-quiz-form-grid>#quizAdminTitle,#quizPanel .odc-quiz-form-grid>#quizQuestionBuilder,#quizPanel .odc-quiz-form-grid>h4,#quizPanel .odc-quiz-form-grid>button,#quizPanel .odc-quiz-form-grid>#quizAdminCategoryFields,#quizPanel .odc-quiz-form-grid>label.pdf-publish-toggle{grid-column:1/-1}
-  #quizPanel .odc-quiz-form-grid>label{margin:0}
-  #quizPanel .odc-quiz-existing-details>summary{cursor:pointer;font-weight:700;color:#173e78;padding:4px}#quizPanel .odc-quiz-existing-inner{padding-top:9px}#quizPanel .odc-quiz-admin-card{border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  #quizPanel .odc-quiz-admin-card>b{font-size:15px;flex:1 1 220px}
-  #quizPanel #quizQuestionBuilder>[data-quiz-question]{border:1px solid #dce5f0;border-radius:10px;padding:10px;margin:9px 0;background:#fbfdff}
-  #quizPanel #quizQuestionBuilder>[data-quiz-question]> .topline{display:flex;justify-content:space-between;align-items:center}
-  #quizPanel #quizCategoryAdmin .odc-quiz-category-admin-row{background:#fff;border-radius:8px;padding:9px;margin:5px 0}
-  @media(max-width:620px){#quizPanel .odc-quiz-form-grid{grid-template-columns:1fr}#quizPanel .odc-quiz-form-grid>*{grid-column:1/-1}}
+  #adminPanel .odc-quiz-accordion{border:1px solid #dbe4f0;border-radius:13px;background:#fff;margin:12px 0;overflow:hidden}
+  #adminPanel .odc-quiz-accordion>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;color:#173e78;background:#f5f8fd;display:flex;align-items:center;gap:8px}
+  #adminPanel .odc-quiz-accordion>summary::-webkit-details-marker{display:none}
+  #adminPanel .odc-quiz-accordion>summary:after{content:'＋';margin-left:auto;font-size:19px}
+  #adminPanel .odc-quiz-accordion[open]>summary:after{content:'−'}
+  #adminPanel .odc-quiz-accordion-content{padding:14px}
+  #adminPanel .odc-quiz-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+  #adminPanel .odc-quiz-form-grid>#quizAdminTitle,#adminPanel .odc-quiz-form-grid>#quizQuestionBuilder,#adminPanel .odc-quiz-form-grid>h4,#adminPanel .odc-quiz-form-grid>button,#adminPanel .odc-quiz-form-grid>#quizAdminCategoryFields,#adminPanel .odc-quiz-form-grid>label.pdf-publish-toggle{grid-column:1/-1}
+  #adminPanel .odc-quiz-form-grid>label{margin:0}
+  #adminPanel .odc-quiz-existing-details>summary{cursor:pointer;font-weight:700;color:#173e78;padding:4px}#adminPanel .odc-quiz-existing-inner{padding-top:9px}#adminPanel .odc-quiz-admin-card:not(details){border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #adminPanel .odc-quiz-existing-details{display:block;border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff}
+  #adminPanel .odc-quiz-existing-details>summary{cursor:pointer;font-weight:700;color:#173e78}
+  #adminPanel .odc-quiz-admin-card>b{font-size:15px;flex:1 1 220px}
+  #adminPanel #quizQuestionBuilder>[data-quiz-question]{display:block;border:1px solid #dce5f0;border-radius:10px;padding:10px;margin:9px 0;background:#fbfdff}
+  #adminPanel #quizQuestionBuilder .odc-quiz-question-inner{padding-top:10px}
+  #adminPanel #quizQuestionBuilder .odc-quiz-question-details>summary{cursor:pointer;font-weight:700;color:#173e78;padding:7px}
+  #adminPanel #quizQuestionBuilder>[data-quiz-question] .topline{display:flex;justify-content:space-between;align-items:center}
+  #adminPanel #quizCategoryAdmin .odc-quiz-category-admin-row{background:#fff;border-radius:8px;padding:9px;margin:5px 0}
+  @media(max-width:620px){#adminPanel .odc-quiz-form-grid{grid-template-columns:1fr}#adminPanel .odc-quiz-form-grid>*{grid-column:1/-1}}
   `;document.head.appendChild(st);
  }
  function monitor(){if(!isAdmin())return;style();arrange();addDeleteButtons();}
@@ -3958,6 +3962,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  // Ensure cancel/reset leaves no question form open or pre-created.
  if(typeof window.adminCancelQuizEdit==='function'&&!window.adminCancelQuizEdit.__odcWrapped){
   const old=window.adminCancelQuizEdit;const wrapped=function(){old.apply(this,arguments);const b=$('quizQuestionBuilder');if(b)b.innerHTML='';};wrapped.__odcWrapped=true;window.adminCancelQuizEdit=wrapped;
+ }
+
+ // Opening Edit must also reveal the collapsed Add/Edit Quiz workspace.
+ const previousEdit=window.adminEditQuiz;
+ if(typeof previousEdit==='function'&&!previousEdit.__odcAccordionWrapped){
+  const editWrapped=async function(...args){
+   const result=await previousEdit.apply(this,args);
+   const formDetails=document.querySelector('#adminPanel .odc-quiz-form-accordion');
+   if(formDetails)formDetails.open=true;
+   const title=$('quizAdminTitle');if(title)title.scrollIntoView({behavior:'smooth',block:'center'});
+   return result;
+  };
+  editWrapped.__odcAccordionWrapped=true;window.adminEditQuiz=editWrapped;
  }
  // Existing list and category markup are rendered asynchronously; re-apply presentation only.
  const obs=new MutationObserver(()=>{if(!installed){monitor();if($('quizCategoryAdmin')?.dataset.odcAccordion==='1')installed=true;}else addDeleteButtons();});
