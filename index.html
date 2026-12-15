@@ -3849,215 +3849,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<script id="odc-quiz-admin-friendly-layout">
-/* ODC Quiz Admin UX — additive presentation and safe category controls */
-(function(){
- 'use strict';
- const $=id=>document.getElementById(id);
- const isAdmin=()=>typeof profile!=='undefined'&&profile?.role==='admin';
- const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let installed=false;
- function addDeleteButtons(){
-  const list=$('quizCategoryAdminList'); if(!list||!isAdmin())return;
-  list.querySelectorAll('.odc-quiz-category-admin-row').forEach(row=>{
-   if(row.querySelector('[data-quiz-cat-delete]'))return;
-   const rename=row.querySelector('button[onclick*="quizRenameCategory"]');
-   const match=rename?.getAttribute('onclick')?.match(/quizRenameCategory\('([^']+)'\)/); if(!match)return;
-   const id=match[1],actions=row.querySelector('.odc-quiz-category-admin-actions'); if(!actions)return;
-   const b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Delete';b.dataset.quizCatDelete=id;
-   b.addEventListener('click',()=>deleteCategory(id));actions.appendChild(b);
-  });
- }
- async function deleteCategory(id){
-  if(!isAdmin())return;
-  const {data:cat,error}=await db.from('odc_quiz_categories').select('id,name,parent_id').eq('id',id).maybeSingle();
-  if(error)return alert('Category could not be checked: '+error.message);if(!cat)return;
-  const {count:children,error:ce}=await db.from('odc_quiz_categories').select('id',{count:'exact',head:true}).eq('parent_id',id);
-  if(ce)return alert(ce.message);if(children)return alert('Is Parent Category ke andar Subcategories hain. Pehle unhe delete ya doosre Parent mein move karo.');
-  const field=cat.parent_id?'subcategory_id':'category_id';
-  const {count:used,error:ue}=await db.from('computer_quizzes').select('id',{count:'exact',head:true}).eq(field,id);
-  if(ue)return alert(ue.message);if(used)return alert(`Is category ka use ${used} quiz mein ho raha hai. Pehle un quizzes ki category change karo.`);
-  if(!confirm(`“${cat.name}” ko delete karna hai? Isse koi quiz/result delete nahi hoga.`))return;
-  const {error:de}=await db.from('odc_quiz_categories').delete().eq('id',id);if(de)return alert('Delete nahi hua: '+de.message);
-  if(typeof window.loadQuizCategories==='function')await window.loadQuizCategories();else location.reload();
-  if(typeof window.loadAdminQuizList==='function')await window.loadAdminQuizList();
- }
- function accordion(title,body,cls){const d=document.createElement('details');d.className='odc-quiz-accordion '+(cls||'');const s=document.createElement('summary');s.textContent=title;const c=document.createElement('div');c.className='odc-quiz-accordion-content';c.appendChild(body);d.append(s,c);return d;}
- function arrange(){
-  const panel=$('quizPanel'),cat=$('quizCategoryAdmin'),title=$('quizAdminTitle'),builder=$('quizQuestionBuilder'),list=$('quizAdminList');
-  if(!panel||!isAdmin()||!cat||!title||!builder)return;
-  if(cat.dataset.odcAccordion==='1')return;
-  const root=cat.parentElement; if(!root)return;
-  // Category section: parent category + subcategory controls and existing tree.
-  const catWrap=document.createElement('div');
-  const catDetails=accordion('📂 Category Management — Add / Rename / Hide / Delete',catWrap,'');
-  catWrap.appendChild(cat);
-  cat.dataset.odcAccordion='1';
-  // Build one compact quiz form from the existing, already-wired controls.
-  const form=document.createElement('div');form.className='odc-quiz-form-grid';
-  let node=title.previousElementSibling;
-  if(node&&node.tagName==='LABEL')form.appendChild(node);
-  const formNodes=[title];
-  // Include title, category selectors, paid toggle, duration, question builder and action buttons.
-  let cur=title.nextElementSibling;
-  while(cur&&cur!==list){const next=cur.nextElementSibling;formNodes.push(cur);cur=next;}
-  formNodes.forEach(n=>{if(n&&n.parentElement)form.appendChild(n);});
-  const formDetails=accordion('＋ Add New Quiz / Edit Quiz',form,'odc-quiz-form-accordion');
-  const listDetails=list?accordion('📋 Manage Existing Quizzes',list,'odc-quiz-list-accordion'):null;
-  // Put the sections in a predictable order, without removing any unrelated nodes.
-  const anchor=catDetails;
-  root.insertBefore(catDetails,root.firstChild);
-  root.insertBefore(formDetails,catDetails.nextSibling);
-  if(listDetails)root.insertBefore(listDetails,formDetails.nextSibling);
-  // Clarify the parent selector label and category name field.
-  const nameLabel=cat.querySelector('label');if(nameLabel)nameLabel.textContent='New Category / Subcategory Name';
-  const parentLabel=cat.querySelector('#quizNewCategoryParent')?.parentElement?.querySelector('label');if(parentLabel)parentLabel.textContent='Parent Category (leave Main Category to add a parent)';
-  const parent=$('quizNewCategoryParent');if(parent){parent.title='Leave as Main Category to create a parent category; choose a parent to create a subcategory.';}
-  const add=cat.querySelector('button[onclick*="quizAddCategory"]');if(add)add.textContent='＋ Add Category / Subcategory';
-  const help=cat.querySelector('h4');if(help)help.textContent='Manage Parent Categories and Subcategories';
-  // Add clearer headings and card styles to existing quiz list items.
-  if(list){list.querySelectorAll('.quiz-admin-item').forEach((item,i)=>{
-   item.classList.add('odc-quiz-admin-card');
-   if(item.tagName.toLowerCase()==='details')return;
-   const titleText=item.querySelector('b')?.textContent||`Quiz ${i+1}`;
-   const d=document.createElement('details');d.className='odc-quiz-admin-card odc-quiz-existing-details';
-   const summary=document.createElement('summary');summary.textContent=titleText+' — View details / Edit';
-   const inner=document.createElement('div');inner.className='odc-quiz-existing-inner';
-   [...item.childNodes].forEach(n=>inner.appendChild(n));d.append(summary,inner);item.replaceWith(d);
-  });}
-  addDeleteButtons();
-  // Remove an empty auto-created question; a question is created only on button click.
-  if(builder&&!builder.querySelector('.qb-question,textarea'))builder.innerHTML='';
- }
- function style(){
-  if($('odcQuizAdminUxCss'))return;
-  const st=document.createElement('style');st.id='odcQuizAdminUxCss';st.textContent=`
-  #adminPanel .odc-quiz-accordion{border:1px solid #dbe4f0;border-radius:13px;background:#fff;margin:12px 0;overflow:hidden}
-  #adminPanel .odc-quiz-accordion>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;color:#173e78;background:#f5f8fd;display:flex;align-items:center;gap:8px}
-  #adminPanel .odc-quiz-accordion>summary::-webkit-details-marker{display:none}
-  #adminPanel .odc-quiz-accordion>summary:after{content:'＋';margin-left:auto;font-size:19px}
-  #adminPanel .odc-quiz-accordion[open]>summary:after{content:'−'}
-  #adminPanel .odc-quiz-accordion-content{padding:14px}
-  #adminPanel .odc-quiz-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
-  #adminPanel .odc-quiz-form-grid>#quizAdminTitle,#adminPanel .odc-quiz-form-grid>#quizQuestionBuilder,#adminPanel .odc-quiz-form-grid>h4,#adminPanel .odc-quiz-form-grid>button,#adminPanel .odc-quiz-form-grid>#quizAdminCategoryFields,#adminPanel .odc-quiz-form-grid>label.pdf-publish-toggle{grid-column:1/-1}
-  #adminPanel .odc-quiz-form-grid>label{margin:0}
-  #adminPanel .odc-quiz-existing-details>summary{cursor:pointer;font-weight:700;color:#173e78;padding:4px}#adminPanel .odc-quiz-existing-inner{padding-top:9px}#adminPanel .odc-quiz-admin-card:not(details){border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  #adminPanel .odc-quiz-existing-details{display:block;border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff}
-  #adminPanel .odc-quiz-existing-details>summary{cursor:pointer;font-weight:700;color:#173e78}
-  #adminPanel .odc-quiz-admin-card>b{font-size:15px;flex:1 1 220px}
-  #adminPanel #quizQuestionBuilder>[data-quiz-question]{display:block;border:1px solid #dce5f0;border-radius:10px;padding:10px;margin:9px 0;background:#fbfdff}
-  #adminPanel #quizQuestionBuilder .odc-quiz-question-inner{padding-top:10px}
-  #adminPanel #quizQuestionBuilder .odc-quiz-question-details>summary{cursor:pointer;font-weight:700;color:#173e78;padding:7px}
-  #adminPanel #quizQuestionBuilder>[data-quiz-question] .topline{display:flex;justify-content:space-between;align-items:center}
-  #adminPanel #quizCategoryAdmin .odc-quiz-category-admin-row{background:#fff;border-radius:8px;padding:9px;margin:5px 0}
-  @media(max-width:620px){#adminPanel .odc-quiz-form-grid{grid-template-columns:1fr}#adminPanel .odc-quiz-form-grid>*{grid-column:1/-1}}
-  `;document.head.appendChild(st);
- }
- function monitor(){if(!isAdmin())return;style();arrange();addDeleteButtons();}
- // Wrap the existing question builder: preserve its fields and serialization, but collapse each question.
- const originalAdd=window.addQuizQuestionEditor;
- if(typeof originalAdd==='function'&&!originalAdd.__odcWrapped){
-  const wrapped=function(...args){const host=$('quizQuestionBuilder');if(!host)return;const before=new Set([...host.children]);originalAdd.apply(this,args);const box=[...host.children].find(x=>!before.has(x));if(!box)return;const n=box.querySelector('.topline b')?.textContent||`Question ${host.children.length}`;const children=[...box.childNodes];const d=document.createElement('details');d.className='odc-quiz-question-details';const s=document.createElement('summary');s.textContent=n+' — Click to fill / edit';const inner=document.createElement('div');inner.className='odc-quiz-question-inner';children.forEach(x=>inner.appendChild(x));d.append(s,inner);d.dataset.quizQuestion='1';box.replaceWith(d);d.open=false;};wrapped.__odcWrapped=true;window.addQuizQuestionEditor=wrapped;
- }
- // Ensure cancel/reset leaves no question form open or pre-created.
- if(typeof window.adminCancelQuizEdit==='function'&&!window.adminCancelQuizEdit.__odcWrapped){
-  const old=window.adminCancelQuizEdit;const wrapped=function(){old.apply(this,arguments);const b=$('quizQuestionBuilder');if(b)b.innerHTML='';};wrapped.__odcWrapped=true;window.adminCancelQuizEdit=wrapped;
- }
 
- // Opening Edit must also reveal the collapsed Add/Edit Quiz workspace.
- const previousEdit=window.adminEditQuiz;
- if(typeof previousEdit==='function'&&!previousEdit.__odcAccordionWrapped){
-  const editWrapped=async function(...args){
-   const result=await previousEdit.apply(this,args);
-   const formDetails=document.querySelector('#adminPanel .odc-quiz-form-accordion');
-   if(formDetails)formDetails.open=true;
-   const title=$('quizAdminTitle');if(title)title.scrollIntoView({behavior:'smooth',block:'center'});
-   return result;
-  };
-  editWrapped.__odcAccordionWrapped=true;window.adminEditQuiz=editWrapped;
- }
- // Existing list and category markup are rendered asynchronously; re-apply presentation only.
- const obs=new MutationObserver(()=>{if(!installed){monitor();if($('quizCategoryAdmin')?.dataset.odcAccordion==='1')installed=true;}else addDeleteButtons();});
- obs.observe(document.documentElement,{childList:true,subtree:true});
- let tries=0;const timer=setInterval(()=>{monitor();if(++tries>60)clearInterval(timer);},500);
- document.addEventListener('click',e=>{if(e.target.closest('#quizAdminList'))setTimeout(monitor,100);});
-})();
 
-</script>
-<script id="odc-quiz-category-controls-and-no-top-filter">
-(()=>{
- 'use strict';
- const $=id=>document.getElementById(id);
- function install(){
-  // Quiz uses per-test Free/Paid flags; never show the section-wide Free/Paid selector.
-  document.querySelectorAll('#quizPanel [data-odc-controls="quiz"]').forEach(n=>n.remove());
-  const manager=$('quizCategoryAdmin');
-  if(manager&&!manager.dataset.odcSeparateAddControls){
-   const oldName=$('quizNewCategoryName'),oldParent=$('quizNewCategoryParent');
-   if(oldName&&oldParent){
-    const controls=document.createElement('div');
-    controls.id='odcQuizSeparateCategoryControls';
-    controls.innerHTML=`
-      <div class="odc-quiz-add-box">
-       <h4>Add Parent Category</h4>
-       <label for="odcQuizMainName">Parent Category Name</label>
-       <input id="odcQuizMainName" type="text" maxlength="80" placeholder="Example: Computer Fundamentals">
-       <button type="button" id="odcQuizAddMain">＋ Add Parent Category</button>
-      </div>
-      <div class="odc-quiz-add-box">
-       <h4>Add Subcategory</h4>
-       <label for="odcQuizSubParent">Select Parent Category</label>
-       <select id="odcQuizSubParent"><option value="">Choose parent category</option></select>
-       <label for="odcQuizSubName">Subcategory Name</label>
-       <input id="odcQuizSubName" type="text" maxlength="80" placeholder="Example: MS Word">
-       <button type="button" id="odcQuizAddSub">＋ Add Subcategory</button>
-      </div>`;
-    // Replace the confusing combined name/type row with two explicit add workflows.
-    const combined=oldName.closest('.grid')||oldName.parentElement?.parentElement;
-    if(combined)combined.replaceWith(controls);else manager.insertBefore(controls,oldName);
-    // Keep the original hidden inputs because the existing Supabase save handler uses their IDs.
-    const stash=document.createElement('div');stash.hidden=true;stash.id='odcQuizLegacyCategoryFields';stash.append(oldName,oldParent);manager.appendChild(stash);
-    manager.dataset.odcSeparateAddControls='1';
-    const refreshParents=()=>{
-     const source=$('quizAdminCategorySelect');
-     const select=$('odcQuizSubParent');if(!select)return;
-     const previous=select.value;
-     const opts=source?[...source.options].filter(o=>o.value).map(o=>`<option value="${o.value}">${o.textContent}</option>`).join(''):'';
-     select.innerHTML='<option value="">Choose parent category</option>'+opts;
-     if([...select.options].some(o=>o.value===previous))select.value=previous;
-    };
-    $('odcQuizAddMain').addEventListener('click',async()=>{
-     const name=$('odcQuizMainName').value.trim();if(!name)return alert('Parent category ka naam likho.');
-     $('quizNewCategoryName').value=name;$('quizNewCategoryParent').value='';
-     await window.quizAddCategory();$('odcQuizMainName').value='';refreshParents();
-    });
-    $('odcQuizAddSub').addEventListener('click',async()=>{
-     const name=$('odcQuizSubName').value.trim(),parent=$('odcQuizSubParent').value;
-     if(!parent)return alert('Pehle parent category select karo.');if(!name)return alert('Subcategory ka naam likho.');
-     $('quizNewCategoryName').value=name;$('quizNewCategoryParent').value=parent;
-     await window.quizAddCategory();$('odcQuizSubName').value='';refreshParents();
-    });
-    manager._odcRefreshParents=refreshParents;
-   }
-   if(manager._odcRefreshParents)manager._odcRefreshParents();
-   // Make category controls immediately visible; the quiz form and existing list remain collapsed.
-   const catAccordion=manager.closest('.odc-quiz-accordion');if(catAccordion)catAccordion.open=true;
-  }
- }
- const css=document.createElement('style');css.id='odc-quiz-no-top-free-paid-css';css.textContent=`
-  #quizPanel [data-odc-controls="quiz"]{display:none!important}
-  #adminPanel #odcQuizSeparateCategoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
-  #adminPanel .odc-quiz-add-box{background:#fff;border:1px solid #dce5f0;border-radius:11px;padding:12px;min-width:0}
-  #adminPanel .odc-quiz-add-box h4{margin:0 0 9px;color:#173e78}
-  #adminPanel .odc-quiz-add-box label{display:block;margin:8px 0 4px}
-  #adminPanel .odc-quiz-add-box input,#adminPanel .odc-quiz-add-box select{width:100%;box-sizing:border-box}
-  @media(max-width:620px){#adminPanel #odcQuizSeparateCategoryControls{grid-template-columns:1fr}}
- `;document.head.appendChild(css);
- const obs=new MutationObserver(install);obs.observe(document.documentElement,{childList:true,subtree:true});
- let n=0;const t=setInterval(()=>{install();if(++n>40)clearInterval(t)},300);
- document.addEventListener('DOMContentLoaded',install);install();
-})();
-</script>
 
 
 <script id="odc-quiz-actions-and-pdf-loading-final">
@@ -4124,6 +3917,80 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   #adminPanel .quiz-admin-item .muted{display:block}
   @media(max-width:620px){#adminPanel .odc-quiz-row-actions button{flex:1 1 42%}}
  `;document.head.appendChild(css);
+})();
+</script>
+
+
+<script id="odc-quiz-admin-stable-controls">
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const isAdmin=()=>!!(window.profile&&window.profile.role==='admin');
+ const esc=v=>typeof window.escapeHtml==='function'?window.escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let installing=false;
+ function style(){
+  if($('odcQuizStableCss'))return;
+  const st=document.createElement('style');st.id='odcQuizStableCss';st.textContent=`
+   #odcFocusedAdminWorkspace #quizCategoryAdmin,#adminAdditions #quizCategoryAdmin{display:block!important;visibility:visible!important;}
+   #odcFocusedAdminWorkspace .odc-quiz-admin-section-title{margin:18px 0 8px;padding:10px 12px;background:#f4f7fc;border-left:4px solid #477bc5;border-radius:8px;color:#173e78;font-size:17px}
+   #odcQuizSeparateCategoryControls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+   .odc-quiz-add-box{background:#fff;border:1px solid #dce5f0;border-radius:11px;padding:12px;min-width:0}
+   .odc-quiz-add-box h4{margin:0 0 9px;color:#173e78}.odc-quiz-add-box label{display:block;margin:8px 0 4px}
+   .odc-quiz-add-box input,.odc-quiz-add-box select{width:100%;max-width:100%;box-sizing:border-box}
+   .odc-quiz-category-admin-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+   .odc-quiz-category-admin-actions,.odc-quiz-row-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+   .odc-quiz-row-actions button{margin:0}
+   @media(max-width:620px){#odcQuizSeparateCategoryControls{grid-template-columns:1fr}}
+  `;document.head.appendChild(st);
+ }
+ function addCategoryDeleteButtons(){
+  const host=$('quizCategoryAdminList');if(!host||!isAdmin())return;
+  host.querySelectorAll('.odc-quiz-category-admin-row').forEach(row=>{
+   if(row.querySelector('[data-odc-cat-delete]'))return;
+   const rename=row.querySelector('button[onclick*="quizRenameCategory"]');
+   const m=rename?.getAttribute('onclick')?.match(/quizRenameCategory\('([^']+)'\)/);if(!m)return;
+   let actions=row.querySelector('.odc-quiz-category-admin-actions');if(!actions){actions=document.createElement('div');actions.className='odc-quiz-category-admin-actions';row.appendChild(actions);}
+   const b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Delete';b.dataset.odcCatDelete=m[1];
+   b.addEventListener('click',()=>deleteCategory(m[1]));actions.appendChild(b);
+  });
+ }
+ async function deleteCategory(id){
+  if(!isAdmin())return;
+  const {data:cat,error}=await db.from('odc_quiz_categories').select('id,name,parent_id').eq('id',id).maybeSingle();
+  if(error)return alert('Category check failed: '+error.message);if(!cat)return;
+  const {count:children,error:ce}=await db.from('odc_quiz_categories').select('id',{count:'exact',head:true}).eq('parent_id',id);
+  if(ce)return alert(ce.message);if(children)return alert('Pehle is parent category ki subcategories delete ya move karo.');
+  const field=cat.parent_id?'subcategory_id':'category_id';
+  const {count:used,error:ue}=await db.from('computer_quizzes').select('id',{count:'exact',head:true}).eq(field,id);
+  if(ue)return alert(ue.message);if(used)return alert('Is category ko pehle quizzes se hatao. Koi quiz ya result delete nahi hoga.');
+  if(!confirm('“'+cat.name+'” category delete karni hai?'))return;
+  const {error:de}=await db.from('odc_quiz_categories').delete().eq('id',id);if(de)return alert(de.message);
+  await window.loadQuizCategories?.();await window.loadAdminQuizList?.();
+ }
+ function installCategoryControls(){
+  const manager=$('quizCategoryAdmin');if(!manager||manager.dataset.odcStableControls==='1')return;
+  const oldName=$('quizNewCategoryName'),oldParent=$('quizNewCategoryParent');if(!oldName||!oldParent)return;
+  const oldWrap=oldName.closest('.grid')||oldName.parentElement?.parentElement;
+  const ui=document.createElement('div');ui.id='odcQuizSeparateCategoryControls';ui.innerHTML=`
+   <div class="odc-quiz-add-box"><h4>Add Parent Category</h4><label for="odcQuizMainName">Parent Category Name</label><input id="odcQuizMainName" maxlength="80" placeholder="Enter parent category"><button type="button" id="odcQuizAddMain">＋ Add Parent Category</button></div>
+   <div class="odc-quiz-add-box"><h4>Add Subcategory</h4><label for="odcQuizSubParent">Select Parent Category</label><select id="odcQuizSubParent"><option value="">Choose parent category</option></select><label for="odcQuizSubName">Subcategory Name</label><input id="odcQuizSubName" maxlength="80" placeholder="Enter subcategory"><button type="button" id="odcQuizAddSub">＋ Add Subcategory</button></div>`;
+  if(oldWrap)oldWrap.replaceWith(ui);else manager.insertBefore(ui,manager.firstChild);
+  const stash=document.createElement('div');stash.hidden=true;stash.append(oldName,oldParent);manager.appendChild(stash);
+  manager.dataset.odcStableControls='1';
+  const refresh=()=>{const src=$('quizAdminCategorySelect'),sel=$('odcQuizSubParent');if(!sel)return;const prev=sel.value;sel.innerHTML='<option value="">Choose parent category</option>'+(src?[...src.options].filter(o=>o.value).map(o=>`<option value="${esc(o.value)}">${esc(o.textContent)}</option>`).join(''):'');if([...sel.options].some(o=>o.value===prev))sel.value=prev;};
+  $('odcQuizAddMain').addEventListener('click',async()=>{const name=$('odcQuizMainName').value.trim();if(!name)return alert('Parent category ka naam likho.');oldName.value=name;oldParent.value='';await window.quizAddCategory();$('odcQuizMainName').value='';refresh();});
+  $('odcQuizAddSub').addEventListener('click',async()=>{const name=$('odcQuizSubName').value.trim(),parent=$('odcQuizSubParent').value;if(!parent)return alert('Pehle parent category select karo.');if(!name)return alert('Subcategory ka naam likho.');oldName.value=name;oldParent.value=parent;await window.quizAddCategory();$('odcQuizSubName').value='';refresh();});
+  manager._odcRefreshStableParents=refresh;
+ }
+ function addSectionTitles(){
+  const manager=$('quizCategoryAdmin'),title=$('quizAdminTitle'),list=$('quizAdminList');
+  if(manager&&!$('odcQuizCategoryHeading')){const h=document.createElement('h3');h.id='odcQuizCategoryHeading';h.className='odc-quiz-admin-section-title';h.textContent='📂 Category & Subcategory Management';manager.before(h);}
+  if(title&&!$('odcQuizFormHeading')){const h=document.createElement('h3');h.id='odcQuizFormHeading';h.className='odc-quiz-admin-section-title';h.textContent='＋ Add New Quiz / Edit Quiz';title.before(h);}
+  if(list&&!$('odcQuizListHeading')){const h=document.createElement('h3');h.id='odcQuizListHeading';h.className='odc-quiz-admin-section-title';list.before(h);}
+ }
+ function run(){if(installing||!isAdmin())return;installing=true;try{style();installCategoryControls();addSectionTitles();addCategoryDeleteButtons();$('quizCategoryAdmin')?._odcRefreshStableParents?.();}finally{installing=false;}}
+ const obs=new MutationObserver(()=>run());obs.observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('DOMContentLoaded',run);let tries=0;const timer=setInterval(()=>{run();if(++tries>50)clearInterval(timer);},400);run();
 })();
 </script>
 
