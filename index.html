@@ -2733,8 +2733,9 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
       [...extra.children].forEach(node=>{
         if(node.tagName==='H3'){
           const title=node.textContent.toLowerCase();
-          current=title.includes('registered profiles')?'students':
-            (title.includes('important study material')||title.includes('uploaded pdf'))?'pdf':'quiz';
+          current=title.includes('registered profiles')||title.includes('student profiles')?'students':
+            (title.includes('important study material')||title.includes('uploaded pdf')||title.includes('pdf categor')||title.includes('manage pdf'))?'pdf':
+            (title.includes('computer quiz')||title.includes('quiz management'))?'quiz':null;
         }
         if(current) extraBuckets[current].push(node);
       });
@@ -2962,11 +2963,28 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
         else if(key==='quiz') target=subButtons.find(function(b){return /quiz management/i.test(b.textContent);});
         else if(key==='pdf') target=subButtons.find(function(b){return /pdf management/i.test(b.textContent);});
         if(target && !target.classList.contains('active')) target.click();
-        (target||mainButton||p).scrollIntoView({behavior:'smooth',block:'start'});
+        // Focus the selected module only. Do not leave the other admin menus visible inside it.
+        setTimeout(function(){
+          var pane=target&&target.closest('.odc-simple-sub-pane');
+          if(!pane)return;
+          p.querySelectorAll('.odc-simple-main-nav,.odc-simple-sub-nav').forEach(function(n){n.style.display='none';});
+          p.querySelectorAll('.odc-simple-sub-pane').forEach(function(n){if(n!==pane)n.classList.add('hidden');});
+          pane.classList.remove('hidden');
+          var back=p.querySelector('#odcFocusedModuleBack');
+          if(!back){back=document.createElement('button');back.id='odcFocusedModuleBack';back.type='button';back.className='secondary';back.textContent='← Back to Admin Menu';back.style.margin='8px 0 14px';back.onclick=function(){window.odcOpenAdminAccess();};}
+          var title=p.querySelector(':scope > h2');
+          if(title&&title.nextElementSibling!==back)title.insertAdjacentElement('afterend',back);
+          pane.scrollIntoView({behavior:'smooth',block:'start'});
+        },60);
       },80);
     },100);
   }
-  window.odcOpenAdminAccess=function(){if(!isAdmin())return;showOnly(ensurePanel());};
+  window.odcOpenAdminAccess=function(){
+    if(!isAdmin())return;
+    var p=document.getElementById('adminPanel');
+    if(p){p.querySelectorAll('.odc-simple-main-nav,.odc-simple-sub-nav').forEach(function(n){n.style.display='';});p.querySelectorAll('.odc-simple-sub-pane').forEach(function(n){n.classList.add('hidden');});var b=p.querySelector('#odcFocusedModuleBack');if(b)b.remove();}
+    showOnly(ensurePanel());
+  };
   window.showPanel=function(name){
     if(name==='admin'||name==='adminHome'){window.odcOpenAdminAccess();return;}
     if(typeof originalShow==='function')return originalShow.apply(this,arguments);
@@ -3714,4 +3732,96 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  document.addEventListener('DOMContentLoaded',()=>{if(admin()){loadCats().then(()=>{fillCatSelects();renderCatAdmin();}).catch(e=>console.warn('PDF category load:',e.message));}});
 })();
 </script>
+<script id="odc-admin-quiz-pdf-isolated-fix">
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  let activeKey=null, moved=[];
+  function app(){return $('app');}
+  function ensureWorkspace(){
+    let w=$('odcFocusedAdminWorkspace');
+    if(!w){w=document.createElement('section');w.id='odcFocusedAdminWorkspace';w.className='card hidden';w.style.display='none';app()?.appendChild(w);}
+    return w;
+  }
+  function findNodes(key){
+    const host=$('adminAdditions'); if(!host)return [];
+    const kids=[...host.children];
+    let start=-1,end=kids.length;
+    for(let i=0;i<kids.length;i++){
+      const t=kids[i].tagName==='H3'?(kids[i].textContent||'').toLowerCase():'';
+      if(start<0 && (key==='quiz'?t.includes('computer quiz management'):t.includes('important study material'))){start=i;continue;}
+      if(start>=0 && key==='quiz' && t.includes('registered profiles')){end=i;break;}
+    }
+    return start<0?[]:kids.slice(start,end);
+  }
+  function hideAppExcept(el){
+    const a=app();if(!a)return;
+    [...a.children].forEach(n=>{if(n.nodeType===1 && n.tagName==='SECTION'){n.classList.add('hidden');n.style.display='none';}});
+    el.classList.remove('hidden');el.style.display='block';
+    window.scrollTo(0,0);
+  }
+  async function openModule(key){
+    const w=ensureWorkspace();
+    if(activeKey)restoreNodes();
+    const nodes=findNodes(key);
+    w.innerHTML='';
+    const head=document.createElement('div');head.className='odc-focused-admin-head';
+    const title=document.createElement('h2');title.textContent=key==='quiz'?'📝 Quiz Management':'📚 PDF Library Management';
+    const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='← Back to Admin Menu';back.addEventListener('click',closeModule);
+    head.append(title,back);w.appendChild(head);
+    const content=document.createElement('div');content.id='odcFocusedAdminContent';w.appendChild(content);
+    moved=[];
+    nodes.forEach(node=>{
+      const marker=document.createComment('odc-admin-original-position');
+      node.parentNode.insertBefore(marker,node);
+      moved.push({node,marker});
+      node.classList.remove('hidden');
+      content.appendChild(node);
+    });
+    activeKey=key;
+    hideAppExcept(w);
+    if(!nodes.length){content.innerHTML='<div class="status bad">The '+(key==='quiz'?'Quiz Management':'PDF Library')+' controls were not found in this HTML version.</div>';return;}
+    if(key==='quiz'){
+      if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length&&typeof window.addQuizQuestionEditor==='function')window.addQuizQuestionEditor();
+      if(typeof window.loadAdminQuizList==='function')await window.loadAdminQuizList();
+    }else{
+      // Keep the upload form visible even if Supabase category setup needs attention.
+      if(typeof window.loadAdminPdfs==='function')await window.loadAdminPdfs();
+      else if(typeof window.loadPdfLibrary==='function')await window.loadPdfLibrary();
+    }
+    window.scrollTo(0,0);
+  }
+  function restoreNodes(){
+    [...moved].reverse().forEach(({node,marker})=>{if(marker.parentNode){marker.parentNode.insertBefore(node,marker);marker.remove();}});
+    moved=[];activeKey=null;
+  }
+  function closeModule(){
+    restoreNodes();
+    const w=$('odcFocusedAdminWorkspace');if(w){w.classList.add('hidden');w.style.display='none';w.innerHTML='';}
+    if(typeof window.odcOpenAdminAccess==='function')window.odcOpenAdminAccess();
+    else {const p=$('adminPanel');if(p){p.classList.remove('hidden');p.style.display='block';}}
+  }
+  document.addEventListener('click',function(e){
+    const b=e.target.closest('[data-admin-destination]');if(!b)return;
+    const key=b.dataset.adminDestination;if(key!=='quiz'&&key!=='pdf')return;
+    if(!(window.profile&&window.profile.role==='admin'))return;
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    openModule(key).catch(err=>{console.error('Focused admin module error:',err);const c=$('odcFocusedAdminContent');if(c)c.insertAdjacentHTML('afterbegin','<div class="status bad">Could not open this admin section: '+String(err.message||err)+'</div>');});
+  },true);
+  // PDF Library uses one combined catalogue; remove only its old top Free/Paid selector.
+  function hidePdfModeBar(){const bar=document.querySelector('#pdfPanel [data-odc-controls="pdf"]');if(bar)bar.style.display='none';}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hidePdfModeBar);else hidePdfModeBar();
+  new MutationObserver(hidePdfModeBar).observe(document.documentElement,{childList:true,subtree:true});
+  const style=document.createElement('style');style.textContent=`
+    #odcFocusedAdminWorkspace{width:100%;max-width:1200px;margin:14px auto;padding:clamp(14px,2vw,24px);box-sizing:border-box}
+    #odcFocusedAdminWorkspace .odc-focused-admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #dbe3ee}
+    #odcFocusedAdminWorkspace .odc-focused-admin-head h2{margin:0}
+    #odcFocusedAdminContent{width:100%;min-width:0}
+    #odcFocusedAdminContent>h3{margin-top:16px}
+    #odcFocusedAdminContent input,#odcFocusedAdminContent select,#odcFocusedAdminContent textarea{max-width:100%;box-sizing:border-box}
+    #pdfPanel [data-odc-controls="pdf"]{display:none!important}
+  `;document.head.appendChild(style);
+})();
+</script>
+
 </body></html>
