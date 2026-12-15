@@ -441,7 +441,7 @@ function showPanel(name){
    setExerciseCollection(['pitman','kailash','general','legal'].includes(sub)?sub:'pitman');
  }
  if(name==='typing'){showTypingSubsection('test');loadTypingPassages().then(()=>{$('passageSelect').onchange=()=>{resetTypingTest();selectTypingPassage();};}).catch(e=>showMessage('typingResult',e.message,'bad'));}
- if(name==='quiz'){loadQuizzes();}if(name==='pdf'){loadPdfLibrary();}if($('adminAdditions'))$('adminAdditions').classList.toggle('hidden',name!=='admin'||profile?.role!=='admin');if(name==='admin'&&profile?.role==='admin'){loadAdminExercises();loadAdminTyping();loadAdminEnglishTyping();loadKailashVolumes(true);loadAdminQuizList();loadAdminUsers();loadAdminPdfs();if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length){quizBuilderCount=0;addQuizQuestionEditor();}}
+ if(name==='quiz'){loadQuizzes();}if(name==='pdf'){loadPdfLibrary();}if($('adminAdditions'))$('adminAdditions').classList.toggle('hidden',name!=='admin'||profile?.role!=='admin');if(name==='admin'&&profile?.role==='admin'){loadAdminExercises();loadAdminTyping();loadAdminEnglishTyping();loadKailashVolumes(true);loadAdminQuizList();loadAdminUsers();loadAdminPdfs();if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length){quizBuilderCount=0;}}
  scrollToOpenedContent(name+'Panel');
 }
 async function loadExercises(){const {data,error}=await db.from('exercises').select('*').eq('published',true).order('created_at',{ascending:false});if(error){$('exerciseList').textContent=error.message;scrollToOpenedContent('exerciseList');return;}$('exerciseList').innerHTML='';if(!data?.length){$('exerciseList').innerHTML='<p class="muted">No shorthand exercises have been added yet.</p>';scrollToOpenedContent('exerciseList');return;}data.forEach(x=>{const d=document.createElement('div');d.className='exercise';d.innerHTML=`<h3>${escapeHtml(x.title)}</h3><p class="muted">Pitman shorthand exercise</p><button>Open Exercise</button>`;d.querySelector('button').onclick=()=>openExercise(x);$('exerciseList').appendChild(d);});scrollToOpenedContent('exerciseList');}
@@ -618,7 +618,7 @@ async function submitQuiz(auto=false){
  // Persist into the existing results table; no new result table and no existing rows overwritten.
  if(currentUser){const payload={user_id:currentUser.id,practice_type:'computer_quiz',accuracy:percent,details:{quiz_id:activeQuiz.id,quiz_title:activeQuiz.title,score,total_questions:total,wrong,attempted,unattempted,answers,auto_submitted:!!auto}};const {error}=await db.from('results').insert(payload);if(error){console.error('Quiz result save failed:',error.message);$('quizResult').insertAdjacentHTML('beforeend',`<div class="status bad">Your result is displayed, but it could not be saved to your account: ${escapeHtml(error.message)}</div>`);}}
 }
-function adminCancelQuizEdit(){editingQuizId=null;$('quizAdminTitle').value='';$('quizAdminDuration').value='10';$('quizQuestionBuilder').innerHTML='';quizBuilderCount=0;addQuizQuestionEditor();$('quizSaveButton').textContent='Save Quiz';$('quizCancelEditButton')?.classList.add('hidden');}
+function adminCancelQuizEdit(){editingQuizId=null;$('quizAdminTitle').value='';$('quizAdminDuration').value='10';$('quizQuestionBuilder').innerHTML='';quizBuilderCount=0;$('quizSaveButton').textContent='Save Quiz';$('quizCancelEditButton')?.classList.add('hidden');}
 async function adminEditQuiz(id){if(profile?.role!=='admin')return alert('Admin access required.');const {data,error}=await db.from('computer_quizzes').select('id,title,duration_minutes,questions').eq('id',id).single();if(error)return alert('Could not open quiz: '+error.message);let questions;try{questions=typeof data.questions==='string'?JSON.parse(data.questions):data.questions;}catch(e){return alert('Quiz questions data is invalid.');}if(!Array.isArray(questions)||!questions.length)return alert('This quiz has no editable questions.');editingQuizId=id;$('quizAdminTitle').value=data.title||'';$('quizAdminDuration').value=Number(data.duration_minutes)||10;$('quizQuestionBuilder').innerHTML='';quizBuilderCount=0;questions.forEach(q=>addQuizQuestionEditor(q.question||'',Array.isArray(q.options)?q.options:['','','',''],Number(q.answer)||0));$('quizSaveButton').textContent='Update Quiz';$('quizCancelEditButton')?.classList.remove('hidden');$('quizAdminTitle').scrollIntoView({behavior:'smooth',block:'center'});}
 async function adminSaveQuiz(){if(profile?.role!=='admin')return alert('Admin access required.');const title=$('quizAdminTitle').value.trim(),duration=Number($('quizAdminDuration').value),questions=readQuizBuilder();if(!title||!Number.isFinite(duration)||duration<1||!questions.length)return alert('Enter quiz title, duration and at least one question.');for(let i=0;i<questions.length;i++){const q=questions[i];if(!q.question||q.options.length!==4||q.options.some(x=>!x))return alert(`Question ${i+1}: enter the question and all four options.`);if(!Number.isInteger(q.answer)||q.answer<0||q.answer>3)return alert(`Question ${i+1}: choose a correct answer.`);}const payload={title,duration_minutes:duration,questions,published:true,is_paid:!!document.getElementById('odcPaidQuiz')?.checked};const result=editingQuizId?await db.from('computer_quizzes').update(payload).eq('id',editingQuizId):await db.from('computer_quizzes').insert({...payload,created_by:currentUser.id,is_paid:!!document.getElementById('odcPaidQuiz')?.checked});if(result.error)return alert((editingQuizId?'Could not update quiz: ':'Could not save quiz: ')+result.error.message);const wasEditing=!!editingQuizId;adminCancelQuizEdit();if(document.getElementById('odcPaidQuiz'))document.getElementById('odcPaidQuiz').checked=false;alert(wasEditing?'Quiz updated successfully.':'Quiz saved successfully.');await loadAdminQuizList();await loadQuizzes();}
 async function loadAdminQuizList(){const box=$('quizAdminList');if(!box||profile?.role!=='admin')return;const {data,error}=await db.from('computer_quizzes').select('*').order('created_at',{ascending:false});box.innerHTML=error?escapeHtml(error.message):(data||[]).map(q=>`<div class="quiz-admin-item"><b>${escapeHtml(q.title)}</b> (${Number(q.duration_minutes)||10} min) <button type="button" class="secondary" onclick="adminEditQuiz('${q.id}')">Edit</button> <button type="button" class="secondary" onclick="adminDeleteQuiz('${q.id}')">Delete</button></div>`).join('')||'No tests yet.';}
@@ -2592,7 +2592,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
  const $=id=>document.getElementById(id);
  const esc=s=>(typeof escapeHtml==='function'?escapeHtml(String(s??'')):String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
  const dbx=()=>window.db||window.supabaseClient||db;
- const isAdmin=()=>window.profile?.role==='admin';
+ const isAdmin=()=>typeof profile!=='undefined'&&profile?.role==='admin';
  let categories=[],dictations=[],active=null,editingId=null,timerId=null,elapsed=0,startedAt=0,paused=false,speed=1;
  const AUDIO_BUCKET='odc-audio-dictations',PDF_BUCKET='odc-audio-dictation-pdfs';
  function confirmAction(message){return window.confirm(message);}
@@ -2820,7 +2820,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
           setTimeout(()=>{
             try{
               if(key==='quiz'){
-                if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length&&typeof window.addQuizQuestionEditor==='function')window.addQuizQuestionEditor();
+                if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length){/* question form opens only when admin clicks Add Question */}
                 if(typeof window.loadAdminQuizList==='function')window.loadAdminQuizList();
               }
               if(key==='students'&&typeof window.loadAdminUsers==='function')window.loadAdminUsers();
@@ -3627,6 +3627,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function fillAdminSubcategory(){const cat=$q('quizAdminCategorySelect')?.value||'',el=$q('quizAdminSubcategorySelect');if(!el)return;const old=el.value;const subs=quizCats.filter(c=>c.is_active&&c.parent_id===cat);el.innerHTML='<option value="">No subcategory</option>'+subs.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join('');if(subs.some(c=>c.id===old))el.value=old;}
  function fillStudentSubcategory(){const cat=$q('quizStudentCategory')?.value||'all',el=$q('quizStudentSubcategory');if(!el)return;const old=el.value;const subs=quizCats.filter(c=>c.is_active&&c.parent_id===cat);el.innerHTML='<option value="all">All Subcategories</option>'+subs.map(c=>`<option value="${c.id}">${safe(c.name)}</option>`).join('');if(subs.some(c=>c.id===old))el.value=old;else el.value='all';}
  async function loadQuizCategories(){const {data,error}=await db.from('odc_quiz_categories').select('*').order('sort_order',{ascending:true}).order('name',{ascending:true});if(error){console.warn('Quiz categories:',error.message);quizCats=[];}else quizCats=data||[];updateCategorySelects();}
+ window.loadQuizCategories=loadQuizCategories;
  function renderCategoryAdmin(){const box=$q('quizCategoryAdminList');if(!box||!isAdmin())return;const mains=quizCats.filter(c=>!c.parent_id);box.innerHTML=mains.map(c=>`<div class="odc-quiz-category-admin-row"><div><b>${safe(c.name)}</b> <small>${c.is_active?'Active':'Hidden'}</small></div><div class="odc-quiz-category-admin-actions"><button type="button" class="secondary" onclick="quizRenameCategory('${c.id}')">Rename</button><button type="button" class="secondary" onclick="quizToggleCategory('${c.id}')">${c.is_active?'Hide':'Show'}</button></div></div>${quizCats.filter(x=>x.parent_id===c.id).map(x=>`<div class="odc-quiz-category-admin-row" style="padding-left:22px"><div>↳ ${safe(x.name)} <small>${x.is_active?'Active':'Hidden'}</small></div><div class="odc-quiz-category-admin-actions"><button type="button" class="secondary" onclick="quizRenameCategory('${x.id}')">Rename</button><button type="button" class="secondary" onclick="quizToggleCategory('${x.id}')">${x.is_active?'Hide':'Show'}</button></div></div>`).join('')}`).join('')||'<p class="muted">No categories yet. Add a main category above.</p>';}
  window.quizAddCategory=async function(){if(!isAdmin())return alert('Admin access required.');const name=$q('quizNewCategoryName')?.value.trim(),parent=$q('quizNewCategoryParent')?.value||null;if(!name)return alert('Enter category name.');if(parent&&!quizCats.some(c=>c.id===parent&&!c.parent_id))return alert('Choose a valid main category.');const {error}=await db.from('odc_quiz_categories').insert({name,parent_id:parent,sort_order:quizCats.length,is_active:true});if(error)return alert('Could not add category: '+error.message);$q('quizNewCategoryName').value='';await loadQuizCategories();};
  window.quizRenameCategory=async function(id){if(!isAdmin())return;const row=quizCats.find(c=>c.id===id);if(!row)return;const name=prompt('Enter new name:',row.name);if(name===null)return;if(!name.trim())return alert('Name cannot be blank.');if(!confirm('Rename this category/subcategory?'))return;const {error}=await db.from('odc_quiz_categories').update({name:name.trim(),updated_at:new Date().toISOString()}).eq('id',id);if(error)alert(error.message);else await loadQuizCategories();};
@@ -3641,7 +3642,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.submitQuiz=async function(auto=false){if(!activeQuiz||activeQuiz.submitted)return;activeQuiz.submitted=true;clearInterval(quizTimerHandle);quizTimerHandle=null;let score=0,attempted=0,answers=[],review=[];activeQuiz.questions.forEach((q,i)=>{const selected=document.querySelector(`input[name="quizq${i}"]:checked`),val=selected?Number(selected.value):-1,correct=Number(q.answer),ok=val===correct;if(val>=0)attempted++;if(ok)score++;const answer={question:String(q.question||''),selected_index:val,selected_answer:val>=0?String(q.options?.[val]??''):'Not answered',correct_index:correct,correct_answer:String(q.options?.[correct]??'Not set'),is_correct:ok,original_question_index:activeQuiz.questionOrder[i]};answers.push(answer);const cls=ok?'odc-review-correct':val<0?'odc-review-unanswered':'odc-review-wrong';review.push(`<div class="quiz-question ${cls}"><b>${i+1}. ${safe(q.question||'')}</b><p><strong>Your answer:</strong> ${val>=0?safe(q.options?.[val]??''):'Not answered'}</p><p><strong>Correct answer:</strong> ${safe(q.options?.[correct]??'Not set')}</p><p>${ok?'✓ Correct':val<0?'⚠ Not attempted':'✗ Incorrect'}</p></div>`);});const total=activeQuiz.questions.length,wrong=attempted-score,unattempted=total-attempted,percent=total?Math.round(score*100/total):0;quizResultData={score,total,wrong,attempted,unattempted,percent,auto,answers,title:activeQuiz.title};quizReviewHtml='<h3>'+safe(activeQuiz.title)+' — Answer Review</h3><p class="muted">Green = correct · Red = incorrect · Yellow = not attempted</p>'+review.join('');$q('quizQuestions').querySelectorAll('input').forEach(x=>x.disabled=true);if($q('quizSubmit'))$q('quizSubmit').disabled=true;if($q('quizSubmitBottom'))$q('quizSubmitBottom').disabled=true;$q('quizResultSummary').innerHTML=`<div class="status ${percent>=50?'good':'info'}"><b>${auto?'Quiz Auto-Submitted':'Quiz Submitted'}</b><div class="odc-quiz-summary"><div class="odc-quiz-summary-card"><small>Score</small><strong>${score}/${total}</strong></div><div class="odc-quiz-summary-card"><small>Accuracy</small><strong>${percent}%</strong></div><div class="odc-quiz-summary-card"><small>Attempted</small><strong>${attempted}/${total}</strong></div><div class="odc-quiz-summary-card"><small>Correct</small><strong>${score}</strong></div><div class="odc-quiz-summary-card"><small>Incorrect</small><strong>${wrong}</strong></div><div class="odc-quiz-summary-card"><small>Unattempted</small><strong>${unattempted}</strong></div></div><div class="odc-quiz-result-actions"><button type="button" onclick="quizShowAnswers()">Show Answers</button><button type="button" class="secondary" onclick="quizResultBack()">Back to Tests</button></div></div>`;$q('quizReviewContent').innerHTML=quizReviewHtml;showQuizPage('result');if(currentUser){const payload={user_id:currentUser.id,practice_type:'computer_quiz',accuracy:percent,details:{activity_type:'computer_quiz',quiz_id:activeQuiz.id,quiz_title:activeQuiz.title,score,total_questions:total,wrong,attempted,unattempted,answers,question_order:activeQuiz.questionOrder,auto_submitted:!!auto,attempt_id:activeQuiz.attemptId}};const {data,error}=await db.from('results').insert(payload).select('id').single();if(error){console.error('Quiz result save failed:',error.message);$q('quizResultSummary').insertAdjacentHTML('beforeend',`<div class="status bad">Result shown, but could not be saved: ${safe(error.message)}</div>`);}else quizResultRowId=data?.id||null;}activeQuiz.submitted=true;};
  window.quizShowAnswers=function(){showQuizPage('review');};
  window.openStoredQuizReview=async function(resultId){const {data,error}=await db.from('results').select('*').eq('id',resultId).single();if(error)return alert(error.message);const d=data.details||{};const ans=Array.isArray(d.answers)?d.answers:[];if(!ans.length)return alert('Detailed answers are not available for this attempt.');quizResultData={title:d.quiz_title||'Quiz',score:d.score,total:d.total_questions,percent:data.accuracy,attempted:d.attempted,wrong:d.wrong,unattempted:d.unattempted};quizReviewHtml='<h3>'+safe(d.quiz_title||'Quiz')+' — Answer Review</h3>'+ans.map((a,i)=>`<div class="quiz-question ${a.is_correct?'odc-review-correct':a.selected_index<0?'odc-review-unanswered':'odc-review-wrong'}"><b>${i+1}. ${safe(a.question)}</b><p><strong>Your answer:</strong> ${safe(a.selected_answer)}</p><p><strong>Correct answer:</strong> ${safe(a.correct_answer)}</p><p>${a.is_correct?'✓ Correct':a.selected_index<0?'⚠ Not attempted':'✗ Incorrect'}</p></div>`).join('');ensureQuizPages();$q('quizResultSummary').innerHTML=`<div class="status"><b>${safe(d.quiz_title||'Quiz')}</b><div class="odc-quiz-summary"><div class="odc-quiz-summary-card"><small>Score</small><strong>${safe(d.score)}/${safe(d.total_questions)}</strong></div><div class="odc-quiz-summary-card"><small>Accuracy</small><strong>${safe(data.accuracy)}%</strong></div><div class="odc-quiz-summary-card"><small>Attempted</small><strong>${safe(d.attempted)}</strong></div></div><button type="button" onclick="quizShowAnswers()">Show Answers</button></div>`;$q('quizReviewContent').innerHTML=quizReviewHtml;if(typeof originalShowPanel==='function')originalShowPanel('quiz');showQuizPage('result');};
- window.adminCancelQuizEdit=function(){editingQuizId=null;$q('quizAdminTitle').value='';$q('quizAdminDuration').value='10';$q('quizQuestionBuilder').innerHTML='';quizBuilderCount=0;addQuizQuestionEditor();$q('quizSaveButton').textContent='Save Quiz';$q('quizCancelEditButton')?.classList.add('hidden');if($q('odcPaidQuiz'))$q('odcPaidQuiz').checked=false;if($q('quizAdminCategorySelect'))$q('quizAdminCategorySelect').value='';fillAdminSubcategory();};
+ window.adminCancelQuizEdit=function(){editingQuizId=null;$q('quizAdminTitle').value='';$q('quizAdminDuration').value='10';$q('quizQuestionBuilder').innerHTML='';quizBuilderCount=0;$q('quizSaveButton').textContent='Save Quiz';$q('quizCancelEditButton')?.classList.add('hidden');if($q('odcPaidQuiz'))$q('odcPaidQuiz').checked=false;if($q('quizAdminCategorySelect'))$q('quizAdminCategorySelect').value='';fillAdminSubcategory();};
  window.adminEditQuiz=async function(id){if(!isAdmin())return alert('Admin access required.');const {data,error}=await db.from('computer_quizzes').select('*').eq('id',id).single();if(error)return alert('Could not open quiz: '+error.message);let qs;try{qs=typeof data.questions==='string'?JSON.parse(data.questions):data.questions;}catch(e){return alert('Quiz questions data is invalid.');}editingQuizId=id;$q('quizAdminTitle').value=data.title||'';$q('quizAdminDuration').value=Number(data.duration_minutes)||10;$q('quizQuestionBuilder').innerHTML='';quizBuilderCount=0;(qs||[]).forEach(q=>addQuizQuestionEditor(q.question||'',Array.isArray(q.options)?q.options:['','','',''],Number(q.answer)||0));$q('quizAdminCategorySelect').value=data.category_id||'';fillAdminSubcategory();$q('quizAdminSubcategorySelect').value=data.subcategory_id||'';$q('odcPaidQuiz').checked=!!data.is_paid;$q('quizSaveButton').textContent='Update Quiz';$q('quizCancelEditButton')?.classList.remove('hidden');$q('quizAdminTitle').scrollIntoView({behavior:'smooth',block:'center'});};
  window.adminSaveQuiz=async function(){if(!isAdmin())return alert('Admin access required.');const title=$q('quizAdminTitle').value.trim(),duration=Number($q('quizAdminDuration').value),questions=readQuizBuilder(),category_id=$q('quizAdminCategorySelect').value||null,subcategory_id=$q('quizAdminSubcategorySelect').value||null,is_paid=!!$q('odcPaidQuiz').checked;if(!title||!Number.isFinite(duration)||duration<1||!questions.length||!category_id)return alert('Enter quiz title, duration, at least one question and select a category.');if(subcategory_id&&!quizCats.some(c=>c.id===subcategory_id&&c.parent_id===category_id))return alert('Select a subcategory belonging to the chosen category.');for(let i=0;i<questions.length;i++){const q=questions[i];if(!q.question||q.options.length!==4||q.options.some(x=>!x))return alert(`Question ${i+1}: enter the question and all four options.`);if(!Number.isInteger(q.answer)||q.answer<0||q.answer>3)return alert(`Question ${i+1}: choose a correct answer.`);}const main=quizCats.find(c=>c.id===category_id);const payload={title,duration_minutes:duration,questions,published:true,category_id,subcategory_id,is_paid,category:main?.name||'General'};const result=editingQuizId?await db.from('computer_quizzes').update(payload).eq('id',editingQuizId):await db.from('computer_quizzes').insert({...payload,created_by:currentUser.id});if(result.error)return alert('Could not save quiz: '+result.error.message);const wasEditing=!!editingQuizId;window.adminCancelQuizEdit();alert(wasEditing?'Quiz updated successfully.':'Quiz saved successfully.');await window.loadAdminQuizList();await window.loadQuizzes();};
  window.loadAdminQuizList=async function(){const box=$q('quizAdminList');if(!box||!isAdmin())return;const {data,error}=await db.from('computer_quizzes').select('*').order('created_at',{ascending:false});if(error){box.textContent=error.message;return;}box.innerHTML=(data||[]).map(q=>{const c=quizCats.find(x=>x.id===q.category_id),sc=quizCats.find(x=>x.id===q.subcategory_id);return `<div class="quiz-admin-item"><b>${safe(q.title)}</b> <span class="muted">(${Number(q.duration_minutes)||10} min · ${safe(c?.name||'General')}${sc?' / '+safe(sc.name):''} · ${q.is_paid?'🔒 Paid':'Free'})</span><div class="odc-quiz-result-actions"><button type="button" class="secondary" onclick="adminEditQuiz('${q.id}')">Edit</button><button type="button" class="secondary" onclick="adminDeleteQuiz('${q.id}')">Delete</button></div></div>`;}).join('')||'No tests yet.';};
@@ -3806,7 +3807,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     hideAppExcept(w);
     if(!nodes.length){content.innerHTML='<div class="status bad">The '+(key==='quiz'?'Quiz Management':'PDF Library')+' controls were not found in this HTML version.</div>';return;}
     if(key==='quiz'){
-      if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length&&typeof window.addQuizQuestionEditor==='function')window.addQuizQuestionEditor();
+      if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length){/* question form opens only when admin clicks Add Question */}
       if(typeof window.loadAdminQuizList==='function')await window.loadAdminQuizList();
     }else{
       // Keep the upload form visible even if Supabase category setup needs attention.
@@ -3848,4 +3849,122 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+<script id="odc-quiz-admin-friendly-layout">
+/* ODC Quiz Admin UX — additive presentation and safe category controls */
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const isAdmin=()=>typeof profile!=='undefined'&&profile?.role==='admin';
+ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let installed=false;
+ function addDeleteButtons(){
+  const list=$('quizCategoryAdminList'); if(!list||!isAdmin())return;
+  list.querySelectorAll('.odc-quiz-category-admin-row').forEach(row=>{
+   if(row.querySelector('[data-quiz-cat-delete]'))return;
+   const rename=row.querySelector('button[onclick*="quizRenameCategory"]');
+   const match=rename?.getAttribute('onclick')?.match(/quizRenameCategory\('([^']+)'\)/); if(!match)return;
+   const id=match[1],actions=row.querySelector('.odc-quiz-category-admin-actions'); if(!actions)return;
+   const b=document.createElement('button');b.type='button';b.className='danger';b.textContent='Delete';b.dataset.quizCatDelete=id;
+   b.addEventListener('click',()=>deleteCategory(id));actions.appendChild(b);
+  });
+ }
+ async function deleteCategory(id){
+  if(!isAdmin())return;
+  const {data:cat,error}=await db.from('odc_quiz_categories').select('id,name,parent_id').eq('id',id).maybeSingle();
+  if(error)return alert('Category could not be checked: '+error.message);if(!cat)return;
+  const {count:children,error:ce}=await db.from('odc_quiz_categories').select('id',{count:'exact',head:true}).eq('parent_id',id);
+  if(ce)return alert(ce.message);if(children)return alert('Is Parent Category ke andar Subcategories hain. Pehle unhe delete ya doosre Parent mein move karo.');
+  const field=cat.parent_id?'subcategory_id':'category_id';
+  const {count:used,error:ue}=await db.from('computer_quizzes').select('id',{count:'exact',head:true}).eq(field,id);
+  if(ue)return alert(ue.message);if(used)return alert(`Is category ka use ${used} quiz mein ho raha hai. Pehle un quizzes ki category change karo.`);
+  if(!confirm(`“${cat.name}” ko delete karna hai? Isse koi quiz/result delete nahi hoga.`))return;
+  const {error:de}=await db.from('odc_quiz_categories').delete().eq('id',id);if(de)return alert('Delete nahi hua: '+de.message);
+  if(typeof window.loadQuizCategories==='function')await window.loadQuizCategories();else location.reload();
+  if(typeof window.loadAdminQuizList==='function')await window.loadAdminQuizList();
+ }
+ function accordion(title,body,cls){const d=document.createElement('details');d.className='odc-quiz-accordion '+(cls||'');const s=document.createElement('summary');s.textContent=title;const c=document.createElement('div');c.className='odc-quiz-accordion-content';c.appendChild(body);d.append(s,c);return d;}
+ function arrange(){
+  const panel=$('quizPanel'),cat=$('quizCategoryAdmin'),title=$('quizAdminTitle'),builder=$('quizQuestionBuilder'),list=$('quizAdminList');
+  if(!panel||!isAdmin()||!cat||!title||!builder)return;
+  if(cat.dataset.odcAccordion==='1')return;
+  const root=cat.parentElement; if(!root)return;
+  // Category section: parent category + subcategory controls and existing tree.
+  const catWrap=document.createElement('div');
+  const catDetails=accordion('📂 Category Management — Add / Rename / Hide / Delete',catWrap,'');
+  catWrap.appendChild(cat);
+  cat.dataset.odcAccordion='1';
+  // Build one compact quiz form from the existing, already-wired controls.
+  const form=document.createElement('div');form.className='odc-quiz-form-grid';
+  let node=title.previousElementSibling;
+  if(node&&node.tagName==='LABEL')form.appendChild(node);
+  const formNodes=[title];
+  // Include title, category selectors, paid toggle, duration, question builder and action buttons.
+  let cur=title.nextElementSibling;
+  while(cur&&cur!==list){const next=cur.nextElementSibling;formNodes.push(cur);cur=next;}
+  formNodes.forEach(n=>{if(n&&n.parentElement)form.appendChild(n);});
+  const formDetails=accordion('＋ Add New Quiz / Edit Quiz',form,'odc-quiz-form-accordion');
+  const listDetails=list?accordion('📋 Manage Existing Quizzes',list,'odc-quiz-list-accordion'):null;
+  // Put the sections in a predictable order, without removing any unrelated nodes.
+  const anchor=catDetails;
+  root.insertBefore(catDetails,root.firstChild);
+  root.insertBefore(formDetails,catDetails.nextSibling);
+  if(listDetails)root.insertBefore(listDetails,formDetails.nextSibling);
+  // Clarify the parent selector label and category name field.
+  const nameLabel=cat.querySelector('label');if(nameLabel)nameLabel.textContent='New Category / Subcategory Name';
+  const parentLabel=cat.querySelector('#quizNewCategoryParent')?.parentElement?.querySelector('label');if(parentLabel)parentLabel.textContent='Parent Category (leave Main Category to add a parent)';
+  const parent=$('quizNewCategoryParent');if(parent){parent.title='Leave as Main Category to create a parent category; choose a parent to create a subcategory.';}
+  const add=cat.querySelector('button[onclick*="quizAddCategory"]');if(add)add.textContent='＋ Add Category / Subcategory';
+  const help=cat.querySelector('h4');if(help)help.textContent='Manage Parent Categories and Subcategories';
+  // Add clearer headings and card styles to existing quiz list items.
+  if(list){list.querySelectorAll('.quiz-admin-item').forEach((item,i)=>{
+   item.classList.add('odc-quiz-admin-card');
+   if(item.tagName.toLowerCase()==='details')return;
+   const titleText=item.querySelector('b')?.textContent||`Quiz ${i+1}`;
+   const d=document.createElement('details');d.className='odc-quiz-admin-card odc-quiz-existing-details';
+   const summary=document.createElement('summary');summary.textContent=titleText+' — View details / Edit';
+   const inner=document.createElement('div');inner.className='odc-quiz-existing-inner';
+   [...item.childNodes].forEach(n=>inner.appendChild(n));d.append(summary,inner);item.replaceWith(d);
+  });}
+  addDeleteButtons();
+  // Remove an empty auto-created question; a question is created only on button click.
+  if(builder&&!builder.querySelector('.qb-question,textarea'))builder.innerHTML='';
+ }
+ function style(){
+  if($('odcQuizAdminUxCss'))return;
+  const st=document.createElement('style');st.id='odcQuizAdminUxCss';st.textContent=`
+  #quizPanel .odc-quiz-accordion{border:1px solid #dbe4f0;border-radius:13px;background:#fff;margin:12px 0;overflow:hidden}
+  #quizPanel .odc-quiz-accordion>summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;color:#173e78;background:#f5f8fd;display:flex;align-items:center;gap:8px}
+  #quizPanel .odc-quiz-accordion>summary::-webkit-details-marker{display:none}
+  #quizPanel .odc-quiz-accordion>summary:after{content:'＋';margin-left:auto;font-size:19px}
+  #quizPanel .odc-quiz-accordion[open]>summary:after{content:'−'}
+  #quizPanel .odc-quiz-accordion-content{padding:14px}
+  #quizPanel .odc-quiz-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+  #quizPanel .odc-quiz-form-grid>#quizAdminTitle,#quizPanel .odc-quiz-form-grid>#quizQuestionBuilder,#quizPanel .odc-quiz-form-grid>h4,#quizPanel .odc-quiz-form-grid>button,#quizPanel .odc-quiz-form-grid>#quizAdminCategoryFields,#quizPanel .odc-quiz-form-grid>label.pdf-publish-toggle{grid-column:1/-1}
+  #quizPanel .odc-quiz-form-grid>label{margin:0}
+  #quizPanel .odc-quiz-existing-details>summary{cursor:pointer;font-weight:700;color:#173e78;padding:4px}#quizPanel .odc-quiz-existing-inner{padding-top:9px}#quizPanel .odc-quiz-admin-card{border:1px solid #e1e8f2;border-radius:11px;padding:12px;margin:9px 0;background:#fff;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #quizPanel .odc-quiz-admin-card>b{font-size:15px;flex:1 1 220px}
+  #quizPanel #quizQuestionBuilder>[data-quiz-question]{border:1px solid #dce5f0;border-radius:10px;padding:10px;margin:9px 0;background:#fbfdff}
+  #quizPanel #quizQuestionBuilder>[data-quiz-question]> .topline{display:flex;justify-content:space-between;align-items:center}
+  #quizPanel #quizCategoryAdmin .odc-quiz-category-admin-row{background:#fff;border-radius:8px;padding:9px;margin:5px 0}
+  @media(max-width:620px){#quizPanel .odc-quiz-form-grid{grid-template-columns:1fr}#quizPanel .odc-quiz-form-grid>*{grid-column:1/-1}}
+  `;document.head.appendChild(st);
+ }
+ function monitor(){if(!isAdmin())return;style();arrange();addDeleteButtons();}
+ // Wrap the existing question builder: preserve its fields and serialization, but collapse each question.
+ const originalAdd=window.addQuizQuestionEditor;
+ if(typeof originalAdd==='function'&&!originalAdd.__odcWrapped){
+  const wrapped=function(...args){const host=$('quizQuestionBuilder');if(!host)return;const before=new Set([...host.children]);originalAdd.apply(this,args);const box=[...host.children].find(x=>!before.has(x));if(!box)return;const n=box.querySelector('.topline b')?.textContent||`Question ${host.children.length}`;const children=[...box.childNodes];const d=document.createElement('details');d.className='odc-quiz-question-details';const s=document.createElement('summary');s.textContent=n+' — Click to fill / edit';const inner=document.createElement('div');inner.className='odc-quiz-question-inner';children.forEach(x=>inner.appendChild(x));d.append(s,inner);d.dataset.quizQuestion='1';box.replaceWith(d);d.open=false;};wrapped.__odcWrapped=true;window.addQuizQuestionEditor=wrapped;
+ }
+ // Ensure cancel/reset leaves no question form open or pre-created.
+ if(typeof window.adminCancelQuizEdit==='function'&&!window.adminCancelQuizEdit.__odcWrapped){
+  const old=window.adminCancelQuizEdit;const wrapped=function(){old.apply(this,arguments);const b=$('quizQuestionBuilder');if(b)b.innerHTML='';};wrapped.__odcWrapped=true;window.adminCancelQuizEdit=wrapped;
+ }
+ // Existing list and category markup are rendered asynchronously; re-apply presentation only.
+ const obs=new MutationObserver(()=>{if(!installed){monitor();if($('quizCategoryAdmin')?.dataset.odcAccordion==='1')installed=true;}else addDeleteButtons();});
+ obs.observe(document.documentElement,{childList:true,subtree:true});
+ let tries=0;const timer=setInterval(()=>{monitor();if(++tries>60)clearInterval(timer);},500);
+ document.addEventListener('click',e=>{if(e.target.closest('#quizAdminList'))setTimeout(monitor,100);});
+})();
+
+</script>
 </body></html>
