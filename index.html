@@ -5315,4 +5315,53 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 </script>
 
+
+<style id="odc-paid-membership-badge-under-photo-v1">
+/* Keep the membership label directly below the profile name/photo on desktop and mobile. */
+#profilePanel .odc-profile-identity-area #p2MemberBadge{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  margin:9px auto 0!important;float:none!important;align-self:center!important;
+  max-width:max-content;white-space:nowrap;
+}
+#profilePanel .odc-profile-heading-user{display:none!important}
+#profilePanel .odc-profile-heading-line{display:flex!important;align-items:center!important;gap:10px!important;flex-wrap:wrap!important}
+#profilePanel .odc-profile-heading-main{min-width:0!important;flex:1 1 220px!important}
+#profilePanel .odc-profile-heading-line #profileRefreshBtn{flex:0 0 auto!important}
+@media(max-width:480px){
+ #profilePanel .odc-profile-heading-line{align-items:flex-start!important}
+ #profilePanel .odc-profile-heading-main{flex-basis:100%!important}
+ #profilePanel .odc-profile-heading-line #profileRefreshBtn{margin-top:2px!important}
+}
+</style>
+<script id="odc-paid-membership-badge-under-photo-v1-js">
+(function(){
+ 'use strict';
+ function placeMembershipBadge(){
+   var panel=document.getElementById('profilePanel');
+   if(!panel)return;
+   var badge=document.getElementById('p2MemberBadge');
+   var name=document.getElementById('p2TopName');
+   if(!badge||!name)return;
+   var photoBlock=name.closest('div[style*="text-align:center"]')||name.parentElement;
+   if(!photoBlock)return;
+   if(badge.parentElement!==photoBlock || badge.previousElementSibling!==name){
+     name.insertAdjacentElement('afterend',badge);
+   }
+   badge.style.display='inline-flex';
+   badge.style.margin='9px auto 0';
+ }
+ function run(){placeMembershipBadge();}
+ run();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);
+ new MutationObserver(function(){run();}).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('click',function(){setTimeout(run,80);setTimeout(run,500);},true);
+ var previous=window.showPanel;
+ if(typeof previous==='function'&&!window.__odcPaidBadgeUnderPhoto){
+   window.__odcPaidBadgeUnderPhoto=true;
+   window.showPanel=function(name){var result=previous.apply(this,arguments);if(name==='profile'){setTimeout(run,0);setTimeout(run,400);setTimeout(run,1200);}return result;};
+ }
+ document.addEventListener('odc:membership-updated',run);
+})();
+</script>
+
 </body></html>
