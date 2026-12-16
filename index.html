@@ -1695,7 +1695,7 @@ odcSetTypingFontSize(18);
  function setupAuthToggle(){const name=$('signupName'),loginEmail=$('loginEmail');if(!name||!loginEmail)return;const signupCol=name.parentElement,loginCol=loginEmail.parentElement;if(!signupCol||!loginCol)return;signupCol.classList.add('hidden');const h=$('authCard')?.querySelector('h2');if(h)h.textContent='🎓 Student Login';let link=loginCol.querySelector('#odcCreateAccountLink');if(!link){link=document.createElement('button');link.id='odcCreateAccountLink';link.type='button';link.className='odc-auth-link';link.textContent='Create Account';(loginCol.querySelector('button[onclick="showForgot()"]')||loginCol.lastElementChild).insertAdjacentElement('afterend',link);link.addEventListener('click',()=>{signupCol.classList.remove('hidden');link.classList.add('hidden');signupCol.scrollIntoView({behavior:'smooth',block:'nearest'});});}let back=signupCol.querySelector('#odcBackToLogin');if(!back){back=document.createElement('button');back.id='odcBackToLogin';back.type='button';back.className='odc-auth-link';back.textContent='Back to Login';signupCol.appendChild(back);back.addEventListener('click',()=>{signupCol.classList.add('hidden');link.classList.remove('hidden');});}const sh=signupCol.querySelector('h3');if(sh)sh.textContent='Create Account';link.classList.remove('hidden');signupCol.classList.add('hidden');}
 
  // --- Profile panel: keep Logout inside the profile panel only. ---
- function setupProfile(){const nav=document.querySelector('#app nav.tabs');nav?.querySelector('button[onclick="logout()"]')?.remove();const panel=$('profilePanel');if(panel){let wrap=panel.querySelector('.odc-profile-logout-row');if(!wrap){wrap=document.createElement('div');wrap.className='odc-profile-logout-row';wrap.innerHTML='<button type="button" id="profileLogoutBtn" class="danger">Logout</button>';}panel.insertBefore(wrap,panel.firstChild);const logoutButton=$('profileLogoutBtn');if(logoutButton&&!logoutButton.dataset.odcBound){logoutButton.dataset.odcBound='1';logoutButton.addEventListener('click',()=>window.logout());}}}
+ /* Removed legacy top-of-profile red Logout creator. The confirmed p2LogoutBtn below remains the sole Profile logout. */
 
  // --- Unified membership page: student checkout + admin-only management. ---
  function membershipPanel(){let p=$('membershipPanel');if(!p){p=document.createElement('section');p.id='membershipPanel';p.className='card hidden';$('app')?.appendChild(p);}return p;}
@@ -1761,9 +1761,9 @@ odcSetTypingFontSize(18);
  function watchMembershipRole(){const adminButton=$('adminTab');if(adminButton&&!adminButton.dataset.odcRoleWatch){adminButton.dataset.odcRoleWatch='1';new MutationObserver(()=>{syncMembershipNav();ensureAdminMembershipEntry();}).observe(adminButton,{attributes:true,attributeFilter:['class']});}syncMembershipNav();}
  const priorShow=window.showPanel;
  window.showPanel=function(name){if(name==='membership'){if(!signedIn())return; $('profilePanel')?.classList.add('hidden');openMembership().catch(e=>console.error('Membership page failed to open:',e));return;} $('membershipPanel')?.classList.add('hidden');if(name!=='profile')$('profilePanel')?.classList.add('hidden');const r=priorShow?.apply(this,arguments);if(name==='admin')setTimeout(ensureAdminMembershipEntry,0);if(name==='shorthand'||name==='typing'||name==='quiz'||name==='pdf'){setTimeout(()=>{ensureModeControls();syncModeButtons();},0);}return r;};
- const priorLoadProfile=window.loadProfile;if(typeof priorLoadProfile==='function')window.loadProfile=async function(...args){const r=await priorLoadProfile.apply(this,args);setupProfile();setupAuthToggle();ensureModeControls();syncMembershipNav();watchMembershipRole();setTimeout(()=>{setupProfile();syncMembershipNav();checkMembership().then(syncModeButtons);},120);return r;};
+ const priorLoadProfile=window.loadProfile;if(typeof priorLoadProfile==='function')window.loadProfile=async function(...args){const r=await priorLoadProfile.apply(this,args);setupAuthToggle();ensureModeControls();syncMembershipNav();watchMembershipRole();setTimeout(()=>{syncMembershipNav();checkMembership().then(syncModeButtons);},120);return r;};
  const priorLogout=window.logout;window.logout=async function(){try{await priorLogout.apply(this,arguments);}finally{verifiedRoleUserId=null;verifiedRole=null;window.__odcIsAdmin=false;$('profilePanel')?.classList.add('hidden');$('membershipPanel')?.classList.add('hidden');setupAuthToggle();syncMembershipNav();}};
- function init(){setupAuthToggle();setupProfile();ensureModeControls();syncMembershipNav();watchMembershipRole();ensureAdminMembershipEntry();document.querySelectorAll('#app nav.tabs button[onclick="logout()"]')?.forEach(b=>b.remove());checkMembership().then(syncModeButtons);}
+ function init(){setupAuthToggle();ensureModeControls();syncMembershipNav();watchMembershipRole();ensureAdminMembershipEntry();checkMembership().then(syncModeButtons);}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
  window.odcRefreshMembership=async()=>{const was=memberActive;await checkMembership();syncModeButtons();if(was&&!memberActive){['shorthandWork','kailashWork','shorthandPassageWork','quizWork','pdfReader'].forEach(id=>$(id)?.classList.add('hidden'));if(mode('shorthand')==='paid')await window.loadExercises?.();if(mode('typing')==='paid')await window.loadTypingPassages?.();if(mode('quiz')==='paid')await window.loadQuizzes?.();if(mode('pdf')==='paid')await window.loadPdfLibrary?.();}};setInterval(()=>window.odcRefreshMembership?.(),60000);
 })();
@@ -5038,5 +5038,239 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 </script>
 <!-- ===== END ODC SEARCH NAV UPDATE ===== -->
+
+<script id="odc-profile-polish-v1">
+/* ODC PROFILE VISUAL + TOUCH FEEDBACK PATCH (additive) */
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const style=document.createElement('style');style.id='odc-profile-polish-v1';style.textContent=`
+ #profilePanel .odc-p4-wrap{padding:8px;border-radius:50%;box-sizing:content-box;transition:.25s;background:linear-gradient(145deg,#dfe5ed,#f8fafc);box-shadow:0 5px 18px rgba(30,50,80,.12)}
+ #profilePanel.odc-member-paid .odc-p4-wrap{background:linear-gradient(145deg,#ffe28a,#fff8dc 45%,#d99b18);box-shadow:0 0 0 3px rgba(220,166,36,.18),0 8px 24px rgba(190,139,20,.22)}
+ #profilePanel.odc-member-free .odc-p4-wrap{background:linear-gradient(145deg,#eef2f7,#cbd5e1 48%,#f8fafc);box-shadow:0 0 0 3px rgba(148,163,184,.16),0 8px 20px rgba(80,100,130,.12)}
+ #profilePanel.odc-member-paid .odc-p4-photo{border-color:#bd8612!important;background:#fff8dc!important}
+ #profilePanel.odc-member-free .odc-p4-photo{border-color:#94a3b8!important;background:#f8fafc!important}
+ #profilePanel #p2MemberBadge{margin-top:7px;letter-spacing:.4px}
+ `;document.head.appendChild(style);
+ function updateMembershipLook(){const p=$('profilePanel'),badge=$('p2MemberBadge');if(!p||!badge)return;const paid=window.__odcMembershipActive===true||(window.profile&&window.profile.membership==='paid');p.classList.toggle('odc-member-paid',!!paid);p.classList.toggle('odc-member-free',!paid);badge.textContent=paid?'✦ PAID MEMBER':'FREE MEMBER';badge.style.background=paid?'linear-gradient(110deg,#ffe28a,#f4b82e)':'linear-gradient(110deg,#f1f5f9,#cbd5e1)';badge.style.color=paid?'#704900':'#334155';badge.style.border=paid?'1px solid #d6a52e':'1px solid #aeb9c8';}
+ const oldShow=window.showPanel; if(typeof oldShow==='function'&&!window.__odcProfileLookHook){window.__odcProfileLookHook=true;window.showPanel=function(name){const r=oldShow.apply(this,arguments);if(name==='profile'){updateMembershipLook();setTimeout(updateMembershipLook,500);setTimeout(updateMembershipLook,1400);}return r;};}
+ document.addEventListener('odc:membership-updated',updateMembershipLook);
+ document.addEventListener('DOMContentLoaded',()=>{updateMembershipLook();setTimeout(updateMembershipLook,1200);});
+ // Remove only the duplicate logout control in the top header; keep Profile logout.
+ function removeHeaderLogout(){document.querySelectorAll('header button, header a, .header button, .header a, .topbar button, .topbar a').forEach(el=>{if(el.id==='p2LogoutBtn'||el.closest('#profilePanel'))return;const label=(el.innerText||el.getAttribute('aria-label')||el.title||'').trim().toLowerCase();const action=(el.getAttribute('onclick')||'').toLowerCase();if((label==='logout'||label==='log out'||action.includes('logout'))&& !el.closest('#profilePanel'))el.remove();});}
+ removeHeaderLogout();new MutationObserver(removeHeaderLogout).observe(document.body,{childList:true,subtree:true});
+ // Touch feedback: short synthesized UI sounds and optional device vibration.
+ let audioCtx=null,lastSound=0;
+ function sound(kind){if(localStorage.getItem('odc_sound')==='off')return;const now=Date.now();if(now-lastSound<65)return;lastSound=now;try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=audioCtx||new AC();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';const cfg=kind==='submit'?{f:760,d:.075}:{f:560,d:.045};osc.frequency.setValueAtTime(cfg.f,audioCtx.currentTime);gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.055,audioCtx.currentTime+.008);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+cfg.d);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+cfg.d+.01);}}catch(e){}try{if(navigator.vibrate)navigator.vibrate(kind==='submit'?[18,20,18]:12);}catch(e){}}
+ document.addEventListener('click',e=>{if(localStorage.getItem('odc_sound')==='off')return;const el=e.target.closest('button,a,[role="button"],.odc-p4-switch,.odc-bottom-nav [data-odc-page]');if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return;if(el.id==='p2SoundSwitch'&&localStorage.getItem('odc_sound')==='off')return;sound('tap');},true);
+ document.addEventListener('submit',e=>{if(e.target&&e.target.matches('form'))sound('submit');},true);
+ // Sound toggle state remains user-controlled; default ON as in existing setting.
+})();
+
+</script>
+\n<style id="odc-profile-card-membership-background-fix">
+/* Keep the Profile page itself white; premium styling is limited to the identity frame only. */
+#profilePanel{background:#fff!important}
+#profilePanel.odc-member-paid>div[style*="text-align:center;padding:10px 0 4px"]{background:linear-gradient(135deg,#fff4c7 0%,#f7d978 52%,#fff9e8 100%)!important;border:1px solid #d8aa36!important;border-radius:20px!important;padding:22px 14px 18px!important;margin:14px auto 10px!important;max-width:520px!important;box-shadow:0 9px 26px rgba(176,128,22,.18),inset 0 1px 0 rgba(255,255,255,.85)!important}
+#profilePanel.odc-member-free>div[style*="text-align:center;padding:10px 0 4px"]{background:linear-gradient(135deg,#f8fafc 0%,#e7edf4 52%,#fff 100%)!important;border:1px solid #cbd5e1!important;border-radius:20px!important;padding:22px 14px 18px!important;margin:14px auto 10px!important;max-width:520px!important;box-shadow:0 7px 20px rgba(71,85,105,.12),inset 0 1px 0 #fff!important}
+#profilePanel.odc-member-paid .odc-p4-wrap{background:linear-gradient(145deg,#ffe28a,#fff8dc 45%,#d99b18)!important;box-shadow:0 0 0 4px rgba(220,166,36,.2),0 9px 26px rgba(190,139,20,.25)!important}
+#profilePanel.odc-member-free .odc-p4-wrap{background:linear-gradient(145deg,#eef2f7,#cbd5e1 48%,#f8fafc)!important;box-shadow:0 0 0 4px rgba(148,163,184,.17),0 8px 22px rgba(80,100,130,.14)!important}
+</style>
+<script id="odc-profile-card-and-header-logout-fix">
+(function(){
+ 'use strict';
+ function removeDuplicateLogout(){
+   document.querySelectorAll('button,a,[role="button"]').forEach(function(el){
+     if(!el || el.closest('#profilePanel')) return;
+     var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||el.title||'').replace(/\s+/g,' ').trim().toLowerCase();
+     var action=(el.getAttribute('onclick')||'').toLowerCase();
+     var id=(el.id||'').toLowerCase();
+     var logoutLabel=/^(log\s*out|logout)(\s*[↗➜›>]*)?$/.test(label);
+     var logoutAction=action.includes('logout(')||action.includes('signout(');
+     var knownId=/^(logoutbtn|logoutbutton|toplogoutbtn|headerlogoutbtn)$/.test(id);
+     if(logoutLabel||logoutAction||knownId){
+       /* Preserve the one intended Logout control inside the Profile panel only. */
+       el.remove();
+     }
+   });
+ }
+ function apply(){
+   var panel=document.getElementById('profilePanel');
+   if(panel){
+     var badge=document.getElementById('p2MemberBadge');
+     var paid=!!(window.__odcMembershipActive===true || (window.profile&&window.profile.membership==='paid') || (badge&&/paid/i.test(badge.textContent)));
+     panel.classList.toggle('odc-member-paid',paid);
+     panel.classList.toggle('odc-member-free',!paid);
+   }
+   removeDuplicateLogout();
+ }
+ apply();
+ document.addEventListener('click',function(){setTimeout(apply,80)},true);
+ document.addEventListener('odc:membership-updated',apply);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
+ new MutationObserver(function(){removeDuplicateLogout();}).observe(document.documentElement,{childList:true,subtree:true});
+ var oldShow=window.showPanel;
+ if(typeof oldShow==='function'&&!window.__odcProfileCardLogoutFix){
+   window.__odcProfileCardLogoutFix=true;
+   window.showPanel=function(name){var r=oldShow.apply(this,arguments);if(name==='profile'){setTimeout(apply,0);setTimeout(apply,500);setTimeout(apply,1300);}else removeDuplicateLogout();return r;};
+ }
+})();
+</script>
+
+<style id="odc-profile-photo-size-v3">
+/* Larger profile photo, contained within the small identity frame. */
+#profilePanel .odc-p4-wrap{width:170px!important;height:170px!important;padding:10px!important;box-sizing:content-box!important}
+#profilePanel .odc-p4-photo{width:170px!important;height:170px!important;display:block!important}
+#profilePanel .odc-p4-plus{right:5px!important;bottom:9px!important;width:38px!important;height:38px!important;line-height:34px!important;font-size:24px!important}
+@media(max-width:480px){#profilePanel .odc-p4-wrap{width:150px!important;height:150px!important;padding:9px!important}#profilePanel .odc-p4-photo{width:150px!important;height:150px!important}}
+</style>
+
+
+<style id="odc-profile-identity-area-final">
+/* Only the complete identity area (photo, name, email and membership) gets the membership finish. */
+#profilePanel .odc-profile-identity-area{box-sizing:border-box;width:100%;max-width:680px;margin:14px auto 18px;padding:24px 18px 20px;text-align:center;border-radius:22px;}
+#profilePanel.odc-member-paid .odc-profile-identity-area{background:linear-gradient(145deg,#fffdf7 0%,#fff8e8 100%)!important;border:1px solid #d7b65f!important;box-shadow:0 8px 24px rgba(137,105,35,.10),inset 0 1px 0 #fff!important}
+#profilePanel.odc-member-free .odc-profile-identity-area{background:linear-gradient(145deg,#fbfcfe 0%,#f1f5f9 100%)!important;border:1px solid #d5dde7!important;box-shadow:0 7px 20px rgba(60,80,110,.08),inset 0 1px 0 #fff!important}
+#profilePanel .topline{padding:12px 14px!important;margin-bottom:12px!important;border-radius:15px!important;background:linear-gradient(110deg,#f4f7fb,#fff)!important;border:1px solid #e1e7ef!important}
+#profilePanel .topline h2{font-size:25px!important;font-weight:800!important;letter-spacing:.2px!important;color:#19385f!important;margin:0 0 4px!important}
+#profilePanel .topline p{margin:0!important}
+#profilePanel.odc-member-paid .odc-profile-identity-area .odc-p4-wrap{background:linear-gradient(145deg,#f8e6b3,#fffdf7 55%,#d8b65d)!important;box-shadow:0 0 0 3px rgba(194,157,69,.13),0 8px 18px rgba(130,103,43,.12)!important}
+#profilePanel.odc-member-free .odc-profile-identity-area .odc-p4-wrap{background:linear-gradient(145deg,#dfe6ef,#fff 55%,#c4cfdd)!important;box-shadow:0 0 0 3px rgba(148,163,184,.13),0 7px 17px rgba(80,100,130,.10)!important}
+#profilePanel .odc-profile-identity-area #p2MemberBadge{margin-top:10px!important}
+@media(max-width:480px){#profilePanel .odc-profile-identity-area{padding:20px 12px 18px;margin:12px auto 16px}}
+</style>
+<script id="odc-profile-identity-area-and-top-logout-final">
+(function(){
+ 'use strict';
+ function wrapIdentity(){
+   var p=document.getElementById('profilePanel'); if(!p||p.querySelector('.odc-profile-identity-area'))return;
+   var photoBlock=document.getElementById('p4Photo');
+   var badge=document.getElementById('p2MemberBadge');
+   if(!photoBlock||!badge)return;
+   var first=photoBlock.closest('div[style*="text-align:center"]');
+   var second=badge.closest('div[style*="text-align:center"]');
+   if(!first||!second||first.parentElement!==p||second.parentElement!==p)return;
+   var box=document.createElement('div'); box.className='odc-profile-identity-area';
+   p.insertBefore(box,first); box.appendChild(first); box.appendChild(second);
+ }
+ function removeRedHeaderLogout(){
+   document.querySelectorAll('body *').forEach(function(el){
+     if(!el||el.closest('#profilePanel')||el.children.length>2)return;
+     var t=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+     if(t!=='logout'&&t!=='log out')return;
+     var cs;try{cs=getComputedStyle(el)}catch(e){return}
+     var bg=cs.backgroundColor||'';
+     var red=/rgb\(\s*(1[2-9][0-9]|2[0-5][0-5])\s*,\s*([0-8]?[0-9])\s*,\s*([0-8]?[0-9])\s*\)/i.test(bg);
+     var clickable=el.matches('button,a,[role="button"]')||el.onclick||el.querySelector('button,a,[role="button"]');
+     if(red&&clickable){var target=el.matches('button,a,[role="button"]')?el:(el.querySelector('button,a,[role="button"]')||el);target.remove();}
+   });
+ }
+ function run(){wrapIdentity();removeRedHeaderLogout();}
+ run(); document.addEventListener('DOMContentLoaded',run);
+ new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('click',function(){setTimeout(run,80);setTimeout(run,500)},true);
+ var old=window.showPanel;if(typeof old==='function'&&!window.__odcIdentityLogoutFinal){window.__odcIdentityLogoutFinal=true;window.showPanel=function(n){var r=old.apply(this,arguments);setTimeout(run,0);setTimeout(run,300);return r;};}
+})();
+</script>
+
+
+<!-- Final precise removal: keep only the Logout button inside Profile -->
+<style>
+#app button.odc-remove-top-logout,#app a.odc-remove-top-logout,#app [role="button"].odc-remove-top-logout{display:none!important;visibility:hidden!important}
+</style>
+<script id="odc-top-right-logout-removal-final">
+(function(){
+ 'use strict';
+ function cleanTopLogout(){
+   document.querySelectorAll('#app button,#app a,#app [role="button"],#app [onclick]').forEach(function(el){
+     if(!el || el.closest('#profilePanel') || el.id==='p2LogoutBtn') return;
+     var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||el.title||'').replace(/\s+/g,' ').trim().toLowerCase();
+     var action=(el.getAttribute('onclick')||'').toLowerCase();
+     var id=(el.id||'').toLowerCase();
+     var logoutText=/^(logout|log out)(\s*[↗➜›>]*)?$/.test(label);
+     var logoutAction=/\b(logout|signout)\s*\(/.test(action);
+     var known=/^(logoutbtn|logoutbutton|toplogoutbtn|headerlogoutbtn|profilelogoutbtn)$/.test(id);
+     if(logoutText||logoutAction||known){
+       el.classList.add('odc-remove-top-logout');
+       el.remove();
+     }
+   });
+ }
+ cleanTopLogout();
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cleanTopLogout);
+ new MutationObserver(cleanTopLogout).observe(document.documentElement,{childList:true,subtree:true});
+ document.addEventListener('click',function(){setTimeout(cleanTopLogout,0);setTimeout(cleanTopLogout,250)},true);
+ var prev=window.showPanel;if(typeof prev==='function'&&!window.__odcTopLogoutFinal){window.__odcTopLogoutFinal=true;window.showPanel=function(){var r=prev.apply(this,arguments);setTimeout(cleanTopLogout,0);setTimeout(cleanTopLogout,300);return r;};}
+})();
+</script>
+
+
+
+<!-- Profile photo spacing: enlarge its layout wrapper too, so the name stays below it -->
+<style id="odc-profile-photo-layout-spacing-fix">
+  #profilePanel .odc-profile-identity-area .odc-p4-wrap{
+    position:relative!important;
+    width:180px!important;height:180px!important;
+    min-width:180px!important;min-height:180px!important;
+    margin:0 auto 14px!important;
+    display:block!important;flex:0 0 180px!important;
+    overflow:visible!important;
+  }
+  #profilePanel .odc-profile-identity-area .odc-p4-photo{
+    width:180px!important;height:180px!important;
+    max-width:none!important;max-height:none!important;
+    display:block!important;position:relative!important;
+  }
+  #profilePanel .odc-profile-identity-area .odc-p4-plus{
+    right:3px!important;bottom:5px!important;
+  }
+  #profilePanel .odc-profile-identity-area #p2TopName,
+  #profilePanel .odc-profile-identity-area #p2TopEmail{
+    position:relative!important;display:inline-block!important;
+    clear:both!important;z-index:1!important;
+  }
+  @media(max-width:480px){
+    #profilePanel .odc-profile-identity-area .odc-p4-wrap{
+      width:160px!important;height:160px!important;
+      min-width:160px!important;min-height:160px!important;
+      flex-basis:160px!important;margin-bottom:13px!important;
+    }
+    #profilePanel .odc-profile-identity-area .odc-p4-photo{
+      width:160px!important;height:160px!important;
+    }
+  }
+</style>
+
+<!-- Profile photo: restore the original plain look; only enlarge the photo -->
+<style id="odc-profile-photo-plain-larger-final">
+  /* Remove the added yellow/silver frame behind the profile identity area. */
+  #profilePanel .odc-profile-identity-area{
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    padding:10px 12px 14px!important;
+    border-radius:0!important;
+  }
+  #profilePanel.odc-member-paid .odc-profile-identity-area,
+  #profilePanel.odc-member-free .odc-profile-identity-area{
+    background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  /* Keep the photo surround plain as it was; no gold/yellow frame. */
+  #profilePanel .odc-profile-identity-area .odc-p4-wrap,
+  #profilePanel.odc-member-paid .odc-profile-identity-area .odc-p4-wrap,
+  #profilePanel.odc-member-free .odc-profile-identity-area .odc-p4-wrap{
+    background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;
+  }
+  /* Photo only: larger size, without changing other profile sections. */
+  #profilePanel .odc-profile-identity-area .odc-p4-photo{
+    width:180px!important;height:180px!important;display:block!important;
+  }
+  #profilePanel .odc-profile-identity-area .odc-p4-plus{
+    right:4px!important;bottom:7px!important;width:38px!important;height:38px!important;
+  }
+  @media(max-width:480px){
+    #profilePanel .odc-profile-identity-area .odc-p4-photo{width:160px!important;height:160px!important}
+  }
+</style>
 
 </body></html>
