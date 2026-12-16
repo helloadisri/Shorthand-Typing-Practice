@@ -3682,6 +3682,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .odc-pdf-admin-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.odc-pdf-admin-filters label{display:block}.odc-pdf-admin-filters select{width:100%}@media(max-width:700px){.odc-pdf-admin-filters{grid-template-columns:1fr}}
 #odcPdfReaderPage{padding:14px!important;max-width:1180px;margin:0 auto}.odc-pdf-reader-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.odc-pdf-reader-tools{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}.odc-pdf-reader-tools button{min-width:48px}.odc-pdf-stage{height:min(76vh,900px);min-height:420px;overflow:auto;overscroll-behavior:contain;background:#dce3ed;border:1px solid #cbd5e1;border-radius:12px;padding:12px;text-align:center;touch-action:pan-x pan-y; -webkit-overflow-scrolling:touch}.odc-pdf-stage canvas{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 2px 12px #0002;max-width:none;touch-action:pan-x pan-y}
 @media(max-width:700px){#pdfPanel .pdf-filter-row{grid-template-columns:1fr} .odc-pdf-cat-manager{grid-template-columns:1fr}.odc-pdf-stage{height:72vh;min-height:360px;padding:6px}.odc-pdf-reader-tools{gap:6px}.odc-pdf-reader-tools button{padding:9px 12px}}
+
+/* PDF category manager: collapsed tree to keep the admin page compact */
+.odc-pdf-cat-branch{border-bottom:1px solid #e5ebf4;background:#fff}
+.odc-pdf-cat-branch>summary{list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 10px;cursor:pointer;font-weight:700;color:#173e78}
+.odc-pdf-cat-branch>summary::-webkit-details-marker{display:none}
+.odc-pdf-cat-branch>summary:before{content:'＋';display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#edf3ff;color:#2457a6;font-weight:800;flex:0 0 22px}
+.odc-pdf-cat-branch[open]>summary:before{content:'−'}
+.odc-pdf-cat-name{flex:1;min-width:130px}
+.odc-pdf-cat-children{margin-left:22px;border-left:2px solid #e5ebf4;padding-left:10px}
+.odc-pdf-cat-depth-1{background:#fbfdff}
+.odc-pdf-cat-leaf{padding-left:22px}
+.odc-pdf-cat-empty{padding:9px 14px 12px 42px;color:#718096;font-size:13px}
+.odc-pdf-cat-branch>summary button{flex:0 0 auto}
+@media(max-width:600px){.odc-pdf-cat-branch>summary{gap:6px}.odc-pdf-cat-branch>summary button{padding:7px 9px;font-size:12px}.odc-pdf-cat-children{margin-left:12px;padding-left:6px}}
 </style>
 <script id="odc-pdf-library-update">
 (function(){
@@ -3750,7 +3764,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  window.odcPdfAddSubcategory=async()=>{if(!admin())return;const parent_id=$('odcPdfSubParent').value,name=$('odcPdfSubcategoryName').value.trim();if(!parent_id||!name)return alert('Choose a parent category and enter a subcategory name.');const {error}=await db.from(CAT).insert({name,parent_id,is_visible:true});if(error)return alert(error.message);$('odcPdfSubcategoryName').value='';await refreshCats();};
  window.odcPdfAddInnerCategory=async()=>{if(!admin())return;const parent_id=$('odcPdfInnerParent').value,name=$('odcPdfInnerCategoryName').value.trim();if(!parent_id||!name)return alert('Choose a subcategory and enter an inner category name.');const {error}=await db.from(CAT).insert({name,parent_id,is_visible:true});if(error)return alert(error.message);$('odcPdfInnerCategoryName').value='';await refreshCats();};
  async function refreshCats(){await loadCats();fillCatSelects();renderCatAdmin();}
- function renderCatAdmin(){const box=$('odcPdfCategoryAdminList');if(!box)return;box.innerHTML=pdfCats.map(c=>{const p=pdfCats.find(x=>x.id===c.parent_id),gp=p&&pdfCats.find(x=>x.id===p.parent_id);const depth=!p?0:gp?2:1;return `<div class="odc-pdf-cat-row" style="padding-left:${depth*22}px"><b>${depth===2?'↳ ↳ ':depth===1?'↳ ':''}${esc(c.name)}</b><span class="muted">${c.is_visible?'Visible':'Hidden'}</span><button type="button" class="secondary small" onclick="odcPdfEditCategory('${c.id}')">Edit</button><button type="button" class="secondary small" onclick="odcPdfToggleCategory('${c.id}',${!c.is_visible})">${c.is_visible?'Hide':'Show'}</button><button type="button" class="danger small" onclick="odcPdfDeleteCategory('${c.id}')">Remove</button></div>`}).join('')||'<p class="muted">No PDF categories yet.</p>';}
+ function renderCatAdmin(){
+   const box=$('odcPdfCategoryAdminList');if(!box)return;
+   const childrenOf=id=>pdfCats.filter(c=>c.parent_id===id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.name).localeCompare(String(b.name)));
+   const actions=c=>`<span class="muted">${c.is_visible===false?'Hidden':'Visible'}</span><button type="button" class="secondary small" onclick="event.stopPropagation();odcPdfEditCategory('${esc(c.id)}')">Edit</button><button type="button" class="secondary small" onclick="event.stopPropagation();odcPdfToggleCategory('${esc(c.id)}',${c.is_visible===false})">${c.is_visible===false?'Show':'Hide'}</button><button type="button" class="danger small" onclick="event.stopPropagation();odcPdfDeleteCategory('${esc(c.id)}')">Remove</button>`;
+   const renderNode=(c,depth=0)=>{
+     const kids=childrenOf(c.id),hasKids=kids.length>0;
+     if(depth<2){
+       return `<details class="odc-pdf-cat-branch odc-pdf-cat-depth-${depth}"><summary><span class="odc-pdf-cat-name">${esc(c.name)}</span>${actions(c)}</summary>${hasKids?`<div class="odc-pdf-cat-children">${kids.map(k=>renderNode(k,depth+1)).join('')}</div>`:'<div class="odc-pdf-cat-empty">No child categories.</div>'}</details>`;
+     }
+     return `<div class="odc-pdf-cat-row odc-pdf-cat-leaf"><b>${esc(c.name)}</b>${actions(c)}</div>`;
+   };
+   const roots=pdfCats.filter(c=>!c.parent_id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.name).localeCompare(String(b.name)));
+   box.innerHTML=roots.map(c=>renderNode(c,0)).join('')||'<p class="muted">No PDF categories yet.</p>';
+ }
  window.odcPdfEditCategory=async id=>{if(!admin())return;const c=pdfCats.find(x=>x.id===id);if(!c)return;const name=prompt('Edit category name:',c.name);if(name===null||!name.trim()||name.trim()===c.name)return;if(!confirm('Save this category name change?'))return;const {error}=await db.from(CAT).update({name:name.trim(),updated_at:new Date().toISOString()}).eq('id',id);if(error)return alert(error.message);await refreshCats();};
  window.odcPdfToggleCategory=async(id,is_visible)=>{if(!admin())return;if(!confirm((is_visible?'Show':'Hide')+' this category?'))return;const {error}=await db.from(CAT).update({is_visible,updated_at:new Date().toISOString()}).eq('id',id);if(error)return alert(error.message);await refreshCats();await window.loadPdfLibrary();};
  window.odcPdfDeleteCategory=async id=>{if(!admin())return;const c=pdfCats.find(x=>x.id===id);if(!c)return;const hasChildren=pdfCats.some(x=>x.parent_id===id);const hasPdfs=(window.__odcAdminPdfRows||pdfRows).some(x=>x.category_id===id||x.subcategory_id===id||x.inner_category_id===id);if(hasChildren||hasPdfs)return alert('This category is in use or has child categories. Hide it instead; no linked categories or PDFs have been deleted.');if(!confirm('Remove this empty category?'))return;const {error}=await db.from(CAT).delete().eq('id',id);if(error)return alert(error.message);await refreshCats();await window.loadPdfLibrary();};
