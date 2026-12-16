@@ -4866,4 +4866,94 @@ body.odc-pdf-editor-open{overflow:hidden!important}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 })();
 </script>
-</body></html>
+<!-- ===== ODC RESULT DASHBOARD UPDATE: isolated student pages, category-wise history and live progress graphs ===== -->
+<style id="odc-result-dashboard-v1">
+#odcResultsHome,#odcResultCategoryPage{max-width:1120px;margin:0 auto;padding:16px 14px 82px;box-sizing:border-box}
+.odc-r-head{background:linear-gradient(135deg,#174b91,#2877c7);color:#fff;border-radius:16px;padding:20px 18px;margin:0 0 16px;box-shadow:0 7px 20px rgba(23,75,145,.18)}
+.odc-r-head h2{margin:0 0 5px;color:#fff!important;font-size:23px}.odc-r-head p{margin:0;color:#eaf3ff;font-size:14px}
+.odc-r-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.odc-r-card{border:1px solid #dce6f2;border-radius:15px;background:#fff;padding:17px 15px;box-shadow:0 3px 12px rgba(20,50,90,.07);cursor:pointer;transition:transform .18s,box-shadow .18s;min-width:0}
+.odc-r-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(20,50,90,.13)}.odc-r-card h3{margin:0 0 9px;color:#173f70;font-size:17px}.odc-r-card .odc-r-count{font-size:27px;font-weight:800;color:#174b91}.odc-r-card p{margin:3px 0 0;color:#64748b;font-size:13px}
+.odc-r-back{border:1px solid #cbd5e1!important;background:#fff!important;color:#174b91!important;border-radius:9px!important;padding:9px 13px!important;margin:0 0 13px!important;font-weight:700}
+.odc-r-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.odc-r-stat{background:#fff;border:1px solid #e1e8f0;border-radius:12px;padding:12px}.odc-r-stat small{display:block;color:#64748b;font-size:12px}.odc-r-stat b{display:block;color:#174b91;font-size:21px;margin-top:3px}
+.odc-r-graph{background:#fff;border:1px solid #e1e8f0;border-radius:14px;padding:14px;margin:14px 0;overflow:hidden}.odc-r-graph h3{margin:0 0 4px;color:#173f70}.odc-r-graph p{margin:0 0 8px;color:#64748b;font-size:12px}.odc-r-svg{display:block;width:100%;height:auto;min-height:190px}.odc-r-history{display:grid;gap:10px;margin-top:12px}.odc-r-item{background:#fff;border:1px solid #e1e8f0;border-radius:12px;padding:13px}.odc-r-item-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.odc-r-item b{color:#173f70}.odc-r-muted{font-size:12px;color:#64748b}.odc-r-metrics{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.odc-r-pill{background:#eef5ff;color:#174b91;border-radius:20px;padding:5px 9px;font-size:12px;font-weight:650}.odc-r-empty{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:18px;text-align:center;color:#64748b}
+@media(max-width:680px){.odc-r-cards{grid-template-columns:1fr}.odc-r-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.odc-r-head{padding:17px 15px}.odc-r-card{padding:15px}}
+</style>
+<script id="odc-result-dashboard-v1-script">
+(function(){
+ 'use strict';
+ if(window.__odcResultDashboardV1)return;window.__odcResultDashboardV1=true;
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let rows=[],category='typing',loading=false;
+ const priorShowPanel=window.showPanel;
+ function app(){return $('app');}
+ function ensurePages(){
+  const a=app();if(!a)return;
+  if(!$('odcResultsHome')){const d=document.createElement('section');d.id='odcResultsHome';d.className='card hidden';d.innerHTML='<div class="odc-r-head"><h2>📊 My Performance</h2><p>Track your progress across Typing, Dictation and Quiz &amp; Test.</p></div><div id="odcResultCards" class="odc-r-cards"><div class="odc-r-empty">Loading your results...</div></div>';a.appendChild(d);}
+  if(!$('odcResultCategoryPage')){const d=document.createElement('section');d.id='odcResultCategoryPage';d.className='card hidden';d.innerHTML='<button type="button" class="odc-r-back" onclick="odcBackToResults()">← Back to Results</button><div id="odcResultCategoryContent"></div>';a.appendChild(d);}
+ }
+ function hideMainPanels(){
+  ['homePanel','shorthandPanel','typingPanel','quizPanel','pdfPanel','adminPanel','membershipPanel','pitmanPanel','settingsPanel','profilePanel','searchPanel','savedPanel','resultsPanel','quizResultPage','quizReviewPage'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
+  $('odcResultsHome')?.classList.add('hidden');$('odcResultCategoryPage')?.classList.add('hidden');
+ }
+ function classify(r){const t=String(r.practice_type||'').toLowerCase();if(t==='typing')return 'typing';if(t.includes('quiz')||t==='computer_test')return 'quiz';if(t.includes('dictation')||t.includes('audio')||t==='shorthand')return 'dictation';return 'other';}
+ function titleFor(r,c){const d=r.details||{};if(c==='quiz')return d.quiz_title||'Quiz & Test';if(c==='typing')return d.passage_title||'Typing Practice';return d.dictation_title||d.audio_title||d.exercise_title||'Dictation & Audio Practice';}
+ function metric(r,c){if(c==='typing'&&Number.isFinite(Number(r.net_wpm)))return Number(r.net_wpm);return Number(r.accuracy)||0;}
+ function metricLabel(c){return c==='typing'?'Net WPM':'Accuracy';}
+ function avg(a){return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;}
+ function graphSvg(list,c){
+  const ordered=[...list].slice().reverse().slice(-12);if(!ordered.length)return '<div class="odc-r-empty">A graph will appear after you complete your first attempt.</div>';
+  const vals=ordered.map(r=>metric(r,c)),max=Math.max(10,...vals),min=Math.min(0,...vals),w=640,h=220,left=42,right=16,top=18,bottom=36,iw=w-left-right,ih=h-top-bottom;
+  const pts=vals.map((v,i)=>{const x=left+(vals.length===1?iw/2:i*iw/(vals.length-1));const y=top+ih-(v-min)/(max-min||1)*ih;return [x,y];});
+  const poly=pts.map(p=>p.join(',')).join(' '),dots=pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#2563eb"><title>Attempt ${i+1}: ${vals[i]}${c==='typing'?' WPM':'%'}</title></circle>`).join('');
+  const labels=pts.map((p,i)=>`<text x="${p[0]}" y="${h-10}" text-anchor="middle" font-size="10" fill="#64748b">${i+1}</text>`).join('');
+  const grid=[0,1,2,3].map(i=>{const y=top+i*ih/3;return `<line x1="${left}" y1="${y}" x2="${w-right}" y2="${y}" stroke="#e8eef6"/><text x="${left-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(max-i*(max-min)/3)}</text>`;}).join('');
+  return `<svg class="odc-r-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${metricLabel(c)} progress graph">${grid}<polyline points="${poly}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}${labels}<text x="${w/2}" y="${h-1}" text-anchor="middle" font-size="10" fill="#64748b">Attempts (oldest to newest)</text></svg>`;
+ }
+ function summaryCard(label,count,value,suffix){return `<div class="odc-r-stat"><small>${label}</small><b>${value}${suffix||''}</b></div>`;}
+ async function loadRows(){
+  if(loading)return;loading=true;const box=$('odcResultCards');if(box)box.innerHTML='<div class="odc-r-empty">Loading your results...</div>';
+  const uid=(window.__odcCurrentUserId)||(typeof currentUser!=='undefined'&&currentUser&&currentUser.id)||(window.currentUser&&window.currentUser.id);if(!uid){loading=false;if(box)box.innerHTML='<div class="odc-r-empty">Please log in to view your results.</div>';return;}
+  try{const {data,error}=await db.from('results').select('*').eq('user_id',uid).order('created_at',{ascending:false}).limit(500);if(error)throw error;rows=data||[];}
+  catch(e){if(box)box.innerHTML=`<div class="odc-r-empty">Could not load results: ${esc(e.message||e)}</div>`;loading=false;return;}
+  loading=false;renderHome();
+ }
+ function renderHome(){
+  const box=$('odcResultCards');if(!box)return;
+  const defs=[{key:'typing',title:'⌨️ Typing Results',desc:'Speed, accuracy and mistakes'},{key:'dictation',title:'🎧 Dictation Results',desc:'Accuracy and practice history'},{key:'quiz',title:'📝 Quiz & Test Results',desc:'Marks, percentage and answers'}];
+  box.innerHTML=defs.map(x=>{const list=rows.filter(r=>classify(r)===x.key),a=avg(list.map(r=>Number(r.accuracy)||0));return `<article class="odc-r-card" role="button" tabindex="0" onclick="odcOpenResultCategory('${x.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();odcOpenResultCategory('${x.key}')}" ><h3>${x.title}</h3><div class="odc-r-count">${list.length}</div><p>Completed attempts</p><p>${list.length?'Average accuracy: '+a+'%':x.desc}</p><p style="margin-top:12px;color:#1d5fa8;font-weight:700">View Results →</p></article>`;}).join('');
+ }
+ function renderCategory(key){
+  category=key;const box=$('odcResultCategoryContent');if(!box)return;
+  const titles={typing:'⌨️ Typing Results',dictation:'🎧 Dictation Results',quiz:'📝 Quiz & Test Results'};
+  const list=rows.filter(r=>classify(r)===key);const avgAcc=avg(list.map(r=>Number(r.accuracy)||0));const avgSpeed=avg(list.map(r=>Number(r.net_wpm)||0));
+  const graphMetric=key==='typing'?'Net WPM':'Accuracy';
+  const stats=key==='typing'?summaryCard('Average accuracy',list.length,avgAcc,'%')+summaryCard('Average net speed',list.length,avgSpeed,' WPM')+summaryCard('Total attempts',list.length,list.length,''):summaryCard('Average accuracy',list.length,avgAcc,'%')+summaryCard('Total attempts',list.length,list.length,'')+summaryCard('Best accuracy',list.length,list.length?Math.max(...list.map(r=>Number(r.accuracy)||0)):0,'%');
+  const history=list.map((r,i)=>{const d=r.details||{},date=r.created_at?new Date(r.created_at).toLocaleString():'Date unavailable';let pills=`<span class="odc-r-pill">Accuracy: ${esc(r.accuracy??'-')}%</span>`;
+   if(key==='typing'){if(r.gross_wpm!=null)pills+=`<span class="odc-r-pill">Gross WPM: ${esc(r.gross_wpm)}</span>`;if(r.net_wpm!=null)pills+=`<span class="odc-r-pill">Net WPM: ${esc(r.net_wpm)}</span>`;if(d.total_mistakes!=null)pills+=`<span class="odc-r-pill">Mistakes: ${esc(d.total_mistakes)}</span>`;}
+   else if(key==='quiz'){pills+=`<span class="odc-r-pill">Score: ${esc(d.score??'-')}/${esc(d.total_questions??'-')}</span>`;if(d.wrong!=null)pills+=`<span class="odc-r-pill">Wrong: ${esc(d.wrong)}</span>`;}
+   else {if(d.correct_words!=null)pills+=`<span class="odc-r-pill">Correct: ${esc(d.correct_words)}</span>`;if(d.wrong_words!=null)pills+=`<span class="odc-r-pill">Wrong: ${esc(d.wrong_words)}</span>`;if(d.total_mistakes!=null)pills+=`<span class="odc-r-pill">Mistakes: ${esc(d.total_mistakes)}</span>`;if(d.time_taken!=null)pills+=`<span class="odc-r-pill">Time: ${esc(d.time_taken)}</span>`;}
+   const action=key==='quiz'&&Array.isArray(d.answers)?`<div style="margin-top:10px"><button type="button" class="secondary" onclick="openStoredQuizReview('${esc(r.id)}')">Show Answers</button></div>`:'';
+   return `<article class="odc-r-item"><div class="odc-r-item-top"><b>${esc(titleFor(r,key))}</b><span class="odc-r-muted">Attempt ${list.length-i}</span></div><div class="odc-r-muted" style="margin-top:4px">${esc(date)}</div><div class="odc-r-metrics">${pills}</div>${d.auto_submitted?'<div class="odc-r-muted" style="margin-top:7px">Auto-submitted</div>':''}${action}</article>`;
+  }).join('');
+  box.innerHTML=`<div class="odc-r-head"><h2>${titles[key]}</h2><p>Performance overview and complete attempt history.</p></div><div class="odc-r-summary">${stats}</div><div class="odc-r-graph"><h3>${graphMetric} Progress</h3><p>Based on your saved attempts, oldest to newest.</p>${graphSvg(list,key)}</div><h3 style="color:#173f70;margin:18px 0 8px">Result History</h3><div class="odc-r-history">${history||'<div class="odc-r-empty">No saved results in this category yet. Complete a practice to see it here.</div>'}</div>`;
+ }
+ window.odcOpenResultCategory=function(key){if(!['typing','dictation','quiz'].includes(key))return;ensurePages();const home=$('odcResultsHome'),page=$('odcResultCategoryPage');if(home){home.classList.add('hidden');home.style.display='none';}if(page){page.classList.remove('hidden');page.style.display='block';}renderCategory(key);page?.scrollIntoView({behavior:'smooth',block:'start'});};
+ window.odcBackToResults=function(){const page=$('odcResultCategoryPage'),home=$('odcResultsHome');if(page){page.classList.add('hidden');page.style.display='none';}if(home){home.classList.remove('hidden');home.style.display='block';}home?.scrollIntoView({behavior:'smooth',block:'start'});};
+ function openResults(){ensurePages();const root=app();if(root)root.classList.remove('hidden');hideMainPanels();const home=$('odcResultsHome'),page=$('odcResultCategoryPage');if(home){home.classList.remove('hidden');home.style.setProperty('display','block','important');}if(page){page.classList.add('hidden');page.style.setProperty('display','none','important');}window.__odcActivePage='results';document.querySelectorAll('.odc-bottom-nav [data-odc-page]').forEach(b=>b.classList.toggle('active',b.dataset.odcPage==='results'));home?.scrollIntoView({behavior:'smooth',block:'start'});loadRows();}
+ window.showPanel=function(name){
+  if(name==='results'){
+   // Route directly: the legacy showPanel only recognizes the old top tabs and
+   // silently redirects unknown names to Home, which previously hid the result view.
+   openResults();return;
+  }
+  $('odcResultsHome')?.classList.add('hidden');$('odcResultCategoryPage')?.classList.add('hidden');
+  return typeof priorShowPanel==='function'?priorShowPanel.apply(this,arguments):undefined;
+ };
+ const oldLoadProfile=window.loadProfile;if(typeof oldLoadProfile==='function'&&!window.__odcResultsProfileHook){window.__odcResultsProfileHook=true;window.loadProfile=async function(){const r=await oldLoadProfile.apply(this,arguments);ensurePages();return r;};}
+ document.addEventListener('click',function(ev){const btn=ev.target.closest('.odc-bottom-nav [data-odc-page="results"]');if(btn){ev.preventDefault();ev.stopPropagation();openResults();}},true);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ensurePages);else ensurePages();
+})();
+</script>
+<!-- ===== END ODC RESULT DASHBOARD UPDATE ===== --></body></html>
