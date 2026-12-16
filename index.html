@@ -2177,10 +2177,10 @@ applyTheme();
 var app=byId('app'); if(!app) return;
 var panel=document.createElement('section'); panel.id='profilePanel'; panel.className='card hidden';
 panel.innerHTML=
-'<div class="topline"><div><h2>My Profile</h2><p class="muted">Manage your account information and settings.</p></div><button type="button" class="secondary" id="profileRefreshBtn">Refresh Profile</button></div>'+
-'<div style="text-align:center;padding:10px 0 4px"><div class="odc-p4-wrap"><img id="p4Photo" class="odc-p4-photo" src="'+(localStorage.getItem('odc_dp')||'https://via.placeholder.com/150')+'"><div class="odc-p4-plus" id="p4PlusBtn">+</div></div><input type="file" id="p4PhotoInput" accept="image/*" style="display:none"><div><b id="p2TopName" style="font-size:20px">—</b></div><div class="muted" id="p2TopEmail">—</div></div>'+
-'<div style="text-align:center;margin:6px 0"><span id="p2MemberBadge" style="display:inline-block;padding:6px 14px;border-radius:20px;font-weight:800;background:#e8e8e8;color:#000;font-size:12px">FREE MEMBERSHIP</span></div>'+
-'<div class="odc-p4-card"><h3>Account Details</h3><div class="odc-p4-meta"><div><small>Full Name</small><b id="profileDisplayName">—</b></div><div><small>Registered Email</small><b id="profileDisplayEmail">—</b></div><div><small>Account Type</small><b id="profileDisplayRole">Student</b></div><div><small>Registration Date</small><b id="profileDisplayCreated">—</b></div></div></div>'+
+'<div class="topline odc-profile-heading-line"><div class="odc-profile-heading-main"><h2>My Profile</h2><p class="muted">Manage your account information and settings.</p></div><div class="odc-profile-heading-user"><b id="p2TopName">—</b><span class="muted" id="p2TopEmail">—</span><span id="p2MemberBadge" style="display:inline-block;align-self:flex-start;margin-top:5px;padding:5px 12px;border-radius:20px;font-weight:800;background:#e8e8e8;color:#000;font-size:11px">FREE MEMBERSHIP</span></div><button type="button" class="secondary" id="profileRefreshBtn">Refresh Profile</button></div>'+
+'<div style="text-align:center;padding:10px 0 4px"><div class="odc-p4-wrap"><img id="p4Photo" class="odc-p4-photo" src="'+(localStorage.getItem('odc_dp')||'https://via.placeholder.com/150')+'"><div class="odc-p4-plus" id="p4PlusBtn">+</div></div><input type="file" id="p4PhotoInput" accept="image/*" style="display:none"></div>'+
+
+'<div class="odc-p4-card"><h3>Account Details</h3><div class="odc-p4-meta"><div><small>Account Type</small><b id="profileDisplayRole">Student</b></div><div><small>Registration Date</small><b id="profileDisplayCreated">—</b></div></div><span id="profileDisplayName" hidden></span><span id="profileDisplayEmail" hidden></span></div>'+
 '<div class="odc-p4-card"><h3>Change Name</h3><label>Full Name</label><input id="profileNewName" maxlength="100" placeholder="Enter your name"><button type="button" id="p2SaveName">Save Name</button><div class="status hidden" id="profileNameMessage"></div></div>'+
 '<div class="odc-p4-card"><h3>Change Email ID</h3><label>New Email Address</label><input id="profileNewEmail" type="email" placeholder="Enter new email address"><button type="button" id="p2SaveEmail">Request Email Change</button><div class="status hidden" id="profileEmailMessage"></div></div>'+
 '<div class="odc-p4-card"><h3>Change Password</h3><p class="muted">Verify your registered email to change your password.</p><button type="button" id="profileSendPasswordOtp">Send Email OTP</button><div id="profilePasswordOtpStep" class="hidden"><label>Email Verification Code</label><input id="profilePasswordOtp" inputmode="numeric" maxlength="8" placeholder="Enter code from email"><label>New Password</label><input id="profileNextPassword" type="password" minlength="6" placeholder="At least 6 characters"><label>Confirm New Password</label><input id="profileConfirmPassword" type="password" minlength="6" placeholder="Re-enter new password"><button type="button" id="p2ChangePass">Verify & Change Password</button></div><div class="status hidden" id="profilePasswordMessage"></div></div>'+
@@ -2377,7 +2377,7 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
     const panel=document.createElement('section');panel.id='profilePanel';panel.className='card hidden';
     panel.innerHTML=`
       <div class="topline"><div><h2>👤 My Profile</h2><p class="muted">Manage your account information and view your saved practice history.</p></div><button type="button" class="secondary" id="profileRefreshBtn">Refresh Profile</button></div>
-      <div class="odc-profile-card"><h3>Account Details</h3><div class="odc-profile-meta"><div><small>Full Name</small><b id="profileDisplayName">—</b></div><div><small>Registered Email</small><b id="profileDisplayEmail">—</b></div><div><small>Account Type</small><b id="profileDisplayRole">Student</b></div><div><small>Registration Date</small><b id="profileDisplayCreated">—</b></div></div><p class="muted" style="margin:12px 0 0">Email changes take effect after the verification process is completed by Supabase.</p></div>
+      <div class="odc-profile-card"><h3>Account Details</h3><div class="odc-profile-meta"><div><small>Account Type</small><b id="profileDisplayRole">Student</b></div><div><small>Registration Date</small><b id="profileDisplayCreated">—</b></div></div><span id="profileDisplayName" hidden></span><span id="profileDisplayEmail" hidden></span><p class="muted" style="margin:12px 0 0">Email changes take effect after the verification process is completed by Supabase.</p></div>
       <div class="odc-profile-grid">
         <form class="odc-profile-card" id="profileNameForm"><h3>✏️ Change Name</h3><label for="profileNewName">Full Name</label><input id="profileNewName" maxlength="100" autocomplete="name" required placeholder="Enter your name"><button type="submit">Save Name</button><div class="status hidden" id="profileNameMessage" aria-live="polite"></div></form>
         <form class="odc-profile-card" id="profileEmailForm"><h3>✉️ Change Gmail / Email</h3><label for="profileNewEmail">New Email Address</label><input id="profileNewEmail" type="email" autocomplete="email" required placeholder="Enter new email address"><button type="submit">Request Email Change</button><div class="status hidden" id="profileEmailMessage" aria-live="polite"></div></form>
@@ -5127,7 +5127,7 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 
 
 <style id="odc-profile-identity-area-final">
-/* Only the complete identity area (photo, name, email and membership) gets the membership finish. */
+/* The photo area remains separate; account identity and membership stay beside the My Profile heading. */
 #profilePanel .odc-profile-identity-area{box-sizing:border-box;width:100%;max-width:680px;margin:14px auto 18px;padding:24px 18px 20px;text-align:center;border-radius:22px;}
 #profilePanel.odc-member-paid .odc-profile-identity-area{background:linear-gradient(145deg,#fffdf7 0%,#fff8e8 100%)!important;border:1px solid #d7b65f!important;box-shadow:0 8px 24px rgba(137,105,35,.10),inset 0 1px 0 #fff!important}
 #profilePanel.odc-member-free .odc-profile-identity-area{background:linear-gradient(145deg,#fbfcfe 0%,#f1f5f9 100%)!important;border:1px solid #d5dde7!important;box-shadow:0 7px 20px rgba(60,80,110,.08),inset 0 1px 0 #fff!important}
@@ -5145,13 +5145,11 @@ body.odc-pdf-editor-open{overflow:hidden!important}
  function wrapIdentity(){
    var p=document.getElementById('profilePanel'); if(!p||p.querySelector('.odc-profile-identity-area'))return;
    var photoBlock=document.getElementById('p4Photo');
-   var badge=document.getElementById('p2MemberBadge');
-   if(!photoBlock||!badge)return;
+   if(!photoBlock)return;
    var first=photoBlock.closest('div[style*="text-align:center"]');
-   var second=badge.closest('div[style*="text-align:center"]');
-   if(!first||!second||first.parentElement!==p||second.parentElement!==p)return;
+   if(!first||first.parentElement!==p)return;
    var box=document.createElement('div'); box.className='odc-profile-identity-area';
-   p.insertBefore(box,first); box.appendChild(first); box.appendChild(second);
+   p.insertBefore(box,first); box.appendChild(first);
  }
  function removeRedHeaderLogout(){
    document.querySelectorAll('body *').forEach(function(el){
@@ -5273,4 +5271,28 @@ body.odc-pdf-editor-open{overflow:hidden!important}
   }
 </style>
 
+
+<style id="odc-profile-name-email-in-heading-final">
+/* Keep profile identity beside the heading; photo remains at its existing size. */
+#profilePanel .odc-profile-heading-line{display:flex!important;align-items:center!important;gap:14px!important;flex-wrap:wrap!important}
+#profilePanel .odc-profile-heading-main{flex:0 0 auto!important;min-width:145px!important}
+#profilePanel .odc-profile-heading-user{display:flex!important;flex:1 1 220px!important;min-width:0!important;flex-direction:column!important;justify-content:center!important;gap:3px!important;text-align:left!important;overflow-wrap:anywhere!important}
+#profilePanel .odc-profile-heading-user b{font-size:16px!important;line-height:1.25!important;color:#19385f!important}
+#profilePanel .odc-profile-heading-user span{font-size:12px!important;line-height:1.3!important}
+#profilePanel .odc-profile-heading-user #p2MemberBadge{font-size:11px!important;line-height:1.2!important;white-space:nowrap!important}
+#profilePanel .odc-profile-heading-line #profileRefreshBtn{margin-left:auto!important;flex:0 0 auto!important}
+@media(max-width:600px){
+ #profilePanel .odc-profile-heading-line{gap:8px 12px!important;align-items:flex-start!important}
+ #profilePanel .odc-profile-heading-main{min-width:0!important;flex:1 1 130px!important}
+ #profilePanel .odc-profile-heading-user{flex:1 1 100%!important;order:3!important}
+ #profilePanel .odc-profile-heading-line #profileRefreshBtn{margin-left:auto!important}
+}
+</style>
+
+
+<style id="odc-profile-photo-to-account-gap-final">
+#profilePanel .odc-profile-identity-area{margin-bottom:4px!important;padding-bottom:4px!important}
+#profilePanel .odc-profile-identity-area .odc-p4-wrap{margin-bottom:4px!important}
+#profilePanel .odc-profile-identity-area + .odc-p4-card{margin-top:4px!important}
+</style>
 </body></html>
