@@ -2634,7 +2634,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
   [...panel.children].forEach(n=>{if(!['shorthandSubnav','odcAudioDictationPanel'].includes(n.id))n.classList.add('hidden');});
   const nav=$('shorthandSubnav');if(nav){nav.innerHTML='';nav.classList.add('hidden');}
   panel.querySelector(':scope > h2')?.remove();
-  if(!$('odcAudioDictationPanel')){const sec=document.createElement('section');sec.id='odcAudioDictationPanel';sec.innerHTML=`<h2>🎧 Dictation &amp; Audio</h2><p class="muted">Choose a category, then a subcategory, and select a dictation to practise.</p><div class="odc-control-grid"><div><label for="odcAudioStudentCategory">Category</label><select id="odcAudioStudentCategory"><option value="">Choose Category</option></select></div><div><label for="odcAudioStudentSubcategory">Subcategory</label><select id="odcAudioStudentSubcategory" disabled><option value="">Choose Subcategory</option></select></div></div><div id="odcAudioStudentList"></div><div id="odcAudioPractice" class="hidden"></div>`;panel.appendChild(sec);}
+  if(!$('odcAudioDictationPanel')){const sec=document.createElement('section');sec.id='odcAudioDictationPanel';sec.innerHTML=`<h2>🎧 Dictation &amp; Audio</h2><p class="muted">All available dictations are shown by default. Use the filters to narrow the list.</p><div class="odc-control-grid"><div><label for="odcAudioStudentCategory">Category</label><select id="odcAudioStudentCategory"><option value="all">All Categories</option></select></div><div><label for="odcAudioStudentSubcategory">Subcategory</label><select id="odcAudioStudentSubcategory"><option value="all">All Subcategories</option></select></div></div><div id="odcAudioStudentList"></div><div id="odcAudioPractice" class="hidden"></div>`;panel.appendChild(sec);}
   $('odcAudioStudentCategory').onchange=()=>loadStudentSubcategories();
   $('odcAudioStudentSubcategory').onchange=()=>loadStudentDictations();
  }
@@ -2696,7 +2696,8 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
  function renderCategoryControls(){
   const roots=rootCategories().sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));
   const opts='<option value="">Choose Category</option>'+roots.filter(c=>c.is_active||isAdmin()).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.is_active?'':' (Hidden)'}</option>`).join('');
-  ['odcAudioManageCategory','odcAudioFormCategory','odcAudioStudentCategory'].forEach(id=>{const el=$(id);if(!el)return;const old=el.value;el.innerHTML=opts;if([...el.options].some(o=>o.value===old))el.value=old;});
+  ['odcAudioManageCategory','odcAudioFormCategory'].forEach(id=>{const el=$(id);if(!el)return;const old=el.value;el.innerHTML=opts;if([...el.options].some(o=>o.value===old))el.value=old;});
+  const studentCategory=$('odcAudioStudentCategory');if(studentCategory){const prior=studentCategory.value;studentCategory.innerHTML='<option value="all">All Categories</option>'+roots.filter(c=>c.is_active).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');studentCategory.value=prior&&[...studentCategory.options].some(o=>o.value===prior)?prior:'all';}
   const box=$('odcAudioCategoryList');if(!box)return;
   const expanded=box.dataset.expanded||'';
   box.innerHTML=roots.map(c=>{const open=expanded===c.id,subs=childrenOf(c.id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));return `<div class="odc-audio-admin-row" style="display:block"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="secondary small" data-cat-expand="${c.id}" aria-expanded="${open}">${open?'▾':'▸'} ${esc(c.name)}</button><span class="muted">${c.is_active?'Visible':'Hidden'} · ${subs.length} subcategories</span><div class="odc-audio-actions"><button type="button" class="secondary small" data-cat-edit="${c.id}">Edit</button><button type="button" class="secondary small" data-cat-toggle="${c.id}">${c.is_active?'Hide':'Show'}</button><button type="button" class="danger small" data-cat-del="${c.id}">Remove</button></div></div>${open?`<div style="margin:12px 0 0 18px;padding-left:12px;border-left:3px solid #dce5ef"><div class="odc-control-grid"><div><label>Add Subcategory under ${esc(c.name)}</label><input id="odcAudioNewSubcategory_${c.id}" maxlength="80" placeholder="e.g. Legal Matter"><button type="button" class="secondary" data-sub-add="${c.id}">＋ Add Subcategory</button></div></div>${subs.map(x=>`<div class="odc-audio-admin-row"><b>${esc(x.name)}</b><span class="muted">${x.is_active?'Visible':'Hidden'}</span><div class="odc-audio-actions"><button type="button" class="secondary small" data-sub-edit="${x.id}">Edit</button><button type="button" class="secondary small" data-sub-toggle="${x.id}">${x.is_active?'Hide':'Show'}</button><button type="button" class="danger small" data-sub-del="${x.id}">Remove</button></div></div>`).join('')||'<p class="muted">No subcategories yet.</p>'}</div>`:''}</div>`;}).join('')||'<p class="muted">No parent categories created yet.</p>';
@@ -2712,8 +2713,8 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
  async function toggleCategory(id){const c=categories.find(x=>x.id===id);if(!c)return;const next=!c.is_active;if(!confirmAction(`${next?'Show':'Hide'} ${c.parent_id?'subcategory':'category'} “${c.name}”?`))return;const {error}=await dbx().from('odc_audio_categories').update({is_active:next,updated_at:new Date().toISOString()}).eq('id',id);if(error)return message(error.message,true);message('Visibility updated.');await loadCategories();}
  async function deleteCategory(id){const c=categories.find(x=>x.id===id);if(!c)return;const childIds=childrenOf(id).map(x=>x.id);let q=dbx().from('odc_audio_dictations').select('id',{count:'exact',head:true});q=c.parent_id?q.eq('subcategory_id',id):q.eq('category_id',id);const {count,error}=await q;if(error)return message(error.message,true);if(childIds.length||count){return message(`Cannot delete “${c.name}” because it still contains ${childIds.length} subcategory/subcategories and ${count||0} dictation(s). Move or remove those items first.`,true);}if(!confirmAction(`Permanently delete ${c.parent_id?'subcategory':'category'} “${c.name}”? This cannot be undone.`))return;const {error:delErr}=await dbx().from('odc_audio_categories').delete().eq('id',id);if(delErr)return message(delErr.message,true);message('Deleted.');await loadCategories();}
  async function moveCategory(id,dir){const c=categories.find(x=>x.id===id);if(!c)return;const siblings=(c.parent_id?childrenOf(c.parent_id):rootCategories()).sort((a,b)=>a.sort_order-b.sort_order),i=siblings.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=siblings.length)return;if(!confirmAction(`Change the order of “${c.name}”?`))return;const a=siblings[i],b=siblings[j];const r=await Promise.all([dbx().from('odc_audio_categories').update({sort_order:b.sort_order,updated_at:new Date().toISOString()}).eq('id',a.id),dbx().from('odc_audio_categories').update({sort_order:a.sort_order,updated_at:new Date().toISOString()}).eq('id',b.id)]);const bad=r.find(x=>x.error);if(bad)return message(bad.error.message,true);await loadCategories();}
- async function loadStudentSubcategories(){const cat=$('odcAudioStudentCategory').value,sel=$('odcAudioStudentSubcategory'),box=$('odcAudioStudentList');sel.innerHTML='<option value="">Choose Subcategory</option>';sel.disabled=true;box.innerHTML='';$('odcAudioPractice').classList.add('hidden');if(!cat)return;const rows=childrenOf(cat).filter(x=>x.is_active);sel.innerHTML+='<option value="">Choose Subcategory</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');sel.disabled=!rows.length;if(!rows.length)box.innerHTML='<p class="muted">No subcategories are available in this category yet.</p>';}
- async function loadStudentDictations(){const sub=$('odcAudioStudentSubcategory').value,box=$('odcAudioStudentList');box.innerHTML='';$('odcAudioPractice').classList.add('hidden');if(!sub)return;const {data,error}=await dbx().from('odc_audio_dictations').select('id,title,difficulty,is_paid,created_at,original_wpm').eq('subcategory_id',sub).eq('published',true).order('sort_order').order('created_at',{ascending:false});if(error){box.textContent=error.message;return;}dictations=data||[];box.innerHTML=dictations.map(x=>`<article class="exercise"><div class="muted">${esc(x.difficulty)} · ${x.original_wpm?esc(x.original_wpm)+' WPM':'WPM not set'} · ${x.is_paid?'PAID':'FREE'}</div><h3>${esc(x.title)}</h3><button type="button" data-audio-start="${x.id}">Open Dictation</button></article>`).join('')||'<p class="muted">No dictations are available in this subcategory.</p>';box.querySelectorAll('[data-audio-start]').forEach(b=>b.onclick=()=>startPractice(b.dataset.audioStart));}
+ async function loadStudentSubcategories(){const cat=$('odcAudioStudentCategory').value,sel=$('odcAudioStudentSubcategory');if(!sel)return;const rows=categories.filter(x=>x.parent_id&&(x.is_active===true)&&(cat==='all'||x.parent_id===cat)).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0));sel.innerHTML='<option value="all">All Subcategories</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');sel.value='all';sel.disabled=false;await loadStudentDictations();}
+ async function loadStudentDictations(){const sub=$('odcAudioStudentSubcategory')?.value||'all',cat=$('odcAudioStudentCategory')?.value||'all',box=$('odcAudioStudentList');if(!box)return;box.innerHTML='';$('odcAudioPractice')?.classList.add('hidden');const {data,error}=await dbx().from('odc_audio_dictations').select('id,title,difficulty,is_paid,created_at,original_wpm,category_id,subcategory_id').eq('published',true).order('sort_order').order('created_at',{ascending:false});if(error){box.textContent=error.message;return;}const visible=(data||[]).filter(x=>(cat==='all'||String(x.category_id||'')===String(cat))&&(sub==='all'||String(x.subcategory_id||'')===String(sub)));dictations=visible;const categoryName=id=>categories.find(c=>c.id===id)?.name||'';box.innerHTML=visible.map(x=>`<article class="exercise"><div class="muted">${esc(categoryName(x.category_id))}${x.subcategory_id?' · '+esc(categoryName(x.subcategory_id)):''} · ${esc(x.difficulty)} · ${x.original_wpm?esc(x.original_wpm)+' WPM':'WPM not set'} · ${x.is_paid?'PAID':'FREE'}</div><h3>${esc(x.title)}</h3><button type="button" data-audio-start="${x.id}">Open Dictation</button></article>`).join('')||'<p class="muted">No dictations are available in this selection.</p>';box.querySelectorAll('[data-audio-start]').forEach(b=>b.onclick=()=>startPractice(b.dataset.audioStart));}
  async function loadAdminDictations(){if(!isAdmin()||!$('odcAudioSelectedActions'))return;const {data,error}=await dbx().from('odc_audio_dictations').select('id,title,category_id,subcategory_id,published,is_paid,audio_path,pdf_path,difficulty,sort_order,original_wpm').order('sort_order').order('created_at',{ascending:false});if(error){$('odcAudioSelectedActions').textContent=error.message;return;}dictations=data||[];renderManageDictations();}
  function renderManageDictations(){const cat=$('odcAudioManageCategory')?.value,subSel=$('odcAudioManageSubcategory'),itemSel=$('odcAudioManageDictation');if(!subSel||!itemSel)return;const old=itemSel.value,sub=subSel.value;const rows=dictations.filter(x=>String(x.category_id||'')===String(cat||'')&&String(x.subcategory_id||'')===String(sub||''));itemSel.innerHTML='<option value="">'+(sub?'Choose Dictation':'Choose Subcategory First')+'</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}${x.published?'':' (Hidden)'}${x.is_paid?' · Paid':' · Free'}</option>`).join('');itemSel.disabled=!sub||!rows.length;if(rows.some(x=>x.id===old))itemSel.value=old;const box=$('odcAudioSelectedActions');if(box&&!rows.length)box.innerHTML=sub?'<p class="muted">No saved audio found in this subcategory.</p>':'';renderSelectedDictationActions();}
  function renderSelectedDictationActions(){const id=$('odcAudioManageDictation')?.value,box=$('odcAudioSelectedActions');if(!box)return;const x=dictations.find(z=>z.id===id);if(!x){box.innerHTML='';return;}box.innerHTML=`<span class="muted" style="align-self:center">${x.published?'Visible':'Hidden'} · ${x.is_paid?'PAID':'FREE'} · ${x.original_wpm?esc(x.original_wpm)+' WPM':'WPM not set'}</span><button type="button" class="secondary small" id="odcAudioSelectedEdit">Edit</button><button type="button" class="secondary small" id="odcAudioSelectedToggle">${x.published?'Hide':'Show'}</button><button type="button" class="secondary small" id="odcAudioSelectedPaid">${x.is_paid?'Make Free':'Make Paid'}</button><button type="button" class="danger small" id="odcAudioSelectedDelete">Delete</button>`;$('odcAudioSelectedEdit').onclick=()=>editDictation(id);$('odcAudioSelectedToggle').onclick=()=>changeDictation(id,'published');$('odcAudioSelectedPaid').onclick=()=>changeDictation(id,'is_paid');$('odcAudioSelectedDelete').onclick=()=>deleteDictation(id);}
@@ -2740,7 +2741,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
  function boot(){studentPanel();adminPanel();if(isAdmin())loadCategories();else {loadCategoriesForStudents();}}
  window.odcAudioAdminRefresh=loadCategories;
  async function refreshHomeCount(){const el=document.getElementById('odcAudioHomeCount');if(!el)return;const {count,error}=await dbx().from('odc_audio_dictations').select('id',{count:'exact',head:true}).eq('published',true);if(!error)el.textContent=`🎵 ${count||0} Dictations`; }
- async function loadCategoriesForStudents(){const {data,error}=await dbx().from('odc_audio_categories').select('id,name,parent_id,sort_order,is_active').eq('is_active',true).order('sort_order').order('name');if(error){const box=$('odcAudioStudentList');if(box)box.textContent=error.message;return;}categories=data||[];renderCategoryControls();refreshHomeCount();}
+ async function loadCategoriesForStudents(){const {data,error}=await dbx().from('odc_audio_categories').select('id,name,parent_id,sort_order,is_active').eq('is_active',true).order('sort_order').order('name');if(error){const box=$('odcAudioStudentList');if(box)box.textContent=error.message;return;}categories=data||[];renderCategoryControls();await loadStudentSubcategories();refreshHomeCount();}
  const oldShow=window.showPanel;if(typeof oldShow==='function')window.showPanel=function(name){const out=oldShow.apply(this,arguments);if(name==='shorthand'){setTimeout(()=>{studentPanel();loadCategoriesForStudents();},0);}if(name==='home'){setTimeout(refreshHomeCount,150);}if(name==='admin'&&isAdmin())setTimeout(()=>{adminPanel();loadCategories();},0);return out;};
  document.addEventListener('DOMContentLoaded',boot);if(document.readyState!=='loading')boot();
 })();
@@ -2976,6 +2977,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
       '<button type="button" class="odc-admin-access-card" data-admin-destination="quiz"><span class="icon">📝</span><strong>Quiz &amp; Test</strong><small>Manage tests, questions and quiz content.</small></button>'+
       '<button type="button" class="odc-admin-access-card" data-admin-destination="pdf"><span class="icon">📄</span><strong>PDF Library</strong><small>Manage Important Study Material PDFs.</small></button>'+
       '<button type="button" class="odc-admin-access-card" data-admin-destination="membership"><span class="icon">🏆</span><strong>Membership</strong><small>Open membership settings and payment management.</small></button>'+
+      '<button type="button" class="odc-admin-access-card" data-admin-destination="appsettings"><span class="icon">⚙️</span><strong>App Settings</strong><small>Manage About App, description, help, contact and policies.</small></button>'+
       '</div>';
     var admin=document.getElementById('adminPanel');
     if(admin&&admin.parentNode===app)app.insertBefore(panel,admin);else app.appendChild(panel);
@@ -2998,6 +3000,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
   }
   function openDestination(key){
     if(!isAdmin())return;
+    if(key==='appsettings'){if(typeof window.odcOpenAppSettings==='function')window.odcOpenAppSettings();return;}
     if(key==='membership'){
       // Admin navigation must explicitly open the admin renderer; the normal
       // Membership entry point is intentionally reserved for the student view.
@@ -3105,10 +3108,10 @@ let studentPath=[];
 function ensureStudentPanel(){
  let p=$('pitmanPanel');
  if(!p){p=document.createElement('section');p.id='pitmanPanel';p.className='card hidden';$('app')?.appendChild(p);}
- p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2>📖 Pitman Book</h2><p class="muted">Browse shorthand books, chapters and study materials.</p></div><button type="button" class="secondary" onclick="showPanel('home')">← Home</button></div><div class="odc-pitman-toolbar"><button type="button" class="secondary" id="odcPitmanStudentBack" disabled>← Back</button><button type="button" class="secondary" onclick="window.odcLoadPitman()">Refresh</button></div><div class="odc-pitman-student-picker"><div style="flex:1;min-width:190px"><label for="odcPitmanStudentCategory">Choose Category</label><select id="odcPitmanStudentCategory"><option value="">Choose Main Category</option></select></div><div id="odcPitmanStudentSubWrap" style="flex:1;min-width:190px"><label for="odcPitmanStudentSub">Choose Subcategory</label><select id="odcPitmanStudentSub"><option value="">Choose Subcategory</option></select></div><div id="odcPitmanStudentInnerWrap" style="flex:1;min-width:190px" class="hidden"><label for="odcPitmanStudentInner">Choose Inner Subcategory</label><select id="odcPitmanStudentInner"><option value="">Choose Inner Subcategory</option></select></div></div><div id="odcPitmanBreadcrumb" class="muted" style="margin:6px 0 12px">Choose a category to view its contents.</div><div id="odcPitmanItems" class="odc-pitman-grid"><p class="muted">Loading Pitman Book…</p></div><div id="odcPitmanViewerWrap" class="hidden"><h3 id="odcPitmanViewerTitle"></h3><button type="button" class="secondary" onclick="window.odcClosePitmanViewer()">Close</button><div id="odcPitmanViewer"></div></div><div id="odcPitmanMessage" class="status hidden"></div>`;
+ p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h2>📖 Pitman Book</h2><p class="muted">Browse shorthand books, chapters and study materials.</p></div><button type="button" class="secondary" onclick="showPanel('home')">← Home</button></div><div class="odc-pitman-toolbar"><button type="button" class="secondary" id="odcPitmanStudentBack" disabled>← Back</button><button type="button" class="secondary" onclick="window.odcLoadPitman()">Refresh</button></div><div class="odc-pitman-student-picker"><div style="flex:1;min-width:190px"><label for="odcPitmanStudentCategory">Category</label><select id="odcPitmanStudentCategory"><option value="">All Categories</option></select></div><div id="odcPitmanStudentSubWrap" style="flex:1;min-width:190px"><label for="odcPitmanStudentSub">Subcategory</label><select id="odcPitmanStudentSub"><option value="">All Subcategories</option></select></div><div id="odcPitmanStudentInnerWrap" style="flex:1;min-width:190px" class="hidden"><label for="odcPitmanStudentInner">Choose Inner Subcategory</label><select id="odcPitmanStudentInner"><option value="">Choose Inner Subcategory</option></select></div></div><div id="odcPitmanBreadcrumb" class="muted" style="margin:6px 0 12px">Choose a category to view its contents.</div><div id="odcPitmanItems" class="odc-pitman-grid"><p class="muted">Loading Pitman Book…</p></div><div id="odcPitmanViewerWrap" class="hidden"><h3 id="odcPitmanViewerTitle"></h3><button type="button" class="secondary" onclick="window.odcClosePitmanViewer()">Close</button><div id="odcPitmanViewer"></div></div><div id="odcPitmanMessage" class="status hidden"></div>`;
  $('odcPitmanStudentBack').classList.add('hidden');
  $('odcPitmanStudentCategory').onchange=()=>{const id=$('odcPitmanStudentCategory').value;studentPath=id?[id]:[];renderItems();};
- $('odcPitmanStudentSub').onchange=()=>{const id=$('odcPitmanStudentSub').value;studentPath=studentPath.slice(0,1);if(id)studentPath.push(id);renderItems();};
+ $('odcPitmanStudentSub').onchange=()=>{const id=$('odcPitmanStudentSub').value;const chosen=id?catById(id):null;if(chosen){const parent=catById(chosen.parent_id);studentPath=parent?[parent.id,id]:[id];}else studentPath=studentPath.slice(0,1);renderItems();};
  $('odcPitmanStudentInner').onchange=()=>{const id=$('odcPitmanStudentInner').value;studentPath=studentPath.slice(0,2);if(id)studentPath.push(id);renderItems();};
 }
 function ensureSavedPanel(){let p=$('savedPanel');if(!p){p=document.createElement('section');p.id='savedPanel';p.className='card hidden';$('app')?.appendChild(p);}p.innerHTML=`<h2>🔖 Saved Offline</h2><p class="muted">Your offline materials are grouped by section and category.</p><div id="odcSavedList"><p class="muted">Loading saved materials…</p></div><div id="odcSavedViewer" class="hidden"></div><button type="button" class="secondary" onclick="showPanel('home')">← Home</button>`;}
@@ -3152,7 +3155,7 @@ function fillUploadInnerSelect(selected=''){const subId=$('odcPitmanItemSub')?.v
 function fillCatSelects(){
  const roots=childrenOf(null).filter(c=>c.is_visible!==false||isAdmin());
  const subParent=$('odcPitmanSubParent'),innerParent=$('odcPitmanInnerParent'),main=$('odcPitmanItemMain'),filter=$('odcPitmanAdminFilter'),student=$('odcPitmanStudentCategory'),manageMain=$('odcPitmanManageMain');
- if(student){const old=student.value;student.innerHTML='<option value="">Choose Main Category</option>'+roots.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(roots.some(c=>String(c.id)===String(old)))student.value=old;}
+ if(student){const old=student.value;student.innerHTML='<option value="">All Categories</option>'+roots.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(roots.some(c=>String(c.id)===String(old)))student.value=old;}
  if(manageMain){const old=manageMain.value;manageMain.innerHTML='<option value="">Choose Main Category</option>'+roots.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(roots.some(c=>String(c.id)===String(old)))manageMain.value=old;}
  if(subParent){const old=subParent.value;subParent.innerHTML='<option value="">Choose main category</option>'+roots.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(roots.some(c=>String(c.id)===String(old)))subParent.value=old;}
  if(innerParent){const old=innerParent.value;const subs=cats.filter(c=>depth(c.id)===1&&(c.is_visible!==false||isAdmin()));innerParent.innerHTML='<option value="">Choose subcategory</option>'+subs.map(c=>`<option value="${esc(c.id)}">${esc(categoryPath(c.id))}</option>`).join('');if(subs.some(c=>String(c.id)===String(old)))innerParent.value=old;}
@@ -3166,22 +3169,38 @@ function renderItems(){
  const box=$('odcPitmanItems');if(!box)return;
  const mainSel=$('odcPitmanStudentCategory'),subSel=$('odcPitmanStudentSub'),innerSel=$('odcPitmanStudentInner');
  const mainId=studentPath[0]||'',subId=studentPath[1]||'',innerId=studentPath[2]||'';
- const main=mainId?catById(mainId):null,sub=subId?catById(subId):null,inner=innerId?catById(innerId):null;
+ const main=mainId?catById(mainId):null,sub=subId?catById(subId):null;
  const subWrap=$('odcPitmanStudentSubWrap'),innerWrap=$('odcPitmanStudentInnerWrap');
  const roots=childrenOf(null).filter(c=>c.is_visible!==false);
- mainSel.innerHTML='<option value="">Choose Main Category</option>'+roots.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');mainSel.value=mainId;
- const subs=main?childrenOf(main.id).filter(c=>c.is_visible!==false):[];
- subSel.innerHTML='<option value="">Choose Subcategory</option>'+subs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');subSel.value=subId;subWrap.classList.remove('hidden');subSel.disabled=!main||!subs.length;
+ mainSel.innerHTML='<option value="">All Categories</option>'+roots.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ mainSel.value=mainId;
+ const subs=main?childrenOf(main.id).filter(c=>c.is_visible!==false):cats.filter(c=>c.parent_id&&depth(c.id)===1&&c.is_visible!==false);
+ subSel.innerHTML='<option value="">All Subcategories</option>'+subs.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ subSel.value=subId;
+ subWrap.classList.remove('hidden');subSel.disabled=!subs.length;
  const inners=sub?childrenOf(sub.id).filter(c=>c.is_visible!==false):[];
- innerSel.innerHTML='<option value="">Choose Inner Subcategory</option>'+inners.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');innerSel.value=innerId;innerWrap.classList.toggle('hidden',!sub||!inners.length);innerSel.disabled=!sub||!inners.length;
- const currentId=innerId||subId||mainId;
- const current=currentId?catById(currentId):null;
- const directItems=currentId?items.filter(x=>String(x.category_id)===String(currentId)):[];
- $('odcPitmanBreadcrumb').textContent=studentPath.length?['All Categories',...studentPath.map(catName)].join('  ›  '):'Choose a category to view its contents.';
+ innerSel.innerHTML='<option value="">All Inner Subcategories</option>'+inners.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+ innerSel.value=innerId;innerWrap.classList.toggle('hidden',!sub||!inners.length);innerSel.disabled=!sub||!inners.length;
+ // A selected category includes materials assigned to it and every visible descendant.
+ const visibleCategory=id=>{
+   let c=catById(id),guard=0;
+   while(c&&guard++<8){if(c.is_visible===false)return false;c=catById(c.parent_id);}
+   return true;
+ };
+ const isWithin=(categoryId,ancestorId)=>{
+   let c=catById(categoryId),guard=0;
+   while(c&&guard++<8){if(String(c.id)===String(ancestorId))return true;c=catById(c.parent_id);}
+   return false;
+ };
+ const scopeId=innerId||subId||mainId;
+ const directItems=items.filter(x=>{
+   if(x.category_id&&!visibleCategory(x.category_id))return false;
+   return !scopeId||isWithin(x.category_id,scopeId);
+ });
+ const scopeName=scopeId?categoryPath(scopeId):'All Categories';
+ $('odcPitmanBreadcrumb').textContent=scopeId?scopeName+'  ·  '+(subId?'Filtered Subcategory':mainId?'Filtered Category':'All Categories'):'All Categories  ›  All Subcategories';
  const materialHtml=directItems.map(x=>`<article class="odc-pitman-card"><div class="muted">${esc(categoryPath(x.category_id))} · ${(x.item_type||'file').toUpperCase()} · ${x.is_paid?'PAID':'FREE'}</div><h3>${esc(x.title)}</h3>${x.description?`<p class="muted">${esc(x.description)}</p>`:''}${!allowed(x)?'<p class="muted">🔒 Membership required to open this material.</p><button type="button" onclick="showPanel(\'membership\')">View Membership</button>':`<div class="odc-pitman-toolbar"><button type="button" data-pit-open="${esc(x.id)}">Open</button><button type="button" class="secondary" data-pit-save="${esc(x.id)}">Save Offline</button></div>`}</article>`).join('');
- let html=materialHtml;
- if(!html)html=`<div class="status">${current?'No materials are available at this level. Choose the next category above, if available.':'Choose a category to view its contents.'}</div>`;
- box.innerHTML=html;
+ box.innerHTML=materialHtml||`<div class="status">${scopeId?'No materials are available in this category or its subcategories.':'No Pitman materials are available yet.'}</div>`;
  box.querySelectorAll('[data-pit-open]').forEach(b=>b.onclick=()=>openItem(b.dataset.pitOpen));
  box.querySelectorAll('[data-pit-save]').forEach(b=>b.onclick=()=>saveOffline(b.dataset.pitSave));
 }
@@ -5070,7 +5089,7 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 
 </script>
-\n<style id="odc-profile-card-membership-background-fix">
+<style id="odc-profile-card-membership-background-fix">
 /* Keep the Profile page itself white; premium styling is limited to the identity frame only. */
 #profilePanel{background:#fff!important}
 #profilePanel.odc-member-paid>div[style*="text-align:center;padding:10px 0 4px"]{background:linear-gradient(135deg,#fff4c7 0%,#f7d978 52%,#fff9e8 100%)!important;border:1px solid #d8aa36!important;border-radius:20px!important;padding:22px 14px 18px!important;margin:14px auto 10px!important;max-width:520px!important;box-shadow:0 9px 26px rgba(176,128,22,.18),inset 0 1px 0 rgba(255,255,255,.85)!important}
@@ -5364,4 +5383,182 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 </script>
 
+
+
+<!-- ODC APP SETTINGS: additive admin-only editor backed by the existing odc_site_settings JSON row. -->
+<style id="odc-app-settings-style">
+#odcAppSettingsPanel{max-width:100%;box-sizing:border-box}
+#odcAppSettingsPanel .odc-appset-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:15px;margin:13px 0;box-shadow:0 3px 12px rgba(20,40,70,.05)}
+#odcAppSettingsPanel .odc-appset-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#odcAppSettingsPanel label{display:block;font-weight:700;margin:8px 0 5px}
+#odcAppSettingsPanel input,#odcAppSettingsPanel textarea{width:100%;box-sizing:border-box}
+#odcAppSettingsPanel textarea{min-height:110px;resize:vertical}
+#odcAppSettingsPanel .odc-appset-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+#odcAppSettingsPanel .odc-appset-photo{width:112px;height:112px;object-fit:cover;border-radius:50%;border:2px solid #dce5ef;background:#f5f7fa}
+@media(max-width:620px){#odcAppSettingsPanel .odc-appset-grid{grid-template-columns:1fr}#odcAppSettingsPanel .odc-appset-card{padding:12px}}
+</style>
+<script id="odc-app-settings-module">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function getDbClient(){return typeof db!=='undefined'?db:(window.db||window.supabaseClient||null);}
+ async function adminUser(){
+   const d=getDbClient();if(!d||!d.auth||!d.from)throw new Error('Database connection is not ready.');
+   const auth=await d.auth.getUser();const u=auth?.data?.user;if(auth?.error||!u)throw new Error('Please log in again as administrator.');
+   const pr=await d.from('profiles').select('role').eq('id',u.id).maybeSingle();
+   if(pr.error)throw pr.error;if(pr.data?.role!=='admin')throw new Error('Admin access required.');return u;
+ }
+ function panel(){
+   let p=$('odcAppSettingsPanel');if(p)return p;
+   p=document.createElement('section');p.id='odcAppSettingsPanel';p.className='card hidden';
+   p.innerHTML=`<div class="topline"><div><h2>⚙️ App Settings</h2><p class="muted">Manage the information displayed to students in their Profile section.</p></div><button type="button" class="secondary" id="odcAppSettingsBack">← Back to Admin Menu</button></div>
+   <div class="odc-appset-card"><h3>About App</h3><label for="odcAppAboutTitle">Heading</label><input id="odcAppAboutTitle" maxlength="120" placeholder="About Our Digital Classroom"><label for="odcAppAboutBody">About App Content</label><textarea id="odcAppAboutBody" maxlength="10000" placeholder="Write about the app and its purpose..."></textarea></div>
+   <div class="odc-appset-card"><h3>App Description</h3><label for="odcAppDescription">Description</label><textarea id="odcAppDescription" maxlength="10000" placeholder="Describe the learning features available in the app..."></textarea></div>
+   <div class="odc-appset-card"><h3>Help &amp; FAQ</h3><label for="odcAppHelp">Help and frequently asked questions</label><textarea id="odcAppHelp" maxlength="12000" placeholder="Add help instructions and FAQs..."></textarea></div>
+   <div class="odc-appset-card"><h3>Contact Admin</h3><div class="odc-appset-grid"><div><label for="odcAppContactName">Contact Name</label><input id="odcAppContactName" maxlength="120" placeholder="Administrator / Support Team"></div><div><label for="odcAppContactEmail">Email Address</label><input id="odcAppContactEmail" type="email" maxlength="254" placeholder="support@example.com"></div><div><label for="odcAppContactPhone">Phone (optional)</label><input id="odcAppContactPhone" maxlength="30" placeholder="Contact number"></div><div><label for="odcAppContactHours">Support Hours (optional)</label><input id="odcAppContactHours" maxlength="120" placeholder="Monday to Saturday"></div></div><label for="odcAppContactBody">Additional Contact Information</label><textarea id="odcAppContactBody" maxlength="5000" placeholder="Add any additional contact instructions..."></textarea></div>
+   <div class="odc-appset-card"><h3>Privacy Policy</h3><label for="odcAppPrivacy">Privacy Policy Content</label><textarea id="odcAppPrivacy" maxlength="15000" placeholder="Add your privacy policy..."></textarea></div>
+   <div class="odc-appset-card"><h3>Terms &amp; Conditions</h3><label for="odcAppTerms">Terms and Conditions Content</label><textarea id="odcAppTerms" maxlength="15000" placeholder="Add your terms and conditions..."></textarea></div>
+   <div class="odc-appset-card"><h3>Developer Details</h3><div class="odc-appset-grid"><div><label for="odcAppDevName">Developer Name</label><input id="odcAppDevName" maxlength="120" placeholder="Your name"></div><div><label for="odcAppDevRole">Role / Designation</label><input id="odcAppDevRole" maxlength="120" placeholder="Founder & Developer"></div><div><label for="odcAppVersion">App Version</label><input id="odcAppVersion" maxlength="30" placeholder="1.0"></div><div><label for="odcAppCopyright">Copyright</label><input id="odcAppCopyright" maxlength="180" placeholder="© Our Digital Classroom"></div></div><label for="odcAppDevBio">Developer Introduction</label><textarea id="odcAppDevBio" maxlength="5000" placeholder="Short developer introduction..."></textarea><label for="odcAppDevPhoto">Developer Photo (JPG, PNG or WEBP; max 5 MB)</label><input id="odcAppDevPhoto" type="file" accept="image/jpeg,image/png,image/webp"><div style="display:flex;align-items:center;gap:14px;margin-top:10px"><img id="odcAppDevPhotoPreview" class="odc-appset-photo" alt="Developer photo preview"><span class="muted">Current photo preview</span></div></div>
+   <div class="odc-appset-actions"><button type="button" id="odcAppSettingsSave">Save App Settings</button><button type="button" class="secondary" id="odcAppSettingsReload">Reload Saved Settings</button></div><div id="odcAppSettingsMessage" class="status hidden" role="status" aria-live="polite"></div>`;
+   $('app')?.appendChild(p);
+   $('odcAppSettingsBack').addEventListener('click',()=>window.odcOpenAdminAccess?.());
+   $('odcAppSettingsSave').addEventListener('click',save);
+   $('odcAppSettingsReload').addEventListener('click',load);
+   $('odcAppDevPhoto').addEventListener('change',previewSelectedPhoto);
+   return p;
+ }
+ const fields={aboutTitle:'odcAppAboutTitle',aboutBody:'odcAppAboutBody',description:'odcAppDescription',helpFaq:'odcAppHelp',contactName:'odcAppContactName',contactEmail:'odcAppContactEmail',contactPhone:'odcAppContactPhone',contactHours:'odcAppContactHours',contactBody:'odcAppContactBody',privacyPolicy:'odcAppPrivacy',termsConditions:'odcAppTerms',developerName:'odcAppDevName',developerRole:'odcAppDevRole',developerBio:'odcAppDevBio',appVersion:'odcAppVersion',copyright:'odcAppCopyright'};
+ let current={};
+ function message(text,bad=false){const el=$('odcAppSettingsMessage');if(!el)return;el.textContent=text;el.className='status '+(bad?'bad':'good');}
+ function showValues(info){current=info||{};Object.entries(fields).forEach(([key,id])=>{if($(id))$(id).value=current[key]||'';});$('odcAppDevPhotoPreview').src=current.developerPhotoUrl||'https://via.placeholder.com/150?text=Developer';}
+ async function load(){try{await adminUser();const d=getDbClient();const r=await d.from('odc_site_settings').select('settings').eq('id',1).maybeSingle();if(r.error)throw r.error;const all=r.data?.settings||{};showValues(all.app_information||{});message('Saved App Settings loaded successfully.');}catch(e){message('Could not load settings: '+(e.message||e)+'. Ensure the existing odc_site_settings table is available.',true);}}
+ function previewSelectedPhoto(e){const f=e.target.files?.[0];if(!f)return;if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>5*1024*1024){e.target.value='';message('Choose a JPG, PNG or WEBP image up to 5 MB.',true);return;}const u=URL.createObjectURL(f);$('odcAppDevPhotoPreview').src=u;}
+ async function uploadPhoto(user){const f=$('odcAppDevPhoto').files?.[0];if(!f)return current.developerPhotoUrl||null;if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size>5*1024*1024)throw new Error('Developer photo must be JPG, PNG or WEBP and no larger than 5 MB.');const d=getDbClient();if(!d||!d.storage)throw new Error('Database storage connection is not ready.');const ext=f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg';const path='app-developer/'+user.id+'-'+Date.now()+'.'+ext;const up=await d.storage.from('odc-membership-assets').upload(path,f,{upsert:false,contentType:f.type});if(up.error)throw new Error('Photo upload failed: '+up.error.message+' Check admin upload permission for the existing odc-membership-assets bucket.');const pub=d.storage.from('odc-membership-assets').getPublicUrl(path);return pub?.data?.publicUrl||null;}
+ async function save(){const btn=$('odcAppSettingsSave');btn.disabled=true;btn.textContent='Saving...';try{const user=await adminUser();const d=getDbClient();const existing=await d.from('odc_site_settings').select('settings').eq('id',1).maybeSingle();if(existing.error)throw existing.error;const merged={...(existing.data?.settings||{})};const info={};Object.entries(fields).forEach(([key,id])=>info[key]=$(id).value.trim());info.marqueeEnabled=$('odcMarqueeEnabled')?$('odcMarqueeEnabled').checked:(existing.data?.settings?.app_information?.marqueeEnabled===true);info.marqueeMessage=$('odcMarqueeMessage')?$('odcMarqueeMessage').value.trim():(existing.data?.settings?.app_information?.marqueeMessage||'');if(info.contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(info.contactEmail))throw new Error('Enter a valid contact email address.');info.developerPhotoUrl=await uploadPhoto(user);merged.app_information=info;const up=await d.from('odc_site_settings').upsert({id:1,settings:merged,updated_at:new Date().toISOString()},{onConflict:'id'});if(up.error)throw up.error;current=info;$('odcAppDevPhoto').value='';message('App Settings saved successfully. Existing website settings and student records were preserved.');}catch(e){message('Could not save App Settings: '+(e.message||e),true);}finally{btn.disabled=false;btn.textContent='Save App Settings';}}
+ window.odcOpenAppSettings=async function(){try{await adminUser();const p=panel();document.querySelectorAll('#app > section').forEach(s=>{s.classList.add('hidden');s.style.display='none';});p.classList.remove('hidden');p.style.display='block';window.scrollTo(0,0);if(typeof history!=='undefined')history.pushState({page:'appsettings'},'','#/admin/app-settings');await load();}catch(e){alert(e.message||'Admin access required.');}};
+ window.addEventListener('popstate',e=>{if(location.hash==='#/admin/app-settings'&&window.odcOpenAppSettings)window.odcOpenAppSettings();});
+})();
+</script>
+
+
+<!-- ODC ADDITIVE: Homepage announcement controls + Profile Share/Feedback -->
+<style id="odc-marquee-share-feedback-style">
+#odcMarqueeAdminCard,#odcProfileShareFeedback{background:#fff;border:1px solid #dce6f5;border-radius:15px;padding:16px;margin:14px 0;box-shadow:0 5px 18px rgba(20,40,70,.05)}
+#odcMarqueeAdminCard label,#odcProfileShareFeedback label{display:block;font-weight:700;margin:9px 0 5px}
+#odcMarqueeAdminCard textarea,#odcProfileShareFeedback textarea{width:100%;box-sizing:border-box;min-height:80px}
+#odcMarqueeAdminCard .odc-m-actions,#odcProfileShareFeedback .odc-p-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+#odcProfileShareFeedback .odc-share-feedback-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+</style>
+<script id="odc-marquee-share-feedback-module">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const getClient=()=>{try{return typeof db!=='undefined'?db:(window.db||window.supabaseClient||null)}catch(e){return window.db||window.supabaseClient||null}};
+ const safe=(v)=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let cachedInfo=null, marqueeLoaded=false;
+ async function readSettings(){
+   const d=getClient(); if(!d||!d.from) return {};
+   const r=await d.from('odc_site_settings').select('settings').eq('id',1).maybeSingle();
+   if(r.error) throw r.error;
+   return r.data&&r.data.settings||{};
+ }
+ // Control the ORIGINAL golden ticker. Do not create a second marquee or alter its styling.
+ function ensureMarquee(){
+   const ticker=document.querySelector('body > .ticker')||document.querySelector('.ticker');
+   if(!ticker)return null;
+   const text=ticker.querySelector('span');
+   return text?{bar:ticker,text}:null;
+ }
+ async function refreshMarquee(){
+   const original=ensureMarquee(); if(!original)return;
+   try{
+     const all=await readSettings(); const info=all.app_information||{};
+     cachedInfo=info;
+     const msg=String(info.marqueeMessage||'').trim();
+     if(msg)original.text.textContent=msg;
+     // If no saved preference exists yet, keep the original ticker visible as before.
+     original.bar.style.display=(info.marqueeEnabled===false)?'none':'';
+   }catch(e){console.warn('Homepage marquee settings could not be loaded:',e);}
+ }
+ function addAdminControls(){
+   const panel=$('odcAppSettingsPanel');if(!panel||$('odcMarqueeAdminCard'))return;
+   const card=document.createElement('div');card.id='odcMarqueeAdminCard';card.innerHTML=
+    '<h3>📢 Existing Golden Marquee Control</h3>'+
+    '<label style="display:flex;align-items:center;gap:9px"><input type="checkbox" id="odcMarqueeEnabled" style="width:auto"> Show announcement on homepage</label>'+
+    '<label for="odcMarqueeMessage">Golden Marquee Message</label><textarea id="odcMarqueeMessage" maxlength="500" placeholder="Write an announcement for students..."></textarea>'+
+    '<div class="odc-m-actions"><button type="button" id="odcMarqueeSave">Save Marquee Settings</button><button type="button" class="secondary" id="odcMarqueeReload">Reload</button></div>'+
+    '<div id="odcMarqueeStatus" class="status hidden" role="status" aria-live="polite"></div>';
+   const actions=panel.querySelector('.odc-appset-actions'); if(actions)actions.insertAdjacentElement('beforebegin',card);else panel.appendChild(card);
+   $('odcMarqueeSave').addEventListener('click',saveMarquee);
+   $('odcMarqueeReload').addEventListener('click',loadMarquee);
+   loadMarquee();
+ }
+ function setStatus(msg,bad){const el=$('odcMarqueeStatus');if(!el)return;el.textContent=msg;el.className='status '+(bad?'bad':'good');}
+ async function loadMarquee(){
+   try{const all=await readSettings();const info=all.app_information||{};const original=ensureMarquee();$('odcMarqueeEnabled').checked=info.marqueeEnabled!==false;$('odcMarqueeMessage').value=info.marqueeMessage||(original?original.text.textContent.trim():'');setStatus('Saved marquee settings loaded.',false);}
+   catch(e){setStatus('Could not load marquee settings: '+(e.message||e),true);}
+ }
+ async function saveMarquee(){
+   const btn=$('odcMarqueeSave');btn.disabled=true;
+   try{
+     const d=getClient();if(!d||!d.from)throw new Error('Database connection is not ready.');
+     const auth=await d.auth.getUser();if(auth.error)throw auth.error;
+     const u=auth.data&&auth.data.user;if(!u)throw new Error('Please sign in as administrator.');
+     const pr=await d.from('profiles').select('role').eq('id',u.id).maybeSingle();
+     if(pr.error)throw pr.error;if(pr.data?.role!=='admin')throw new Error('Administrator access is required.');
+     const r=await d.from('odc_site_settings').select('settings').eq('id',1).maybeSingle();if(r.error)throw r.error;
+     const merged={...(r.data?.settings||{})};const info={...(merged.app_information||{})};
+     info.marqueeEnabled=$('odcMarqueeEnabled').checked;info.marqueeMessage=$('odcMarqueeMessage').value.trim();
+     merged.app_information=info;
+     const up=await d.from('odc_site_settings').upsert({id:1,settings:merged,updated_at:new Date().toISOString()},{onConflict:'id'});
+     if(up.error)throw up.error;
+     setStatus('Homepage marquee settings saved successfully.',false);refreshMarquee();
+   }catch(e){setStatus('Could not save marquee settings: '+(e.message||e),true);}
+   finally{btn.disabled=false;}
+ }
+ function addProfileOptions(){
+   const panel=$('profilePanel');if(!panel||$('odcProfileShareFeedback'))return;
+   const card=document.createElement('section');card.id='odcProfileShareFeedback';card.innerHTML=
+    '<h3>🌐 Share &amp; Feedback</h3><div class="odc-share-feedback-grid">'+
+    '<div><h4>📤 Share Our Digital Classroom</h4><p class="muted">Share the website with friends and classmates.</p><div class="odc-p-actions"><button type="button" id="odcShareAppBtn">Share App</button><button type="button" class="secondary" id="odcCopyAppLinkBtn">Copy Website Link</button></div><div id="odcShareStatus" class="status hidden" aria-live="polite"></div></div>'+
+    '<form id="odcFeedbackForm"><h4>💬 Send Feedback</h4><p class="muted">Share a suggestion or report a problem.</p><label for="odcFeedbackText">Your Feedback</label><textarea id="odcFeedbackText" maxlength="3000" required placeholder="Write your feedback here..."></textarea><div class="odc-p-actions"><button type="submit">Send Feedback by Email</button></div><div class="muted" style="font-size:12px;margin-top:6px">Your email app will open with the feedback addressed to Our Digital Classroom Support.</div></form>'+
+    '</div>';
+   const results=$('profileResults')?.closest('.odc-profile-card');
+   if(results)results.insertAdjacentElement('afterend',card);else panel.appendChild(card);
+   const link=location.origin+location.pathname;
+   const status=$('odcShareStatus');
+   $('odcShareAppBtn').addEventListener('click',async()=>{
+     const data={title:'Our Digital Classroom',text:'Explore learning materials, dictation, typing practice, quizzes and study resources on Our Digital Classroom.',url:link};
+     try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);status.textContent='Website link copied. Share it with your friends.';status.className='status good';}}
+     catch(e){if(e.name!=='AbortError'){status.textContent='Sharing was not completed. Use Copy Website Link instead.';status.className='status bad';}}
+   });
+   $('odcCopyAppLinkBtn').addEventListener('click',async()=>{
+     try{await navigator.clipboard.writeText(link);status.textContent='Website link copied successfully.';status.className='status good';}
+     catch(e){status.textContent='Copy is unavailable in this browser. Website link: '+link;status.className='status bad';}
+   });
+   $('odcFeedbackForm').addEventListener('submit',e=>{
+     e.preventDefault();const message=$('odcFeedbackText').value.trim();if(!message)return;
+     const name=(window.profile&&window.profile.full_name)||$('p2TopName')?.textContent||'Not provided';
+     const email=(window.currentUser&&window.currentUser.email)||$('profileDisplayEmail')?.textContent||'Not provided';
+     const subject=encodeURIComponent('Our Digital Classroom - User Feedback');
+     const body=encodeURIComponent('Name: '+name+'\nEmail: '+email+'\n\nFeedback:\n'+message);
+     location.href='mailto:odclassroom@gmail.com?subject='+subject+'&body='+body;
+   });
+ }
+ function scan(){
+   addAdminControls();addProfileOptions();
+   if($('homePanel'))ensureMarquee();
+ }
+ const obs=new MutationObserver(scan);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',scan);else scan();
+ obs.observe(document.documentElement,{childList:true,subtree:true});
+ let n=0;const timer=setInterval(()=>{scan();if(++n>30)clearInterval(timer);},500);
+ window.addEventListener('load',()=>{scan();refreshMarquee();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMarquee();});
+ setTimeout(refreshMarquee,1800);
+ window.odcRefreshHomepageMarquee=refreshMarquee;
+})();
+</script>
+<!-- END ODC ADDITIVE MODULE -->
 </body></html>
