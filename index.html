@@ -2187,7 +2187,15 @@ panel.innerHTML=
 '<div class="odc-p4-card"><h3>Change Password</h3><p class="muted">Verify your registered email to change your password.</p><button type="button" id="profileSendPasswordOtp">Send Email OTP</button><div id="profilePasswordOtpStep" class="hidden"><label>Email Verification Code</label><input id="profilePasswordOtp" inputmode="numeric" maxlength="8" placeholder="Enter code from email"><label>New Password</label><input id="profileNextPassword" type="password" minlength="6" placeholder="At least 6 characters"><label>Confirm New Password</label><input id="profileConfirmPassword" type="password" minlength="6" placeholder="Re-enter new password"><button type="button" id="p2ChangePass">Verify & Change Password</button></div><div class="status hidden" id="profilePasswordMessage"></div></div>'+
 '<div class="odc-p4-card"><h3>Optional Information <span class="muted" style="font-weight:400;font-size:13px">(Optional - Your choice)</span></h3><label>Mobile Number</label><input id="p2Mobile" placeholder="Enter mobile number"><label>Date of Birth</label><input id="p2Dob" type="date"><label>Gender</label><select id="p2Gender"><option value="">Select Gender</option><option>Male</option><option>Female</option><option>Other</option></select><button type="button" id="p2SaveOptional">Save Optional Info</button><div class="status hidden" id="p2OptionalMsg"></div></div>'+
 '<div class="odc-p4-card"><h3>Settings</h3><div class="odc-p4-row"><span>Touch Sound</span><button class="odc-p4-switch" id="p2SoundSwitch"></button></div><div class="odc-p4-row"><span>Notification</span><button class="odc-p4-switch" id="p2NotifSwitch"></button></div><div class="odc-p4-row"><span>Theme</span><button type="button" class="secondary" id="p4ThemeBtn">Light ☀️</button></div></div>'+
-'<div class="odc-p4-card"><h3>More</h3><div class="odc-p4-row"><span>About App</span><span>›</span></div><div class="odc-p4-row"><span>Description</span><span>›</span></div><div class="odc-p4-row"><span>App Version</span><b>Version 1.0</b></div></div>'+
+'<div class="odc-p4-card" id="odcProfileAppInfoMenu"><h3>App Information</h3>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="about">About App <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="description">App Description <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="helpFaq">Help &amp; FAQ <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="contact">Contact Admin <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="privacyPolicy">Privacy Policy <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="termsConditions">Terms &amp; Conditions <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="developer">Developer Details <span>›</span></button>'+
+'<button type="button" class="odc-appinfo-link" data-odc-info="appVersion">App Version &amp; Copyright <span>›</span></button></div>'+
 '<div class="odc-p4-card"><button type="button" class="secondary" id="p2LogoutBtn" style="width:100%">Logout</button><button type="button" id="p2DeleteBtn" class="odc-p4-danger" style="width:100%;margin-top:10px;background:#fff;border:1px solid #fecaca">Delete Account</button></div>';
 app.appendChild(panel);
 function msg(id,text,ok){var el=byId(id); if(!el) return; el.textContent=text; el.classList.remove('hidden'); el.style.color=ok?'green':'#dc2626';}
@@ -2423,7 +2431,8 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
     byId('profileDisplayName').textContent=profile.full_name||currentUser.user_metadata?.full_name||'Not set';
     byId('profileDisplayEmail').textContent=currentUser.email||'Not available';
     byId('profileDisplayRole').textContent=profile.role==='admin'?'Administrator':'Student';
-    byId('profileDisplayCreated').textContent=profile.created_at?new Date(profile.created_at).toLocaleDateString():'Not available';
+    const registrationRaw=profile.created_at||currentUser.created_at||currentUser.user_metadata?.created_at||null;
+    byId('profileDisplayCreated').textContent=registrationRaw?new Date(registrationRaw).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'Not available';
     byId('profileNewName').value=profile.full_name||currentUser.user_metadata?.full_name||'';
     byId('profileNewEmail').value='';
   }
@@ -5591,4 +5600,88 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 </script>
 <!-- END ODC ADDITIVE MODULE -->
+
+<!-- ODC ADDITIVE: Profile App Information pages; admin settings remain unchanged -->
+<style id="odc-profile-appinfo-style">
+#odcProfileAppInfoMenu .odc-appinfo-link{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:13px 14px;margin:7px 0;border:1px solid #e2e8f0;border-radius:11px;background:#fff;color:#17365d;font-weight:700;cursor:pointer}
+#odcProfileAppInfoMenu .odc-appinfo-link:active{transform:translateY(1px)}
+#odcProfileInfoPage{max-width:100%;box-sizing:border-box}
+#odcProfileInfoPage .odc-info-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:var(--text-color,#263445);background:#fff;border:1px solid #e2e8f0;border-radius:13px;padding:16px;min-height:90px}
+#odcProfileInfoPage .odc-info-photo{width:108px;height:108px;object-fit:cover;border-radius:50%;border:2px solid #e2e8f0}
+</style>
+<script id="odc-profile-appinfo-pages">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const labels={about:'About App',description:'App Description',helpFaq:'Help & FAQ',contact:'Contact Admin',privacyPolicy:'Privacy Policy',termsConditions:'Terms & Conditions',developer:'Developer Details',appVersion:'App Version & Copyright'};
+ let page=null,previousHash='';
+ function ensurePage(){
+   if(page)return page;
+   page=document.createElement('section');page.id='odcProfileInfoPage';page.className='card hidden';
+   page.innerHTML='<div class="topline"><div><h2 id="odcProfileInfoTitle">App Information</h2><p class="muted">Our Digital Classroom</p></div><button type="button" class="secondary" id="odcProfileInfoBack">← Back to Profile</button></div><div id="odcProfileInfoBody" class="odc-info-content">Loading...</div>';
+   $('app')?.appendChild(page);
+   $('odcProfileInfoBack').addEventListener('click',closePage);
+   return page;
+ }
+ async function readInfo(){
+   const d=typeof db!=='undefined'?db:(window.db||window.supabaseClient||null);
+   if(!d?.from)throw new Error('App information is temporarily unavailable.');
+   const r=await d.from('odc_site_settings').select('settings').eq('id',1).maybeSingle();
+   if(r.error)throw r.error;
+   return r.data?.settings?.app_information||{};
+ }
+ function contentFor(key,info){
+   if(key==='contact'){
+     const lines=[info.contactName,info.contactEmail?'Email: '+info.contactEmail:'',info.contactPhone?'Phone: '+info.contactPhone:'',info.contactHours?'Support Hours: '+info.contactHours:'',info.contactBody].filter(Boolean);
+     return lines.join('\n\n')||'Contact information has not been added yet.';
+   }
+   if(key==='developer'){
+     const lines=[info.developerName,info.developerRole,info.developerBio].filter(Boolean);
+     return {text:lines.join('\n\n')||'Developer information has not been added yet.',photo:info.developerPhotoUrl||''};
+   }
+   if(key==='appVersion'){
+     return [info.appVersion?'Version '+info.appVersion:'',info.copyright].filter(Boolean).join('\n\n')||'App version and copyright information has not been added yet.';
+   }
+   if(key==='about')return info.aboutBody||'About information has not been added yet.';
+   return info[key]||'This information has not been added yet.';
+ }
+ async function openPage(key){
+   const p=ensurePage(),profile=$('profilePanel');
+   if(!labels[key])return;
+   previousHash=location.hash;
+   profile?.classList.add('hidden');profile?.style.setProperty('display','none');
+   document.querySelectorAll('#app > section').forEach(el=>{if(el!==p)el.classList.add('hidden');});
+   p.classList.remove('hidden');p.style.display='block';
+   $('odcProfileInfoTitle').textContent=labels[key];$('odcProfileInfoBody').textContent='Loading...';
+   window.scrollTo(0,0);
+   try{
+     const info=await readInfo();const value=contentFor(key,info);const body=$('odcProfileInfoBody');
+     if(key==='developer'&&value.photo){body.innerHTML='<div style="text-align:center;margin-bottom:14px"><img class="odc-info-photo" src="'+esc(value.photo)+'" alt="Developer photo"></div><div>'+esc(value.text)+'</div>';}
+     else body.textContent=typeof value==='string'?value:value.text;
+     if(key==='about'&&info.aboutTitle)$('odcProfileInfoTitle').textContent=info.aboutTitle;
+   }catch(e){$('odcProfileInfoBody').textContent='Could not load this information. Please try again later.';console.warn('Profile app information:',e);}
+   if(location.hash!=='#/profile/app-information')history.pushState({page:'profile-app-information',key},'','#/profile/app-information');
+ }
+ function closePage(){
+   if(!page)return;page.classList.add('hidden');page.style.display='none';
+   const profile=$('profilePanel');if(profile){profile.classList.remove('hidden');profile.style.display='';}
+   if(location.hash==='#/profile/app-information')history.replaceState({page:'profile'},'','#/profile');
+   window.scrollTo(0,0);
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-odc-info]');if(b){e.preventDefault();openPage(b.getAttribute('data-odc-info'));}});
+ window.addEventListener('popstate',()=>{if(location.hash!=='#/profile/app-information'&&page&&!page.classList.contains('hidden'))closePage();});
+ // Keep Share & Feedback immediately above Logout/Delete Account without changing its actions.
+ function placeShareFeedback(){
+   const profile=$('profilePanel'),share=$('odcProfileShareFeedback');if(!profile||!share)return;
+   const logout=$('p2LogoutBtn')?.closest('.odc-p4-card');
+   if(logout&&share.nextElementSibling!==logout)logout.parentNode.insertBefore(share,logout);
+ }
+ const obs=new MutationObserver(placeShareFeedback);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{placeShareFeedback();obs.observe(document.body,{childList:true,subtree:true});});
+ else{placeShareFeedback();obs.observe(document.body,{childList:true,subtree:true});}
+})();
+</script>
+<!-- END ODC ADDITIVE PROFILE APP INFORMATION -->
+
 </body></html>
