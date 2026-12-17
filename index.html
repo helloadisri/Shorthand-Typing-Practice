@@ -1540,7 +1540,7 @@ odcSetTypingFontSize(18);
       let historyHtml='<p class="muted">Practice history could not be loaded.</p>';
       const h=await db.from('results').select('*').eq('user_id',u.id).order('created_at',{ascending:false}).limit(100);
       if(!h.error){const rows=h.data||[];historyHtml=rows.length?`<p class="muted">Showing latest ${rows.length} practice records.</p>`+rows.map(r=>{let d=r.details||{};if(typeof d==='string'){try{d=JSON.parse(d)}catch(_){d={}}}const kind=({typing:'English Typing',shorthand:'Shorthand',computer_quiz:'Computer Quiz',quiz:'Computer Quiz'})[String(r.practice_type||'').toLowerCase()]||r.practice_type||'Practice';const title=d.quiz_title||d.passage_title||d.exercise_title||'';return `<article class="odc-admin-result-card"><b>${esc(kind)}${title?' — '+esc(title):''}</b><div class="odc-result-meta"><div><b>Date:</b> ${esc(r.created_at?new Date(r.created_at).toLocaleString('en-IN'):'Unavailable')}</div><div><b>Accuracy:</b> ${esc(r.accuracy??'Not available')}%</div><div><b>Gross WPM:</b> ${esc(r.gross_wpm??'—')} · <b>Net WPM:</b> ${esc(r.net_wpm??'—')}</div><div><b>Details:</b> ${esc(JSON.stringify(d))}</div></div></article>`}).join(''):'<p class="muted">No practice history found for this user.</p>';}
-      detail.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>👤 ${esc(u.full_name||'User Profile')}</h3><button type="button" class="secondary" id="odcCloseUserDetails">Close Details</button></div><h4>Complete Available Profile Information</h4><div class="odc-user-meta">${fields.map(([k,v])=>`<div><b>${esc(pretty(k))}:</b> ${esc(safeText(v))}</div>`).join('')}</div><div class="divider"></div><h4>Update User Name</h4><input id="userName_${esc(u.id)}" value="${esc(u.full_name||'')}" aria-label="Update user name"><button type="button" onclick="adminUpdateProfile('${esc(u.id)}')">Save Name</button>${u.id!==currentUser?.id?`<button type="button" class="${u.is_login_disabled?'secondary':'danger'}" onclick="setUserLoginAccess('${esc(u.id)}',${!u.is_login_disabled})">${u.is_login_disabled?'Enable Login':'Disable Login'}</button>`:''}<div class="divider"></div><h4>Practice History</h4>${historyHtml}`;
+      detail.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>👤 ${esc(u.full_name||'User Profile')}</h3><button type="button" class="secondary" id="odcCloseUserDetails">Close Details</button></div><h4>Complete Available Profile Information</h4><div class="odc-user-meta">${fields.map(([k,v])=>`<div><b>${esc(pretty(k))}:</b> ${esc(safeText(v))}</div>`).join('')}</div><div class="divider"></div><h4>Admin Access</h4><p class="muted">Change this account between Student and Admin. The last remaining Admin cannot be demoted.</p><button type="button" class="secondary" onclick="odcAdminSetUserRole('${esc(u.id)}','${u.role==='admin'?'student':'admin'}')">${u.role==='admin'?'Remove Admin Access':'Make Admin'}</button><div class="divider"></div><h4>Update User Name</h4><input id="userName_${esc(u.id)}" value="${esc(u.full_name||'')}" aria-label="Update user name"><button type="button" onclick="adminUpdateProfile('${esc(u.id)}')">Save Name</button>${u.id!==currentUser?.id?`<button type="button" class="${u.is_login_disabled?'secondary':'danger'}" onclick="setUserLoginAccess('${esc(u.id)}',${!u.is_login_disabled})">${u.is_login_disabled?'Enable Login':'Disable Login'}</button>`:''}<div class="divider"></div><h4>Practice History</h4>${historyHtml}`;
       $('odcCloseUserDetails')?.addEventListener('click',()=>detail.classList.add('hidden'));
     });
     renderList();
@@ -2200,7 +2200,7 @@ header,nav,.header,#header,.navbar,.topbar{visibility:visible !important;opacity
 'use strict';
 var byId=function(id){return document.getElementById(id)};
 function getDB(){return db;}
-var activeProfileUserId=null;
+var activeProfileUserId=null; var activeProfileRole='student';
 var old=byId('profilePanel'); if(old) old.remove();
 function applyTheme(){var t=localStorage.getItem('odc_theme')||'light'; document.body.classList.toggle('odc-dark',t==='dark'); var b=byId('p4ThemeBtn'); if(b) b.textContent=(t==='dark'?'Dark 🌙':'Light ☀️');}
 applyTheme();
@@ -2225,7 +2225,7 @@ panel.innerHTML=
 '<button type="button" class="odc-appinfo-link" data-odc-info="termsConditions">Terms &amp; Conditions <span>›</span></button>'+
 '<button type="button" class="odc-appinfo-link" data-odc-info="developer">Developer Details <span>›</span></button>'+
 '<button type="button" class="odc-appinfo-link" data-odc-info="appVersion">App Version &amp; Copyright <span>›</span></button></div>'+
-'<div class="odc-p4-card"><button type="button" class="secondary" id="p2LogoutBtn" style="width:100%">Logout</button><button type="button" id="p2DeleteBtn" class="odc-p4-danger" style="width:100%;margin-top:10px;background:#fff;border:1px solid #fecaca">Delete Account</button></div>';
+'<div class="odc-p4-card" id="odcAccountActionsCard"><button type="button" class="secondary" id="p2LogoutBtn" style="width:100%">Logout</button><button type="button" id="p2DeleteBtn" class="odc-p4-danger" style="width:100%;margin-top:10px;background:#fff;border:1px solid #fecaca">Delete My Account</button><div id="odcAdminDeleteProtected" class="status info hidden" style="margin-top:10px">Admin accounts are protected and cannot be deleted from Profile.</div><div id="odcDeleteConfirmBox" class="status hidden" style="margin-top:12px;text-align:left"><b>Delete your student account permanently?</b><p style="margin:7px 0">This action cannot be undone. Enter your current password to verify your identity.</p><label for="odcDeleteCurrentPassword">Current Password</label><input id="odcDeleteCurrentPassword" type="password" autocomplete="current-password" placeholder="Enter current password" style="width:100%;margin:6px 0 10px"><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="odcDeleteFinalBtn" class="odc-p4-danger">Confirm Delete</button><button type="button" id="odcDeleteCancelBtn" class="secondary">Cancel</button></div><div id="odcDeleteMessage" class="status hidden" style="margin-top:8px"></div></div></div>';
 app.appendChild(panel);
 function msg(id,text,ok){var el=byId(id); if(!el) return; el.textContent=text; el.classList.remove('hidden'); el.style.color=ok?'green':'#dc2626';}
 byId('p2Mobile').value=localStorage.getItem('odc_mobile')||''; byId('p2Dob').value=localStorage.getItem('odc_dob')||''; byId('p2Gender').value=localStorage.getItem('odc_gender')||'';
@@ -2250,7 +2250,8 @@ async function renderDetails(){
     var email=user.email||'Not available';
     var raw=(prof&&prof.created_at)||user.created_at||null;
     var dateStr='Not available'; if(raw){ try{dateStr=new Date(raw).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});}catch(e){dateStr=String(raw).slice(0,10);} }
-    var role=(prof&&prof.role==='admin')?'Administrator':'Student';
+    activeProfileRole=(prof&&prof.role==='admin')?'admin':'student'; var role=activeProfileRole==='admin'?'Administrator':'Student';
+    var deleteBtn=byId('p2DeleteBtn'), adminProtected=byId('odcAdminDeleteProtected'); if(deleteBtn) deleteBtn.classList.toggle('hidden',activeProfileRole==='admin'); if(adminProtected) adminProtected.classList.toggle('hidden',activeProfileRole!=='admin');
     byId('profileDisplayName').textContent=name; byId('p2TopName').textContent=name;
     byId('profileDisplayEmail').textContent=email;
     byId('profileDisplayCreated').textContent=dateStr; byId('profileDisplayRole').textContent=role;
@@ -2344,7 +2345,27 @@ byId('p2SoundSwitch').onclick=function(){var off=localStorage.getItem('odc_sound
 byId('p2NotifSwitch').onclick=function(){var off=localStorage.getItem('odc_notif')!=='off'; localStorage.setItem('odc_notif',off?'off':'on'); syncSwitches();};
 byId('p4ThemeBtn').onclick=function(){var cur=localStorage.getItem('odc_theme')||'light'; var nxt=(cur==='dark'?'light':'dark'); localStorage.setItem('odc_theme',nxt); applyTheme();};
 byId('p2LogoutBtn').onclick=function(){if(!confirm('Are you sure you want to logout?')) return; if(typeof window.logout==='function') window.logout(); else if(typeof logout==='function') logout();};
-byId('p2DeleteBtn').onclick=async function(){if(!confirm('Your account will be deleted permanently. Are you sure?')) return; if(!confirm('This cannot be undone. Delete account now?')) return; try{var db=getDB(); var r=await db.rpc('delete_my_account'); if(r&&r.error) throw r.error; alert('Account deleted.'); if(typeof window.logout==='function') window.logout();}catch(e){alert('Delete Account is not enabled in database yet. Please contact Admin.');}};
+byId('p2DeleteBtn').onclick=function(){if(activeProfileRole==='admin'){alert('Admin accounts are protected and cannot be deleted from Profile.');return;} var box=byId('odcDeleteConfirmBox'); if(box) box.classList.remove('hidden'); var input=byId('odcDeleteCurrentPassword'); if(input){input.value='';input.focus();} };
+byId('odcDeleteCancelBtn').onclick=function(){byId('odcDeleteConfirmBox').classList.add('hidden');byId('odcDeleteMessage').classList.add('hidden');byId('odcDeleteCurrentPassword').value='';};
+byId('odcDeleteFinalBtn').onclick=async function(){
+  var button=byId('odcDeleteFinalBtn'), password=byId('odcDeleteCurrentPassword').value, message=byId('odcDeleteMessage');
+  function deleteMsg(t,ok){message.textContent=t;message.classList.remove('hidden');message.style.color=ok?'#15803d':'#dc2626';}
+  if(activeProfileRole==='admin'){deleteMsg('Admin accounts are protected. Deletion is not allowed.',false);return;}
+  if(!password){deleteMsg('Please enter your current password.',false);return;}
+  if(!confirm('FINAL CONFIRMATION: Permanently delete your student account and its account access? This cannot be undone.'))return;
+  button.disabled=true; button.textContent='Verifying...';
+  try{
+    var client=getDB(); var auth=await client.auth.getUser(); var user=auth&&auth.data&&auth.data.user;
+    if(auth.error||!user||!user.email)throw new Error('Please log in again and try once more.');
+    var verify=await client.auth.signInWithPassword({email:user.email,password:password});
+    if(verify.error)throw new Error('Current password is incorrect.');
+    var result=await client.rpc('delete_my_account'); if(result&&result.error)throw result.error;
+    alert('Your account deletion request was completed.');
+    try{await client.auth.signOut();}catch(e){}
+    if(typeof window.logout==='function')window.logout();else location.reload();
+  }catch(e){deleteMsg(e&&e.message?e.message:'Account deletion failed. Please contact Admin.',false);}
+  finally{button.disabled=false;button.textContent='Confirm Delete';}
+};
 renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeDP(); hideTopLogoutSafe(); },1200);
 })();
 </script>
@@ -5765,6 +5786,33 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 #odcProfileAppInfoMenu .odc-appinfo-link:hover{transform:translateY(-2px);border-color:#c7d8ef;box-shadow:0 7px 18px rgba(25,50,85,.09)}
 @media(max-width:620px){#odcProfileInfoPage{padding:13px}#odcProfileInfoPage #odcProfileInfoBody{font-size:14px;padding:17px;line-height:1.8}}
 </style>
+
+
+<!-- ODC ADDITIVE: secure Admin promotion/demotion UI; backend RPC is defined in the companion SQL file -->
+<script id="odc-admin-role-management-additive">
+(function(){
+ 'use strict';
+ window.odcAdminSetUserRole=async function(userId,newRole){
+  const isAdmin=!!(window.__odcIsAdmin===true || (typeof profile!=='undefined' && profile && profile.role==='admin') || (window.profile && window.profile.role==='admin'));
+  if(!isAdmin)return alert('Admin access required.');
+  if(!userId || !['admin','student'].includes(newRole))return alert('Invalid user or role.');
+  if(typeof currentUser!=='undefined' && currentUser && userId===currentUser.id)return alert('You cannot change your own Admin role here.');
+  const action=newRole==='admin'?'grant Admin access to':'remove Admin access from';
+  if(!confirm(`Are you sure you want to ${action} this user?`))return;
+  const button=document.activeElement; if(button){button.disabled=true;button.textContent='Updating...';}
+  try{
+   const client=(typeof db!=='undefined'&&db)?db:(typeof getDB==='function'?getDB():null);
+   if(!client)throw new Error('Database connection is unavailable.');
+   const {data,error}=await client.rpc('odc_admin_set_user_role',{p_user_id:userId,p_new_role:newRole});
+   if(error)throw error;
+   if(data===false)throw new Error('Role change was not completed.');
+   alert(newRole==='admin'?'Admin access granted successfully.':'Admin access removed. The account is now a Student.');
+   if(typeof window.loadAdminUsers==='function')await window.loadAdminUsers();
+  }catch(err){alert('Could not update Admin access: '+(err&&err.message?err.message:String(err))+'\nPlease run the companion additive SQL in Supabase first.');}
+  finally{if(button){button.disabled=false;button.textContent=newRole==='admin'?'Make Admin':'Remove Admin Access';}}
+ };
+})();
+</script>
 
 </body></html>
 
