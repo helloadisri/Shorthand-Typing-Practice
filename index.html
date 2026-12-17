@@ -2170,7 +2170,8 @@ header,nav,.header,#header,.navbar,.topbar{visibility:visible !important;opacity
 (function(){
 'use strict';
 var byId=function(id){return document.getElementById(id)};
-function getDB(){return window.db||window.supabase||null;}
+function getDB(){return db;}
+var activeProfileUserId=null;
 var old=byId('profilePanel'); if(old) old.remove();
 function applyTheme(){var t=localStorage.getItem('odc_theme')||'light'; document.body.classList.toggle('odc-dark',t==='dark'); var b=byId('p4ThemeBtn'); if(b) b.textContent=(t==='dark'?'Dark 🌙':'Light ☀️');}
 applyTheme();
@@ -2178,7 +2179,7 @@ var app=byId('app'); if(!app) return;
 var panel=document.createElement('section'); panel.id='profilePanel'; panel.className='card hidden';
 panel.innerHTML=
 '<div class="topline odc-profile-heading-line"><div class="odc-profile-heading-main"><h2>My Profile</h2><p class="muted">Manage your account information and settings.</p></div><div class="odc-profile-heading-user"><span id="p2MemberBadge" style="display:inline-block;align-self:flex-start;margin-top:5px;padding:5px 12px;border-radius:20px;font-weight:800;background:#e8e8e8;color:#000;font-size:11px">FREE MEMBERSHIP</span></div><button type="button" class="secondary" id="profileRefreshBtn">Refresh Profile</button></div>'+
-'<div style="text-align:center;padding:10px 0 4px"><div class="odc-p4-wrap"><img id="p4Photo" class="odc-p4-photo" src="'+(localStorage.getItem('odc_dp')||'https://via.placeholder.com/150')+'"><div class="odc-p4-plus" id="p4PlusBtn">+</div></div><b id="p2TopName" class="odc-profile-photo-name">—</b><input type="file" id="p4PhotoInput" accept="image/*" style="display:none"></div>'+
+'<div style="text-align:center;padding:10px 0 4px"><div class="odc-p4-wrap"><img id="p4Photo" class="odc-p4-photo" src="'+'/odc-icon-192.png'+'"><div class="odc-p4-plus" id="p4PlusBtn">+</div></div><b id="p2TopName" class="odc-profile-photo-name">—</b><input type="file" id="p4PhotoInput" accept="image/*" style="display:none"></div>'+
 
 '<div class="odc-p4-card"><h3>Account Details</h3><div class="odc-p4-meta"><div><small>Account Type</small><b id="profileDisplayRole">Student</b></div><div><small>Registration Date</small><b id="profileDisplayCreated">—</b></div></div><span id="profileDisplayName" hidden></span><span id="profileDisplayEmail" hidden></span></div>'+
 '<div class="odc-p4-card"><h3>Change Name</h3><label>Full Name</label><input id="profileNewName" maxlength="100" placeholder="Enter your name"><button type="button" id="p2SaveName">Save Name</button><div class="status hidden" id="profileNameMessage"></div></div>'+
@@ -2204,8 +2205,9 @@ async function renderDetails(){
   var db=getDB(); var user=null, prof=null;
   try{ if(db&&db.auth&&db.auth.getUser){ var r=await db.auth.getUser(); user=r&&r.data&&r.data.user?r.data.user:null; } }catch(e){}
   if(!user){ try{var c=localStorage.getItem('odc_user_cache'); if(c) user=JSON.parse(c);}catch(e){} }
-  if(user){ try{localStorage.setItem('odc_user_cache',JSON.stringify(user));}catch(e){}
-    try{ if(db&&db.from){ var pr=await db.from('profiles').select('*').eq('id',user.id).single(); if(pr&&pr.data) prof=pr.data; } }catch(e){}
+  if(user){ activeProfileUserId=user.id; try{localStorage.setItem('odc_user_cache',JSON.stringify(user));}catch(e){}
+    try{ if(db&&db.from){ var pr=await db.from('profiles').select('*').eq('id',user.id).single(); if(pr&&pr.data) prof=pr.data;
+      if(prof&&prof.profile_photo_url){paintProfilePhoto(prof.profile_photo_url+'?v='+Date.now());}else{paintProfilePhoto('');} } }catch(e){}
     var savedName=localStorage.getItem('odc_saved_name')||'';
     var name=(prof&&prof.full_name)||(user.user_metadata&&(user.user_metadata.full_name||user.user_metadata.name))||savedName||(user.email?user.email.split('@')[0]:'Not set');
     var email=user.email||'Not available';
@@ -2224,20 +2226,38 @@ function openViewer(src){ var v=byId('odcDpViewer'); byId('odcDpViewerImg').src=
 byId('odcDpViewer').onclick=function(e){ if(e.target.id==='odcDpViewer'||e.target.id==='odcDpViewerImg') this.classList.remove('show'); };
 byId('p4Photo').onclick=function(){ openViewer(this.src); };
 byId('p4PlusBtn').onclick=function(e){ e.stopPropagation(); byId('p4PhotoInput').click(); };
-// SIRF Right wali DP - Logo ko haath nahi
-function bindHomeDP(){
-  var saved=localStorage.getItem('odc_dp')||'';
+// Per-user profile photo: every account has its own Supabase Storage path.
+function paintProfilePhoto(src){
+  var safe=src||'/odc-icon-192.png';
+  var main=byId('p4Photo'); if(main) main.src=safe;
   document.querySelectorAll('#topDP,.dp-wrap img,#userArea img').forEach(function(img){
     if(img.id==='p4Photo'||img.id==='odcCropImg'||img.id==='odcDpViewerImg') return;
-    if(saved) img.src=saved;
+    img.src=safe;
+  });
+  bindHomeDP();
+}
+function bindHomeDP(){
+  document.querySelectorAll('#topDP,.dp-wrap img,#userArea img').forEach(function(img){
+    if(img.id==='p4Photo'||img.id==='odcCropImg'||img.id==='odcDpViewerImg') return;
     if(!img.dataset.dpBound){ img.dataset.dpBound='1'; img.style.cursor='pointer'; img.addEventListener('click',function(ev){ ev.stopPropagation(); openViewer(img.src); }); }
   });
 }
-function syncAllDP(src){
-  localStorage.setItem('odc_dp',src);
-  byId('p4Photo').src=src;
-  document.querySelectorAll('#topDP,.dp-wrap img,#userArea img').forEach(function(im){ im.src=src; });
-  bindHomeDP();
+async function saveProfilePhoto(dataUrl){
+  var client=getDB();
+  if(!activeProfileUserId) throw new Error('Please refresh your profile and sign in again.');
+  var auth=await client.auth.getUser();
+  var signed=auth&&auth.data&&auth.data.user;
+  if(auth.error||!signed||signed.id!==activeProfileUserId) throw new Error('Your login session changed. Please refresh and try again.');
+  var blob=await (await fetch(dataUrl)).blob();
+  var path=activeProfileUserId+'/avatar.jpg';
+  var upload=await client.storage.from('odc-profile-photos').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});
+  if(upload.error) throw upload.error;
+  var pub=client.storage.from('odc-profile-photos').getPublicUrl(path);
+  var url=pub&&pub.data&&pub.data.publicUrl;
+  if(!url) throw new Error('Could not create profile photo URL.');
+  var saved=await client.rpc('odc_update_my_profile_photo',{p_photo_url:url});
+  if(saved&&saved.error) throw saved.error;
+  paintProfilePhoto(url+'?v='+Date.now());
 }
 var cropX=0,cropY=0,cropScale=1,cropImgW=0,cropImgH=0,dragging=false,sx=0,sy=0,ox=0,oy=0;
 var cImg=byId('odcCropImg'), stage=byId('odcCropStage');
@@ -2264,7 +2284,13 @@ byId('odcCropSave').onclick=function(){
   var tmp=new Image(); tmp.onload=function(){
     ctx.drawImage(tmp,sx,sy,sw,sh,0,0,400,400);
     var data=cv.toDataURL('image/jpeg',0.92);
-    syncAllDP(data); byId('odcCropBox').classList.remove('show');
+    byId('odcCropSave').disabled=true;
+    saveProfilePhoto(data).then(function(){
+      byId('odcCropBox').classList.remove('show');
+      alert('Profile photo updated successfully.');
+    }).catch(function(err){
+      alert('Could not update profile photo: '+(err&&err.message?err.message:String(err)));
+    }).finally(function(){byId('odcCropSave').disabled=false;});
   }; tmp.src=cImg.src;
 };
 byId('profileRefreshBtn').onclick=function(){renderDetails();};
@@ -2278,7 +2304,7 @@ byId('p2NotifSwitch').onclick=function(){var off=localStorage.getItem('odc_notif
 byId('p4ThemeBtn').onclick=function(){var cur=localStorage.getItem('odc_theme')||'light'; var nxt=(cur==='dark'?'light':'dark'); localStorage.setItem('odc_theme',nxt); applyTheme();};
 byId('p2LogoutBtn').onclick=function(){if(!confirm('Are you sure you want to logout?')) return; if(typeof window.logout==='function') window.logout(); else if(typeof logout==='function') logout();};
 byId('p2DeleteBtn').onclick=async function(){if(!confirm('Your account will be deleted permanently. Are you sure?')) return; if(!confirm('This cannot be undone. Delete account now?')) return; try{var db=getDB(); var r=await db.rpc('delete_my_account'); if(r&&r.error) throw r.error; alert('Account deleted.'); if(typeof window.logout==='function') window.logout();}catch(e){alert('Delete Account is not enabled in database yet. Please contact Admin.');}};
-renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeDP(); hideTopLogoutSafe(); var s=localStorage.getItem('odc_dp'); if(s) syncAllDP(s);},1200);
+renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeDP(); hideTopLogoutSafe(); },1200);
 })();
 </script>
 
