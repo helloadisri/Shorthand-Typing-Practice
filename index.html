@@ -388,7 +388,7 @@ async function updatePassword(){const password=$('newPassword').value;if(passwor
 async function logout(){clearInterval(typingTimer);await db.auth.signOut();currentUser=null;profile=null;window.profile=null;window.__odcCurrentUserId=null;var _n=document.querySelector('.odc-bottom-nav'); if(_n) _n.remove();
 var _h=document.getElementById('homePanel'); if(_h) delete _h.dataset.newHome;
 typingStarted=false;$('app').classList.add('hidden');$('authCard').classList.remove('hidden');$('userArea').textContent='Not logged in';}
-async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;window.profile=profile;window.__odcCurrentUserId=user.id;if(window.odcRefreshMembership){try{await window.odcRefreshMembership();}catch(e){console.warn('Membership status could not be refreshed:',e.message);}}$('authCard').classList.add('hidden');$('app').classList.remove('hidden');if(typeof window.odcRefreshBottomNav==='function')window.odcRefreshBottomNav();$('studentName').textContent=profile.full_name||user.email;$('userArea').textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');$('adminTab').classList.toggle('hidden',profile.role!=='admin');let restore='home';try{localStorage.setItem('odc_active_panel','home');}catch(e){}showPanel('home');await loadExercises();}
+async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;window.profile=profile;window.__odcCurrentUserId=user.id;if(window.odcRefreshMembership){try{await window.odcRefreshMembership();}catch(e){console.warn('Membership status could not be refreshed:',e.message);}}const authCardEl=$('authCard');if(authCardEl)authCardEl.classList.add('hidden');const appEl=$('app');if(appEl)appEl.classList.remove('hidden');if(typeof window.odcRefreshBottomNav==='function')window.odcRefreshBottomNav();const studentNameEl=$('studentName');if(studentNameEl)studentNameEl.textContent=profile.full_name||user.email;const userAreaEl=$('userArea');if(userAreaEl)userAreaEl.textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');const adminTabEl=$('adminTab');if(adminTabEl)adminTabEl.classList.toggle('hidden',profile.role!=='admin');let restore='home';try{localStorage.setItem('odc_active_panel','home');}catch(e){}showPanel('home');await loadExercises();}
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await loadProfile(session.user);db.auth.onAuthStateChange(async(event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authCard').classList.remove('hidden');$('recoveryBox').classList.remove('hidden');$('forgotBox').classList.add('hidden');recoveryMode=true;}else if(session&&!currentUser){await loadProfile(session.user);}else if(!session&&currentUser){currentUser=null;profile=null;window.profile=null;window.__odcCurrentUserId=null;var _nav=document.querySelector('.odc-bottom-nav');if(_nav)_nav.remove();$('app').classList.add('hidden');$('authCard').classList.remove('hidden');}});}
 let activeExerciseCollection='pitman',selectedKailashExercise=null;
 function setExerciseCollection(collection){
@@ -2244,12 +2244,16 @@ function bindHomeDP(){
 }
 async function saveProfilePhoto(dataUrl){
   var client=getDB();
-  if(!activeProfileUserId) throw new Error('Please refresh your profile and sign in again.');
+  if(!client||!client.auth||typeof client.auth.getUser!=='function') throw new Error('Login connection is not ready. Please refresh and try again.');
+  // Always identify the account from the current Supabase session at save time.
+  // Do not depend on renderDetails having populated activeProfileUserId first.
   var auth=await client.auth.getUser();
   var signed=auth&&auth.data&&auth.data.user;
-  if(auth.error||!signed||signed.id!==activeProfileUserId) throw new Error('Your login session changed. Please refresh and try again.');
+  if(auth&&auth.error) throw auth.error;
+  if(!signed||!signed.id) throw new Error('Your login session is not active. Please sign in again.');
+  activeProfileUserId=signed.id;
   var blob=await (await fetch(dataUrl)).blob();
-  var path=activeProfileUserId+'/avatar.jpg';
+  var path=signed.id+'/avatar.jpg';
   var upload=await client.storage.from('odc-profile-photos').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'});
   if(upload.error) throw upload.error;
   var pub=client.storage.from('odc-profile-photos').getPublicUrl(path);
