@@ -2227,7 +2227,7 @@ var byId=function(id){return document.getElementById(id)};
 function getDB(){return db;}
 var activeProfileUserId=null; var activeProfileRole='student';
 var old=byId('profilePanel'); if(old) old.remove();
-function applyTheme(){var t=localStorage.getItem('odc_theme')||'light'; document.body.classList.toggle('odc-dark',t==='dark'); var b=byId('p4ThemeBtn'); if(b) b.textContent=(t==='dark'?'Dark 🌙':'Light ☀️');}
+function applyTheme(){var t=localStorage.getItem('odc_theme')||'light'; var dark=t==='dark'; document.body.classList.toggle('odc-dark',dark); document.documentElement.classList.toggle('odc-dark',dark); var b=byId('p4ThemeBtn'); if(b) b.textContent=(dark?'Dark 🌙':'Light ☀️');}
 applyTheme();
 var app=byId('app'); if(!app) return;
 var panel=document.createElement('section'); panel.id='profilePanel'; panel.className='card hidden';
@@ -5840,6 +5840,72 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 </script>
 
+
+<!-- ODC FINAL PRECISE DARK MODE FIX v5 -->
+<style id="odc-final-precise-dark-fix-v5">
+/* Admin English Typing: the live module uses #odcTypingAdminStandalone and
+   renders each uploaded passage as .odc-typing-admin-row. */
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList,
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList,
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList .odc-typing-admin-row,
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList .odc-typing-admin-row,
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList .odc-typing-admin-row > div,
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList .odc-typing-admin-row > div {
+  background:#1b2839!important;
+  background-color:#1b2839!important;
+  color:#e8eef7!important;
+  border-color:#3b4d64!important;
+}
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList .odc-typing-admin-row :is(b,strong,small,span,p),
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList .odc-typing-admin-row :is(b,strong,small,span,p) {
+  color:#e8eef7!important;
+}
+
+/* Computer Quiz: apply directly to the dynamically-created category manager,
+   independent of whether it is currently inside the focused workspace. */
+body.odc-dark #quizCategoryAdmin,
+body.odc-dark .odc-quiz-admin-category-box,
+body.odc-dark #quizCategoryAdmin .grid,
+body.odc-dark #quizCategoryAdmin .grid > div,
+body.odc-dark #quizCategoryAdminList,
+body.odc-dark #quizCategoryAdminList > *,
+body.odc-dark #quizCategoryAdminList .odc-quiz-category-admin-row,
+body.odc-dark #quizCategoryAdminList .odc-quiz-category-admin-row > div,
+body.odc-dark #quizCategoryAdminMsg,
+body.odc-dark #odcQuizCategoryHeading {
+  background:#1b2839!important;
+  background-color:#1b2839!important;
+  color:#e8eef7!important;
+  border-color:#3b4d64!important;
+}
+body.odc-dark #quizCategoryAdmin :is(h3,h4,p,span,strong,b,small,label,li),
+body.odc-dark .odc-quiz-admin-category-box :is(h3,h4,p,span,strong,b,small,label,li),
+body.odc-dark #quizCategoryAdminList :is(h3,h4,p,span,strong,b,small,label,li),
+body.odc-dark #odcQuizCategoryHeading {
+  color:#e8eef7!important;
+}
+body.odc-dark #quizCategoryAdmin :is(input,select,textarea),
+body.odc-dark .odc-quiz-admin-category-box :is(input,select,textarea) {
+  background:#101a27!important;
+  background-color:#101a27!important;
+  color:#f1f5fb!important;
+  border-color:#465a73!important;
+  color-scheme:dark;
+}
+body.odc-dark #quizCategoryAdmin :is(input,select,textarea)::placeholder {
+  color:#aab8ca!important;opacity:1;
+}
+
+/* Student Membership: only the secure-verification badge is recolored. */
+body.odc-dark #membershipPanel .odc-mem-secure {
+  background:#173b32!important;
+  background-color:#173b32!important;
+  color:#a7f3c8!important;
+  border:1px solid #28634f!important;
+}
+</style>
+<!-- END ODC FINAL PRECISE DARK MODE FIX v5 -->
+
 </body></html>
 
 <!-- ODC ADDITIVE: click-wise App Settings sections; existing field IDs and save logic stay unchanged. -->
@@ -6528,3 +6594,431 @@ body.odc-dark #odcResultCategoryPage svg line,
 body.odc-dark #odcResultCategoryPage svg path{stroke:#64748b}
 </style>
 <!-- END ODC DARK MODE TARGETED FIX v3 -->
+
+<!-- ODC THEME NAVIGATION LIGHT-MODE RESTORE -->
+<style id="odc-navigation-light-mode-restore">
+html:not(.odc-dark) body:not(.odc-dark) .odc-bottom-nav{background:#f1f5f9!important;background-color:#f1f5f9!important;border-top:1px solid #d5deea!important;box-shadow:0 -2px 10px rgba(15,23,42,.06)!important;color:#18324f!important}
+html:not(.odc-dark) body:not(.odc-dark) .odc-bottom-nav button{background:transparent!important;color:#334155!important;border-color:transparent!important}
+html:not(.odc-dark) body:not(.odc-dark) .odc-bottom-nav button span{color:inherit!important}
+html:not(.odc-dark) body:not(.odc-dark) .odc-bottom-nav button.active{background:#e2eaf4!important;color:#18324f!important;border-color:#cbd8e8!important}
+</style>
+<!-- END ODC THEME NAVIGATION LIGHT-MODE RESTORE -->
+
+<!-- ODC FINAL DARK MODE FIX: membership premium ribbon + profile delete account only -->
+<style id="odc-dark-mode-membership-delete-final-fix">
+/* Make the PREMIUM ACCESS ribbon readable on dark membership plan cards. */
+body.odc-dark #membershipPanel .odc-mem-plan .odc-mem-plan-ribbon{
+  display:inline-block!important;
+  background:#493817!important;
+  background-color:#493817!important;
+  color:#ffe6a3!important;
+  border:1px solid #8b6b2d!important;
+  text-shadow:none!important;
+}
+/* Darken only the Delete My Account control in the Profile action card. */
+body.odc-dark #profilePanel #odcAccountActionsCard #p2DeleteBtn{
+  background:#351f26!important;
+  background-color:#351f26!important;
+  color:#ffb4bd!important;
+  border:1px solid #87424d!important;
+  box-shadow:none!important;
+}
+</style>
+<!-- END ODC FINAL DARK MODE FIX -->
+
+<!-- ODC DARK MODE FIX: approved status in My Payment Requests only -->
+<style id="odc-dark-mode-payment-approved-text-fix">
+body.odc-dark #odcMemStudentHistory .odc-mem-state.approved{
+  background:#173d2c!important;
+  background-color:#173d2c!important;
+  color:#9af0bd!important;
+  border:1px solid #28734b!important;
+  text-shadow:none!important;
+}
+</style>
+<!-- END ODC DARK MODE PAYMENT APPROVED FIX -->
+
+<!-- ODC DARK MODE FIX: rejected status in My Payment Requests only -->
+<style id="odc-dark-mode-payment-rejected-text-fix">
+body.odc-dark #odcMemStudentHistory .odc-mem-state.rejected{
+  background:#431f24!important;
+  background-color:#431f24!important;
+  color:#ffb2b2!important;
+  border:1px solid #8b3b45!important;
+  text-shadow:none!important;
+}
+</style>
+<!-- END ODC DARK MODE PAYMENT REJECTED FIX -->
+
+<!-- ODC ADMIN DARK/LIGHT THEME RECOVERY: scoped to admin workspaces only -->
+<style id="odc-admin-dark-light-theme-recovery-v1">
+/* Dark mode: admin home, dashboard and the separate admin workspaces. */
+body.odc-dark :is(#odcAdminAccessPanel,#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace){
+  background:#111b29!important;background-color:#111b29!important;color:#e8eef7!important;
+  border-color:#34445a!important;
+}
+body.odc-dark :is(#odcAdminAccessPanel,#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(.card,.odc-admin-access-card,.odc-control-card,.odc-category-row,.odc-student-filters,.odc-toggle-line,.odc-pitman-card,.odc-pitman-row,.odc-pitman-category-box,.odc-pitman-tree-node,.odc-audio-card,.odc-audio-row,.odc-audio-category,.odc-typing-admin-choice,.odc-typing-admin-item,.odc-admin-group,details.odc-admin-group,.odc-admin-subpanel,.odc-admin-content,.odc-simple-main-content){
+  background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;
+  border-color:#3b4d64!important;box-shadow:0 2px 9px rgba(0,0,0,.18)!important;
+}
+body.odc-dark :is(#odcAdminAccessPanel,#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(h1,h2,h3,h4,h5,p,span,strong,b,label,small,summary,legend,li,td,th,.muted,.odc-admin-access-card strong,.odc-admin-access-card small){
+  color:#e8eef7!important;
+}
+body.odc-dark :is(#odcAdminAccessPanel,#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  background:#101a27!important;background-color:#101a27!important;color:#f1f5fb!important;
+  border:1px solid #465a73!important;color-scheme:dark;
+}
+body.odc-dark :is(#odcAdminAccessPanel,#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(input,select,textarea)::placeholder{color:#aab8ca!important;opacity:1}
+body.odc-dark :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(.odc-audio-standalone-head,.odc-typing-admin-head,.odc-admin-note,.admin-note){
+  background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcAdminAccessPanel .odc-admin-access-head,
+body.odc-dark #odcAdminAccessPanel .odc-admin-access-head :is(h2,p){color:#fff!important}
+body.odc-dark #odcAdminAccessPanel .odc-admin-access-card .icon{background:#2a3a50!important;color:#f1f5fb!important}
+body.odc-dark #adminPanel :is(.odc-simple-main-nav,.odc-simple-main-nav button){color:#e8eef7!important}
+body.odc-dark #adminPanel .odc-simple-main-nav button{background:#26364b!important;border-color:#465a73!important}
+body.odc-dark #adminPanel .odc-simple-main-nav button.active{background:#31527a!important;color:#fff!important;border-color:#6b91c1!important}
+body.odc-dark :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(table,tr){border-color:#3b4d64!important}
+body.odc-dark :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(th,td){background:transparent!important;color:#e8eef7!important;border-color:#3b4d64!important}
+
+/* Light mode: explicitly restore the original light surfaces in admin only. */
+body:not(.odc-dark) :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace){
+  background:#fff!important;background-color:#fff!important;color:#18324f!important;border-color:#dbe3ef!important;
+}
+body:not(.odc-dark) :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(.card,.odc-control-card,.odc-category-row,.odc-student-filters,.odc-toggle-line,.odc-pitman-card,.odc-pitman-row,.odc-pitman-category-box,.odc-pitman-tree-node,.odc-audio-card,.odc-audio-row,.odc-audio-category,.odc-typing-admin-choice,.odc-typing-admin-item,.odc-admin-group,details.odc-admin-group,.odc-admin-subpanel,.odc-admin-content,.odc-simple-main-content){
+  background:#fff!important;background-color:#fff!important;color:#18324f!important;border-color:#dbe3ef!important;
+}
+body:not(.odc-dark) :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(h1,h2,h3,h4,h5,p,span,strong,b,label,small,summary,legend,li,td,th,.muted){color:inherit}
+body:not(.odc-dark) :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  background:#fff!important;background-color:#fff!important;color:#18324f!important;border:1px solid #cbd5e1!important;color-scheme:light;
+}
+body:not(.odc-dark) :is(#adminPanel,#odcPitmanAdminPanel,#odcAudioAdminStandalone,#odcAudioAdmin,#odcTypingAdminStandalone,#odcAdminControlCenter,#odcFocusedAdminWorkspace) :is(input,select,textarea)::placeholder{color:#64748b!important;opacity:1}
+body:not(.odc-dark) #odcAdminAccessPanel{background:linear-gradient(145deg,#f4f7fc 0%,#edf2fa 100%)!important;color:#18365b!important;border-color:#d8e2f0!important}
+body:not(.odc-dark) #odcAdminAccessPanel .odc-admin-access-card{background:linear-gradient(145deg,#fff,#f8fafd)!important;color:#18365b!important;border-color:#d4deeb!important}
+body:not(.odc-dark) #odcAdminAccessPanel .odc-admin-access-card strong{color:#18365b!important}
+body:not(.odc-dark) #odcAdminAccessPanel .odc-admin-access-card small{color:#657891!important}
+body:not(.odc-dark) #odcAdminAccessPanel .odc-admin-access-head{background:linear-gradient(115deg,#183b68,#315b8d)!important;color:#fff!important}
+body:not(.odc-dark) #odcAdminAccessPanel .odc-admin-access-head :is(h2,p){color:#fff!important}
+body:not(.odc-dark) #adminPanel .odc-simple-main-nav button{background:#eef3f9!important;color:#24476f!important;border-color:#d5e0ed!important}
+body:not(.odc-dark) #adminPanel .odc-simple-main-nav button.active{background:#dce9f8!important;color:#173f70!important;border-color:#aac3e2!important}
+</style>
+<!-- END ODC ADMIN DARK/LIGHT THEME RECOVERY -->
+
+
+<!-- ODC ADMIN DARK MODE TARGETED WORKSPACE FIX: requested white cards only -->
+<style id="odc-admin-dark-mode-white-card-fix-v2">
+/* User Management: user detail cards, records and selected profile details. */
+body.odc-dark #odcUserManagementWorkspace,
+body.odc-dark #odcSelectedUserDetails,
+body.odc-dark #odcRegisteredUsersList .odc-admin-user-card,
+body.odc-dark #odcRegisteredUsersList .odc-user-open-card,
+body.odc-dark #odcUserManagementWorkspace .odc-user-meta>div,
+body.odc-dark #odcSelectedUserDetails .odc-user-meta>div,
+body.odc-dark #odcUserManagementWorkspace .odc-admin-result-card,
+body.odc-dark #odcUserManagementWorkspace .status{
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcUserManagementWorkspace :is(h1,h2,h3,h4,p,span,strong,b,label,small,div,td,th){color:#e8eef7}
+
+/* Dictation & Audio category list, upload form, editor workspace and rich paragraph editor. */
+body.odc-dark #odcAudioAdmin :is(.status,#odcAudioCategoryList,#odcAudioCategoryList>*,.odc-audio-admin-row,.odc-audio-category,.odc-audio-row),
+body.odc-dark #odcAudioEditorPage,
+body.odc-dark #odcAudioEditorPage .odc-audio-editor-form,
+body.odc-dark #odcAudioEditorPage #odcAudioOriginal{
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcAudioEditorPage :is(h2,h3,h4,p,label,span,strong,b),
+body.odc-dark #odcAudioAdmin :is(h2,h3,h4,p,label,span,strong,b){color:#e8eef7!important}
+body.odc-dark #odcAudioEditorPage #odcAudioOriginal{min-height:180px;color:#f1f5fb!important;caret-color:#fff!important}
+body.odc-dark #odcAudioEditorPage #odcAudioOriginal:empty:before{color:#aab8ca!important}
+
+/* English Typing admin: both Simple and Professional uploaded passage cards/lists. */
+body.odc-dark #odcTypingAdmin,
+body.odc-dark #odcTypingAdmin :is(.odc-typing-admin-form,#odcAdminSimpleList,#odcAdminProfessionalList,#odcLevelList),
+body.odc-dark #odcTypingAdmin :is(.odc-typing-admin-form>*,#odcAdminSimpleList>*,#odcAdminProfessionalList>*,#odcLevelList>*){
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcTypingAdmin :is(h2,h3,h4,p,span,strong,b,label,small){color:#e8eef7!important}
+body.odc-dark #odcTypingAdmin .odc-typing-admin-editor{background:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important}
+
+/* Quiz category/subcategory manager, category cards, add/edit quiz workspace and form. */
+body.odc-dark #adminPanel :is(#quizCategoryAdminList,#quizCategoryAdminList>*,#quizQuestionBuilder,#quizQuestionBuilder>*,#adminAdditions,#adminAdditions>*,.odc-quiz-admin-section-title),
+body.odc-dark #odcQuizAddEditorPage,
+body.odc-dark #odcQuizAddEditorPage #odcQuizEditorFormCard,
+body.odc-dark #odcQuizAddEditorPage #odcQuizEditorFormCard>*{
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #adminPanel :is(#quizCategoryAdminList,#quizQuestionBuilder) :is(article,div,section,li),
+body.odc-dark #odcQuizAddEditorPage :is(h2,h3,h4,p,label,span,strong,b,small){color:#e8eef7!important}
+body.odc-dark #odcQuizAddEditorPage #odcQuizEditorFormCard :is(input,select,textarea),
+body.odc-dark #adminPanel :is(#quizCategoryAdminList,#quizQuestionBuilder) :is(input,select,textarea){background:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important;color-scheme:dark}
+
+/* PDF Library category selectors and saved category boxes. */
+body.odc-dark #pdfPanel :is(#odcPdfInnerParent,#odcPdfInnerCategoryName,#odcPdfParentCategory,#odcPdfParentSubcategory),
+body.odc-dark #pdfPanel :is(.odc-pdf-admin-card,.odc-pdf-category-card,.odc-pdf-saved-category,.odc-pdf-category-row),
+body.odc-dark #pdfPanel :is(.odc-pdf-admin-card>*,.odc-pdf-category-card>*,.odc-pdf-saved-category>*){
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+
+/* Membership Management's four expandable cards and their contents. */
+body.odc-dark #membershipPanel .odc-membership-card,
+body.odc-dark #membershipPanel .odc-mem-admin-section,
+body.odc-dark #membershipPanel .odc-mem-admin-section>summary,
+body.odc-dark #membershipPanel .odc-mem-admin-body,
+body.odc-dark #membershipPanel :is(.odc-mem-add-plan,.odc-mem-admin-plan,.odc-mem-member,#odcMemAdminPayments>*,#odcMemAdminMembers>*){
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #membershipPanel :is(h2,h3,h4,p,label,span,strong,b,small,.odc-mem-muted){color:#e8eef7!important}
+
+/* App Settings: all accordion cards beneath the dark heading. */
+body.odc-dark #odcAppSettingsPanel :is(.odc-appset-card,.odc-appset-accordion,.odc-appset-accordion>summary,.odc-appset-accordion-body,#odcMarqueeAdminCard),
+body.odc-dark #odcAppSettingsPanel .odc-appset-accordion-body>.odc-appset-card{
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcAppSettingsPanel :is(h2,h3,h4,p,label,span,strong,b,small){color:#e8eef7!important}
+body.odc-dark #odcAppSettingsPanel :is(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important;color-scheme:dark}
+</style>
+<!-- END ODC ADMIN DARK MODE TARGETED WORKSPACE FIX -->
+<style id="odc-admin-dark-mode-selector-coverage-v2">
+/* Admin-only legacy PDF category manager lives inside #adminAdditions, not #pdfPanel. */
+body.odc-dark #adminAdditions :is(#odcPdfCategoryAdminList,#odcPdfCategoryAdminList>*,.pdf-admin-item),
+body.odc-dark #adminAdditions :is(#odcPdfMainCategoryName,#odcPdfSubParent,#odcPdfSubcategoryName,#odcPdfInnerParent,#odcPdfInnerCategoryName,#pdfAdminCategory,#pdfAdminSubcategory,#pdfAdminInnerCategory),
+body.odc-dark #adminAdditions :is(#odcPdfMainCategoryName,#odcPdfSubParent,#odcPdfInnerParent) option{
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #adminAdditions :is(#odcPdfCategoryAdminList,#odcPdfCategoryAdminList>*) :is(h3,h4,p,span,strong,b,small,label){color:#e8eef7!important}
+/* Main admin additions: nested user cards, quiz category manager and PDF controls. */
+body.odc-dark #adminAdditions #adminUsers :is(.odc-admin-user-card,.odc-user-open-card,#odcSelectedUserDetails,#odcSelectedUserDetails .card,.odc-user-meta>div),
+body.odc-dark #adminAdditions #adminUsers :is(article,.status,.card),
+body.odc-dark #adminAdditions #quizCategoryAdminList :is(article,.card,.status,div),
+body.odc-dark #adminAdditions #quizQuestionBuilder :is(article,.card,.status,div){
+ background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #adminAdditions #adminUsers :is(h3,h4,p,span,strong,b,small,label,div),
+body.odc-dark #adminAdditions #quizCategoryAdminList :is(h3,h4,p,span,strong,b,small,label),
+body.odc-dark #adminAdditions #quizQuestionBuilder :is(h3,h4,p,span,strong,b,small,label){color:#e8eef7!important}
+</style>
+
+
+<!-- ODC FINAL ADMIN DARK MODE PATCH: only the remaining reported white surfaces -->
+<style id="odc-admin-dark-mode-final-targeted-fix">
+/* Dictation & Audio — the dynamically mounted upload workspace and its form. */
+body.odc-dark #odcAudioAdmin,
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage,
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage .odc-audio-editor-form,
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage .odc-audio-editor-form>*:not(button),
+body.odc-dark #odcAudioAdmin #odcAudioOriginal {
+  background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage :is(h2,h3,h4,p,label,span,strong,b,small),
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage .odc-audio-editor-form :is(div,section) {color:#e8eef7!important}
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage :is(input:not([type=checkbox]):not([type=radio]),select,textarea,#odcAudioOriginal) {
+  background:#101a27!important;background-color:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important;color-scheme:dark;
+}
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage input::placeholder,
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage textarea::placeholder {color:#aab8ca!important;opacity:1}
+body.odc-dark #odcAudioAdmin #odcAudioEditorPage .odc-audio-editor-kicker {background:#24483f!important;color:#b8f0dc!important}
+
+/* English Typing — uploaded Simple and Professional passage rows. */
+body.odc-dark #odcTypingAdminStandalone,
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList,
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList,
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList .odc-typing-admin-row,
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList .odc-typing-admin-row,
+body.odc-dark #odcTypingAdminStandalone #odcAdminSimpleList .odc-typing-admin-row>div,
+body.odc-dark #odcTypingAdminStandalone #odcAdminProfessionalList .odc-typing-admin-row>div {
+  background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcTypingAdminStandalone :is(h2,h3,h4,p,span,strong,b,label,small,.muted) {color:#e8eef7!important}
+
+/* Computer Quiz Management — both category manager boxes and category list rows. */
+body.odc-dark #adminAdditions #quizCategoryAdmin,
+body.odc-dark #adminAdditions #quizCategoryAdminList,
+body.odc-dark #adminAdditions #quizCategoryAdminList>* ,
+body.odc-dark #adminAdditions #quizCategoryAdminList :is(article,div,section,li),
+body.odc-dark #adminAdditions #quizAdminCategoryFields,
+body.odc-dark #adminAdditions #quizQuestionBuilder,
+body.odc-dark #adminAdditions #quizQuestionBuilder>* {
+  background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #adminAdditions :is(#quizCategoryAdmin,#quizCategoryAdminList,#quizQuestionBuilder) :is(h3,h4,p,span,strong,b,label,small,li) {color:#e8eef7!important}
+body.odc-dark #adminAdditions #quizCategoryAdmin :is(input,select,textarea),
+body.odc-dark #adminAdditions #quizAdminCategoryFields :is(input,select,textarea) {background:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important;color-scheme:dark}
+
+/* PDF Library Management — category manager cards, saved category tree and fields. */
+body.odc-dark #adminAdditions .odc-pdf-cat-manager,
+body.odc-dark #adminAdditions .odc-pdf-cat-manager>div,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-branch,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-branch>summary,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-children,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-row,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-empty {
+  background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #adminAdditions :is(.odc-pdf-cat-manager,#odcPdfCategoryAdminList) :is(h3,h4,p,span,strong,b,label,small,summary) {color:#e8eef7!important}
+body.odc-dark #adminAdditions :is(#odcPdfMainCategoryName,#odcPdfSubParent,#odcPdfSubcategoryName,#odcPdfInnerParent,#odcPdfInnerCategoryName,#pdfAdminTitle,#pdfAdminCategory,#pdfAdminSubcategory,#pdfAdminInnerCategory,#pdfAdminDescription,#pdfAdminFile) {
+  background:#101a27!important;background-color:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important;color-scheme:dark;
+}
+body.odc-dark #adminAdditions :is(#odcPdfMainCategoryName,#odcPdfSubcategoryName,#odcPdfInnerCategoryName,#pdfAdminTitle,#pdfAdminDescription)::placeholder {color:#aab8ca!important;opacity:1}
+body.odc-dark #odcPdfAddEditorPage {background:#101a27!important;background-color:#101a27!important;color:#e8eef7!important}
+body.odc-dark #odcPdfAddEditorPage .odc-pdf-editor-card {background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border-color:#3b4d64!important}
+body.odc-dark #odcPdfAddEditorPage .odc-pdf-editor-card :is(h2,h3,h4,p,label,span,strong,b,small) {color:#e8eef7!important}
+body.odc-dark #odcPdfAddEditorPage .odc-pdf-editor-card :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea) {background:#101a27!important;color:#f1f5fb!important;border-color:#465a73!important;color-scheme:dark}
+
+/* App Settings — only the bottom Save / Reload action container and buttons. */
+body.odc-dark #odcAppSettingsPanel .odc-appset-actions {background:#1b2839!important;background-color:#1b2839!important;color:#e8eef7!important;border:1px solid #3b4d64!important;border-radius:12px!important;padding:10px!important}
+body.odc-dark #odcAppSettingsPanel .odc-appset-actions button {background:#29415e!important;background-color:#29415e!important;color:#f1f5fb!important;border:1px solid #526b89!important}
+body.odc-dark #odcAppSettingsPanel .odc-appset-actions button:hover {background:#355575!important}
+</style>
+<!-- END ODC FINAL ADMIN DARK MODE PATCH -->
+
+
+<!-- ODC FINAL DARK MODE OVERRIDE v2: correct live admin workspace selectors only -->
+<style id="odc-admin-dark-mode-final-live-selectors-v2">
+/* English Typing: live Simple/Professional lists are mounted in the focused admin workspace. */
+body.odc-dark #odcFocusedAdminWorkspace #odcAdminSimpleList,
+body.odc-dark #odcFocusedAdminWorkspace #odcAdminProfessionalList,
+body.odc-dark #odcFocusedAdminWorkspace #odcAdminSimpleList > *,
+body.odc-dark #odcFocusedAdminWorkspace #odcAdminProfessionalList > *,
+body.odc-dark #odcFocusedAdminWorkspace #odcAdminSimpleList .odc-typing-admin-row,
+body.odc-dark #odcFocusedAdminWorkspace #odcAdminProfessionalList .odc-typing-admin-row,
+body.odc-dark #odcFocusedAdminWorkspace .odc-typing-admin-row > div {
+  background:#1b2839!important;background-color:#1b2839!important;
+  color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcFocusedAdminWorkspace :is(#odcAdminSimpleList,#odcAdminProfessionalList) :is(b,strong,small,p,span,label) {
+  color:#e8eef7!important;
+}
+
+/* Computer Quiz: category manager box has a white inline !important background in its base rule. */
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin,
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin .grid,
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin .grid > div,
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin #quizCategoryAdminList,
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin #quizCategoryAdminList > *,
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdminList .odc-quiz-category-admin-row,
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdminList .odc-quiz-category-admin-row > div {
+  background:#1b2839!important;background-color:#1b2839!important;
+  color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin :is(h3,h4,p,span,strong,b,small,label),
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdminList :is(h3,h4,p,span,strong,b,small,label) {
+  color:#e8eef7!important;
+}
+body.odc-dark #odcFocusedAdminWorkspace #quizCategoryAdmin :is(input,select,textarea) {
+  background:#101a27!important;background-color:#101a27!important;color:#f1f5fb!important;
+  border-color:#465a73!important;color-scheme:dark;
+}
+
+/* PDF Library: all three category-entry cards and the saved category tree/list. */
+body.odc-dark #odcFocusedAdminWorkspace .odc-pdf-cat-manager,
+body.odc-dark #odcFocusedAdminWorkspace .odc-pdf-cat-manager > div,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList > *,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList .odc-pdf-cat-branch,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList .odc-pdf-cat-branch > summary,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList .odc-pdf-cat-children,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList .odc-pdf-cat-row,
+body.odc-dark #odcFocusedAdminWorkspace #odcPdfCategoryAdminList .odc-pdf-cat-empty,
+body.odc-dark #adminAdditions .odc-pdf-cat-manager,
+body.odc-dark #adminAdditions .odc-pdf-cat-manager > div,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList > *,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-branch,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-branch > summary,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-children,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-row,
+body.odc-dark #adminAdditions #odcPdfCategoryAdminList .odc-pdf-cat-empty {
+  background:#1b2839!important;background-color:#1b2839!important;
+  color:#e8eef7!important;border-color:#3b4d64!important;
+}
+body.odc-dark #odcFocusedAdminWorkspace :is(.odc-pdf-cat-manager,#odcPdfCategoryAdminList) :is(h3,h4,p,span,strong,b,small,label,summary),
+body.odc-dark #adminAdditions :is(.odc-pdf-cat-manager,#odcPdfCategoryAdminList) :is(h3,h4,p,span,strong,b,small,label,summary) {
+  color:#e8eef7!important;
+}
+</style>
+<!-- END ODC FINAL DARK MODE OVERRIDE v2 -->
+
+
+<!-- ODC FINAL TARGETED DARK MODE CORRECTION v4: actual rendered passage and quiz category elements -->
+<style id="odc-admin-dark-mode-actual-rendered-elements-v4">
+/* English Typing: uploaded passage items are rendered as .exercise cards, not .odc-typing-admin-row. */
+body.odc-dark #odcTypingAdmin #odcAdminSimpleList,
+body.odc-dark #odcTypingAdmin #odcAdminProfessionalList,
+body.odc-dark #odcTypingAdmin #odcAdminSimpleList > .exercise,
+body.odc-dark #odcTypingAdmin #odcAdminProfessionalList > .exercise,
+body.odc-dark #odcTypingAdmin #odcAdminSimpleList > .exercise > div,
+body.odc-dark #odcTypingAdmin #odcAdminProfessionalList > .exercise > div,
+body.odc-dark #odcTypingAdmin #odcAdminSimpleList .passage,
+body.odc-dark #odcTypingAdmin #odcAdminProfessionalList .passage {
+  background:#1b2839!important;
+  background-color:#1b2839!important;
+  color:#e8eef7!important;
+  border-color:#3b4d64!important;
+}
+body.odc-dark #odcTypingAdmin #odcAdminSimpleList :is(h3,h4,p,span,strong,b,small,label),
+body.odc-dark #odcTypingAdmin #odcAdminProfessionalList :is(h3,h4,p,span,strong,b,small,label) {
+  color:#e8eef7!important;
+}
+
+/* Computer Quiz: style the actual manager panel and the category/subcategory manager box. */
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdmin,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent .odc-quiz-admin-category-box,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdmin .grid,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdmin .grid > div,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdminList,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdminList > *,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdminList .odc-quiz-category-admin-row,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdminList .odc-quiz-category-admin-row > div,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdminMsg,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent .odc-quiz-add-box,
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent .odc-quiz-add-box > *:not(input):not(select):not(textarea):not(button) {
+  background:#1b2839!important;
+  background-color:#1b2839!important;
+  color:#e8eef7!important;
+  border-color:#3b4d64!important;
+}
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent :is(#quizCategoryAdmin,#quizCategoryAdminList,.odc-quiz-admin-category-box,.odc-quiz-add-box) :is(h3,h4,p,span,strong,b,small,label,li) {
+  color:#e8eef7!important;
+}
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdmin :is(input,select,textarea),
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent .odc-quiz-add-box :is(input,select,textarea) {
+  background:#101a27!important;
+  background-color:#101a27!important;
+  color:#f1f5fb!important;
+  border-color:#465a73!important;
+  color-scheme:dark;
+}
+body.odc-dark #odcFocusedAdminWorkspace #odcFocusedAdminContent #quizCategoryAdmin :is(input,select,textarea)::placeholder {
+  color:#aab8ca!important;opacity:1;
+}
+</style>
+<!-- END ODC FINAL TARGETED DARK MODE CORRECTION v4 -->
+
+<!-- ODC FINAL ACTUAL TYPING LEVEL LIST DARK MODE FIX v7 -->
+<style id="odc-final-actual-typing-level-list-dark-fix-v7">
+/* The Admin Access Simple/Professional screens render their saved matters
+   into #odcLevelList inside #odcTypingAdminStandalone (not the legacy lists). */
+html.odc-dark #odcTypingAdminStandalone #odcLevelList,
+html.odc-dark #odcTypingAdminStandalone #odcLevelList > article.odc-typing-admin-row,
+html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row {
+  background:#1b2839!important;
+  background-color:#1b2839!important;
+  color:#e8eef7!important;
+  border:1px solid #3b4d64!important;
+}
+html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row > div {
+  background:transparent!important;
+  background-color:transparent!important;
+  color:#e8eef7!important;
+}
+html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row :is(b,strong,small,span,p) {
+  color:#e8eef7!important;
+}
+html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row small {
+  color:#b9c7d9!important;
+}
+</style>
+<!-- END ODC FINAL ACTUAL TYPING LEVEL LIST DARK MODE FIX v7 -->
+
