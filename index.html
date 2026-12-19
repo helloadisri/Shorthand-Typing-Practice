@@ -2596,13 +2596,13 @@ renderDetails(); setTimeout(renderDetails,1000); setTimeout(function(){bindHomeD
     // Switching to any normal section always closes My Profile first.
     if(name!=='profile')byId('profilePanel')?.classList.add('hidden');
     if(name==='profile'){
-      document.querySelectorAll('#app > section[id]').forEach(section=>section.classList.add('hidden'));
+      document.querySelectorAll('#app > section[id]').forEach(section=>{section.classList.add('hidden');section.style.setProperty('display','none','important');});
       const profilePanel=byId('profilePanel');
       if(profilePanel){
         profilePanel.classList.remove('hidden');
         // The later page-switcher uses inline display:none. Removing only .hidden
         // is not enough, so explicitly make the Profile page visible again.
-        profilePanel.style.display='block';
+        profilePanel.style.setProperty('display','block','important');
       }
       document.querySelectorAll('#app nav.tabs [data-panel]').forEach(button=>button.classList.remove('active-section'));
       try{localStorage.setItem('odc_active_panel','profile')}catch(e){}
@@ -5032,7 +5032,7 @@ body.odc-pdf-editor-open{overflow:hidden!important}
   if(!$('odcResultCategoryPage')){const d=document.createElement('section');d.id='odcResultCategoryPage';d.className='card hidden';d.innerHTML='<button type="button" class="odc-r-back" onclick="odcBackToResults()">← Back to Results</button><div id="odcResultCategoryContent"></div>';a.appendChild(d);}
  }
  function hideMainPanels(){
-  ['homePanel','shorthandPanel','typingPanel','quizPanel','pdfPanel','adminPanel','membershipPanel','pitmanPanel','settingsPanel','profilePanel','searchPanel','savedPanel','resultsPanel','quizResultPage','quizReviewPage'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
+  ['homePanel','shorthandPanel','typingPanel','quizPanel','pdfPanel','adminPanel','membershipPanel','pitmanPanel','settingsPanel','profilePanel','searchPanel','savedPanel','resultsPanel','quizResultPage','quizReviewPage','odcTypingAdminStandalone'].forEach(id=>{const e=$(id);if(e){e.classList.add('hidden');e.style.setProperty('display','none','important');}});document.querySelectorAll('#app > .odc-typing-page, #app > section.odc-typing-page, #app > #typingPanel').forEach(e=>{e.classList.add('hidden');e.style.setProperty('display','none','important');});
   $('odcResultsHome')?.classList.add('hidden');$('odcResultCategoryPage')?.classList.add('hidden');
  }
  function classify(r){const t=String(r.practice_type||'').toLowerCase();if(t==='typing')return 'typing';if(t.includes('quiz')||t==='computer_test')return 'quiz';if(t.includes('dictation')||t.includes('audio')||t==='shorthand')return 'dictation';return 'other';}
@@ -7024,4 +7024,129 @@ html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row smal
 }
 </style>
 <!-- END ODC FINAL ACTUAL TYPING LEVEL LIST DARK MODE FIX v7 -->
+
+
+<!-- ODC FINAL TYPING OVERLAP FIX -->
+<style id="odc-final-typing-overlap-fix">
+/* Only the active standalone Typing page may be displayed. */
+#app > .odc-typing-page.hidden,
+#app > section.odc-typing-page.hidden,
+#app > #typingPanel.hidden {
+  display:none!important;
+}
+/* The practice page has six grid rows. Use flexible zero-minimum rows so
+   passage, editor, toolbar and action buttons cannot force each other to overlap. */
+#app > #odcTypingPractice.odc-typing-running-page:not(.hidden) {
+  display:flex!important;
+  flex-direction:column!important;
+  height:calc(100dvh - 112px)!important;
+  max-height:calc(100dvh - 112px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  padding:7px 10px!important;
+}
+#odcTypingPractice.odc-typing-running-page > .odc-typing-body {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:auto minmax(0,.92fr) auto minmax(0,1.08fr) auto auto!important;
+  gap:5px!important;
+  flex:1 1 0!important;
+  height:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  align-content:stretch!important;
+}
+#odcTypingPractice .odc-typing-practice-topbar{grid-row:1;min-height:30px!important;max-height:40px!important;margin:0!important;padding:2px 5px!important;overflow:hidden!important}
+#odcTypingPractice .odc-typing-original-wrap{grid-row:2;min-height:0!important;max-height:none!important;height:auto!important;overflow:hidden!important;margin:0!important;padding:6px 8px!important}
+#odcTypingPractice .odc-typing-original{height:100%!important;min-height:0!important;max-height:none!important;overflow:auto!important;box-sizing:border-box!important;padding:5px 7px!important}
+#odcTypingPractice .odc-typing-toolbar{grid-row:3;min-height:28px!important;max-height:38px!important;margin:0!important;padding:1px!important;display:flex!important;flex-wrap:nowrap!important;gap:4px!important;overflow-x:auto!important;overflow-y:hidden!important}
+#odcTypingPractice .odc-typing-toolbar button{flex:0 0 auto!important;min-height:27px!important;padding:3px 7px!important}
+#odcTypingPractice .odc-typing-input-wrap{grid-row:4;display:flex!important;flex-direction:column!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden!important;margin:0!important;padding:6px 8px!important}
+#odcTypingPractice .odc-typing-input{flex:1 1 0!important;width:100%!important;height:0!important;min-height:0!important;max-height:none!important;overflow:auto!important;box-sizing:border-box!important}
+#odcTypingPractice .odc-typing-letter-status{flex:0 0 auto!important;min-height:16px!important;margin:2px 0 0!important;padding:2px 5px!important}
+#odcTypingPractice .odc-typing-sticky-controls{grid-row:5;display:flex!important;flex-wrap:nowrap!important;gap:5px!important;min-height:30px!important;margin:0!important;padding:2px 0!important;overflow:visible!important}
+#odcTypingPractice .odc-typing-sticky-controls button{flex:1 1 0!important;min-width:0!important;min-height:29px!important;height:30px!important;padding:3px 4px!important}
+#odcTypingPractice .odc-typing-notice{grid-row:6;min-height:13px!important;max-height:20px!important;margin:0!important;padding:0 3px!important;overflow:hidden!important;font-size:10px!important;line-height:1.2!important}
+@media(max-width:700px){
+ #app > #odcTypingPractice.odc-typing-running-page:not(.hidden){height:calc(100dvh - 118px)!important;max-height:calc(100dvh - 118px)!important;padding:5px!important}
+ #odcTypingPractice.odc-typing-running-page > .odc-typing-body{grid-template-rows:auto minmax(0,.9fr) auto minmax(0,1.1fr) auto auto!important;gap:4px!important}
+ #odcTypingPractice .odc-typing-sticky-controls button{font-size:10px!important;padding:2px!important}
+ #odcTypingPractice .odc-typing-brand{font-size:9px!important}
+ #odcTypingPractice .odc-typing-practice-label{font-size:10px!important}
+}
+@media(max-height:650px){
+ #app > #odcTypingPractice.odc-typing-running-page:not(.hidden){height:calc(100dvh - 92px)!important;max-height:calc(100dvh - 92px)!important}
+ #odcTypingPractice.odc-typing-running-page > .odc-typing-body{grid-template-rows:auto minmax(0,.85fr) auto minmax(0,1.15fr) auto auto!important}
+}
+</style>
+<script id="odc-final-typing-page-isolation-fix">
+(()=> {
+ 'use strict';
+ if(window.__odcFinalTypingPageIsolationFix)return;
+ window.__odcFinalTypingPageIsolationFix=true;
+ const app=document.getElementById('app');
+ if(!app)return;
+ const hideOtherPages=active=>{
+   app.querySelectorAll(':scope > section').forEach(section=>{
+     if(section===active)return;
+     section.classList.add('hidden');
+     section.style.setProperty('display','none','important');
+   });
+ };
+ const keepTypingPagesExclusive=()=>{
+   const hash=location.hash.replace(/^#\//,'');
+   const isTyping=/^(typing|typing-hub|typing-simple|typing-professional|typing-settings|typing-practice|typing-result|admin-typing|typing-admin)$/.test(hash);
+   if(!isTyping)return;
+   const ids={ 'typing':'odcTypingHub','typing-hub':'odcTypingHub','typing-simple':'odcTypingSimple','typing-professional':'odcTypingProfessional','typing-settings':'odcTypingSettings','typing-practice':'odcTypingPractice','typing-result':'odcTypingResult','admin-typing':'odcTypingAdmin','typing-admin':'odcTypingAdmin' };
+   const active=document.getElementById(ids[hash]);
+   if(active)hideOtherPages(active);
+ };
+ window.addEventListener('hashchange',()=>setTimeout(keepTypingPagesExclusive,0));
+ window.addEventListener('popstate',()=>setTimeout(keepTypingPagesExclusive,0));
+ document.addEventListener('click',e=>{
+   if(e.target.closest('[data-open-level],[data-typing-back],[data-typing-again],[data-typing-list]')){
+     setTimeout(keepTypingPagesExclusive,0);
+   }
+ },true);
+})();
+</script>
+<!-- END ODC FINAL TYPING OVERLAP FIX -->
+<!-- ODC FIX: Isolate Typing when navigating to Results, Profile, or another page -->
+<script id="odc-typing-navigation-isolation-v2">
+(()=>{
+  'use strict';
+  if(window.__odcTypingNavigationIsolationV2)return;
+  window.__odcTypingNavigationIsolationV2=true;
+  const hideTypingPages=()=>{
+    document.querySelectorAll('#app > .odc-typing-page, #app > section.odc-typing-page, #app > #typingPanel, #app > #odcTypingAdminStandalone').forEach(page=>{
+      page.classList.add('hidden');
+      page.style.setProperty('display','none','important');
+    });
+  };
+  const isTypingRoute=name=>/^(typing|typing-hub|typing-simple|typing-professional|typing-settings|typing-practice|typing-result|admin-typing|typing-admin)$/.test(String(name||''));
+  const previous=window.showPanel;
+  if(typeof previous==='function'){
+    window.showPanel=function(name){
+      if(!isTypingRoute(name))hideTypingPages();
+      return previous.apply(this,arguments);
+    };
+  }
+  // Results and Search have capture-phase handlers of their own. Run after the
+  // existing handler so any Typing page left visible by an older router is closed.
+  document.addEventListener('click',event=>{
+    const nav=event.target.closest('.odc-bottom-nav [data-odc-page]');
+    if(!nav||nav.dataset.odcPage==='typing')return;
+    setTimeout(hideTypingPages,0);
+  },true);
+  window.addEventListener('popstate',()=>setTimeout(()=>{
+    const route=location.hash.replace(/^#\/?/,'');
+    if(!isTypingRoute(route))hideTypingPages();
+  },0));
+  window.addEventListener('hashchange',()=>{
+    const route=location.hash.replace(/^#\/?/,'');
+    if(!isTypingRoute(route))hideTypingPages();
+  });
+})();
+</script>
 
