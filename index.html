@@ -2766,7 +2766,7 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
    <section class="status"><h4>1. Category Management</h4><div class="odc-control-grid"><div><label for="odcAudioNewCategory">New Parent Category</label><input id="odcAudioNewCategory" maxlength="80" placeholder="e.g. General Dictation"><button type="button" id="odcAudioAddCategory">＋ Add Category</button></div></div><div id="odcAudioCategoryList"></div></section>
    <section class="status" style="margin-top:14px"><h4>2. Upload New Dictation</h4><div class="odc-control-grid"><div><label for="odcAudioFormCategory">Category</label><select id="odcAudioFormCategory"><option value="">Choose Category</option></select></div><div><label for="odcAudioFormSubcategory">Subcategory</label><select id="odcAudioFormSubcategory" disabled><option value="">Choose Subcategory</option></select></div></div>
    <label for="odcAudioTitle">Dictation Title</label><input id="odcAudioTitle" maxlength="160" placeholder="e.g. Legal Dictation 01">
-   <label for="odcAudioFile">Audio File (MP3, WAV, M4A, OGG; max 30 MB)</label><input id="odcAudioFile" type="file" accept="audio/*">
+   <label for="odcAudioFile">Audio File (MP3, WAV, M4A, MP4, OGG; max 30 MB)</label><input id="odcAudioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.mp4,.ogg">
    <label for="odcAudioPdf">Associated Photo (JPG, PNG or WEBP; max 10 MB)</label><input id="odcAudioPdf" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
    <label for="odcAudioOriginalWpm">Original Dictation Speed (WPM)</label><input id="odcAudioOriginalWpm" type="number" min="10" max="300" step="1" inputmode="numeric" placeholder="e.g. 80"><p class="muted small">Enter the actual speed of the original audio. Student playback speed will calculate the approximate WPM automatically.</p>
    <label for="odcAudioOriginal">Original English Paragraph</label><div id="odcAudioOriginal" class="admin-rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Paste or type the exact original paragraph..."></div>
@@ -2841,8 +2841,8 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
  function renderManageDictations(){const cat=$('odcAudioManageCategory')?.value,subSel=$('odcAudioManageSubcategory'),itemSel=$('odcAudioManageDictation');if(!subSel||!itemSel)return;const old=itemSel.value,sub=subSel.value;const rows=dictations.filter(x=>String(x.category_id||'')===String(cat||'')&&String(x.subcategory_id||'')===String(sub||''));itemSel.innerHTML='<option value="">'+(sub?'Choose Dictation':'Choose Subcategory First')+'</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}${x.published?'':' (Hidden)'}${x.is_paid?' · Paid':' · Free'}</option>`).join('');itemSel.disabled=!sub||!rows.length;if(rows.some(x=>x.id===old))itemSel.value=old;const box=$('odcAudioSelectedActions');if(box&&!rows.length)box.innerHTML=sub?'<p class="muted">No saved audio found in this subcategory.</p>':'';renderSelectedDictationActions();}
  function renderSelectedDictationActions(){const id=$('odcAudioManageDictation')?.value,box=$('odcAudioSelectedActions');if(!box)return;const x=dictations.find(z=>z.id===id);if(!x){box.innerHTML='';return;}box.innerHTML=`<span class="muted" style="align-self:center">${x.published?'Visible':'Hidden'} · ${x.is_paid?'PAID':'FREE'} · ${x.original_wpm?esc(x.original_wpm)+' WPM':'WPM not set'}</span><button type="button" class="secondary small" id="odcAudioSelectedEdit">Edit</button><button type="button" class="secondary small" id="odcAudioSelectedToggle">${x.published?'Hide':'Show'}</button><button type="button" class="secondary small" id="odcAudioSelectedPaid">${x.is_paid?'Make Free':'Make Paid'}</button><button type="button" class="danger small" id="odcAudioSelectedDelete">Delete</button>`;$('odcAudioSelectedEdit').onclick=()=>editDictation(id);$('odcAudioSelectedToggle').onclick=()=>changeDictation(id,'published');$('odcAudioSelectedPaid').onclick=()=>changeDictation(id,'is_paid');$('odcAudioSelectedDelete').onclick=()=>deleteDictation(id);}
  async function moveDictation(id,dir){const x=dictations.find(z=>z.id===id);if(!x)return;const siblings=dictations.filter(z=>z.category_id===x.category_id&&z.subcategory_id===x.subcategory_id).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)),i=siblings.findIndex(z=>z.id===id),j=i+dir;if(j<0||j>=siblings.length)return;if(!confirmAction(`Change the display order of “${x.title}”?`))return;const a=siblings[i],b=siblings[j],r=await Promise.all([dbx().from('odc_audio_dictations').update({sort_order:b.sort_order||0,updated_at:new Date().toISOString()}).eq('id',a.id),dbx().from('odc_audio_dictations').update({sort_order:a.sort_order||0,updated_at:new Date().toISOString()}).eq('id',b.id)]);const bad=r.find(z=>z.error);if(bad)return message(bad.error.message,true);await loadAdminDictations();}
- async function uploadFile(bucket,file){if(!file)return null;const path=`${window.currentUser?.id||window.__odcCurrentUserId||'admin'}/${Date.now()}-${cleanName(file.name)}`;const {error}=await dbx().storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type||undefined});if(error)throw error;return path;}
- async function saveDictation(){if(!isAdmin())return;const title=$('odcAudioTitle').value.trim(),cat=$('odcAudioFormCategory').value,sub=$('odcAudioFormSubcategory').value,audio=$('odcAudioFile').files[0],pdf=$('odcAudioPdf').files[0],html=$('odcAudioOriginal').innerHTML.trim(),plain=$('odcAudioOriginal').innerText.trim(),originalWpm=Number($('odcAudioOriginalWpm').value);if(!title||!cat||!sub||!plain)return message('Title, Category, Subcategory and Original Paragraph are required.',true);if(!Number.isInteger(originalWpm)||originalWpm<10||originalWpm>300)return message('Enter the original dictation speed between 10 and 300 WPM.',true);if(!editingId&&!audio)return message('Choose an audio file.',true);if(!editingId&&!pdf)return message('Choose an associated photo for this dictation.',true);if(audio&&(audio.size>30*1024*1024||!audio.type.startsWith('audio/')))return message('Audio must be a valid audio file up to 30 MB.',true);if(pdf&&(pdf.size>10*1024*1024||!(['image/jpeg','image/png','image/webp'].includes(pdf.type)||/\.(jpe?g|png|webp)$/i.test(pdf.name))))return message('Photo must be JPG, PNG or WEBP and 10 MB or less.',true);if(!confirmAction(`${editingId?'Update':'Upload'} “${title}” in the selected category and subcategory at ${originalWpm} WPM?`))return;const btn=$('odcAudioSave');btn.disabled=true;let newAudio=null,newPdf=null;try{if(audio)newAudio=await uploadFile(AUDIO_BUCKET,audio);if(pdf)newPdf=await uploadFile(PDF_BUCKET,pdf);const payload={title,category_id:cat,subcategory_id:sub,original_html:html,original_text:plain,original_wpm:originalWpm,difficulty:$('odcAudioLevel').value,is_paid:$('odcAudioPaid').checked,updated_at:new Date().toISOString()};if(newAudio)payload.audio_path=newAudio;if(newPdf)payload.pdf_path=newPdf;let result;if(editingId)result=await dbx().from('odc_audio_dictations').update(payload).eq('id',editingId);else result=await dbx().from('odc_audio_dictations').insert({...payload,audio_path:newAudio,published:true,sort_order:dictations.length,created_by:window.currentUser?.id||window.__odcCurrentUserId||null});if(result.error)throw result.error;const old=editingId?dictations.find(x=>x.id===editingId):null;if(old&&newAudio&&old.audio_path)await dbx().storage.from(AUDIO_BUCKET).remove([old.audio_path]);if(old&&newPdf&&old.pdf_path)await dbx().storage.from(PDF_BUCKET).remove([old.pdf_path]);message(editingId?'Dictation updated successfully.':'Dictation uploaded successfully.');resetForm();await loadAdminDictations();}catch(e){if(newAudio)await dbx().storage.from(AUDIO_BUCKET).remove([newAudio]);if(newPdf)await dbx().storage.from(PDF_BUCKET).remove([newPdf]);message(e.message||'Could not save dictation. If original_wpm column is missing, run the supplied additive SQL once.',true);}finally{btn.disabled=false;}}
+ async function uploadFile(bucket,file){if(!file)return null;const path=`${window.currentUser?.id||window.__odcCurrentUserId||'admin'}/${Date.now()}-${cleanName(file.name)}`;const ext=(file.name.split('.').pop()||'').toLowerCase();const isMp4=ext==='mp4';const contentType=isMp4?'audio/mp4':(file.type||undefined);const uploadBody=isMp4?new Blob([file],{type:'audio/mp4'}):file;const {error}=await dbx().storage.from(bucket).upload(path,uploadBody,{upsert:false,contentType});if(error)throw error;return path;}
+ async function saveDictation(){if(!isAdmin())return;const title=$('odcAudioTitle').value.trim(),cat=$('odcAudioFormCategory').value,sub=$('odcAudioFormSubcategory').value,audio=$('odcAudioFile').files[0],pdf=$('odcAudioPdf').files[0],html=$('odcAudioOriginal').innerHTML.trim(),plain=$('odcAudioOriginal').innerText.trim(),originalWpm=Number($('odcAudioOriginalWpm').value);if(!title||!cat||!sub||!plain)return message('Title, Category, Subcategory and Original Paragraph are required.',true);if(!Number.isInteger(originalWpm)||originalWpm<10||originalWpm>300)return message('Enter the original dictation speed between 10 and 300 WPM.',true);if(!editingId&&!audio)return message('Choose an audio file.',true);if(!editingId&&!pdf)return message('Choose an associated photo for this dictation.',true);if(audio&&(audio.size>30*1024*1024||(!audio.type.startsWith('audio/')&&!/\.(mp3|wav|m4a|mp4|ogg)$/i.test(audio.name))))return message('Choose a supported audio file (MP3, WAV, M4A, MP4 or OGG) up to 30 MB.',true);if(pdf&&(pdf.size>10*1024*1024||!(['image/jpeg','image/png','image/webp'].includes(pdf.type)||/\.(jpe?g|png|webp)$/i.test(pdf.name))))return message('Photo must be JPG, PNG or WEBP and 10 MB or less.',true);if(!confirmAction(`${editingId?'Update':'Upload'} “${title}” in the selected category and subcategory at ${originalWpm} WPM?`))return;const btn=$('odcAudioSave');btn.disabled=true;let newAudio=null,newPdf=null;try{if(audio)newAudio=await uploadFile(AUDIO_BUCKET,audio);if(pdf)newPdf=await uploadFile(PDF_BUCKET,pdf);const payload={title,category_id:cat,subcategory_id:sub,original_html:html,original_text:plain,original_wpm:originalWpm,difficulty:$('odcAudioLevel').value,is_paid:$('odcAudioPaid').checked,updated_at:new Date().toISOString()};if(newAudio)payload.audio_path=newAudio;if(newPdf)payload.pdf_path=newPdf;let result;if(editingId)result=await dbx().from('odc_audio_dictations').update(payload).eq('id',editingId);else result=await dbx().from('odc_audio_dictations').insert({...payload,audio_path:newAudio,published:true,sort_order:dictations.length,created_by:window.currentUser?.id||window.__odcCurrentUserId||null});if(result.error)throw result.error;const old=editingId?dictations.find(x=>x.id===editingId):null;if(old&&newAudio&&old.audio_path)await dbx().storage.from(AUDIO_BUCKET).remove([old.audio_path]);if(old&&newPdf&&old.pdf_path)await dbx().storage.from(PDF_BUCKET).remove([old.pdf_path]);message(editingId?'Dictation updated successfully.':'Dictation uploaded successfully.');resetForm();await loadAdminDictations();}catch(e){if(newAudio)await dbx().storage.from(AUDIO_BUCKET).remove([newAudio]);if(newPdf)await dbx().storage.from(PDF_BUCKET).remove([newPdf]);message(e.message||'Could not save dictation. If original_wpm column is missing, run the supplied additive SQL once.',true);}finally{btn.disabled=false;}}
  function resetForm(){editingId=null;$('odcAudioTitle').value='';$('odcAudioFile').value='';$('odcAudioPdf').value='';$('odcAudioOriginal').innerHTML='';$('odcAudioOriginalWpm').value='';$('odcAudioPaid').checked=false;$('odcAudioLevel').value='Intermediate';$('odcAudioSave').textContent='Upload Dictation';$('odcAudioCancelEdit').classList.add('hidden');const h=$('odcAudioEditorHeading');if(h)h.textContent='Upload New Dictation';if(window.__odcAudioShowManager&&$('odcAudioEditorPage')&&!$('odcAudioEditorPage').classList.contains('hidden'))window.__odcAudioShowManager();}
  function editDictation(id){const x=dictations.find(z=>z.id===id);if(!x)return;editingId=id;$('odcAudioFormCategory').value=x.category_id||'';fillSubcategorySelect('odcAudioFormCategory','odcAudioFormSubcategory');$('odcAudioFormSubcategory').value=x.subcategory_id||'';$('odcAudioTitle').value=x.title;$('odcAudioOriginal').innerHTML=x.original_html||esc(x.original_text);$('odcAudioOriginalWpm').value=x.original_wpm||'';$('odcAudioLevel').value=x.difficulty||'Intermediate';$('odcAudioPaid').checked=!!x.is_paid;$('odcAudioFile').value='';$('odcAudioPdf').value='';$('odcAudioSave').textContent='Update Dictation';$('odcAudioCancelEdit').classList.remove('hidden');if(window.__odcAudioShowEditor)window.__odcAudioShowEditor(true);}
  async function changeDictation(id,field){const x=dictations.find(z=>z.id===id);if(!x)return;const next=field==='published'?!x.published:!x.is_paid,label=field==='published'?(next?'Show':'Hide'):(next?'Make Paid':'Make Free');if(!confirmAction(`${label} “${x.title}”?`))return;const {error}=await dbx().from('odc_audio_dictations').update({[field]:next,updated_at:new Date().toISOString()}).eq('id',id);if(error)return message(error.message,true);message('Dictation setting updated.');await loadAdminDictations();}
@@ -5922,6 +5922,75 @@ body.odc-dark #membershipPanel .odc-mem-secure {
 }
 </style>
 <!-- END ODC FINAL PRECISE DARK MODE FIX v5 -->
+
+
+
+<!-- ODC FINAL MEMBERSHIP PAGE ROUTE FIX v2 -->
+<script id="odc-final-membership-page-route-fix-v2">
+(function(){
+  'use strict';
+  if(window.__odcMembershipPageRouteFixV2)return;
+  window.__odcMembershipPageRouteFixV2=true;
+
+  function showMembershipAsPage(){
+    var app=document.getElementById('app');
+    if(!app)return;
+    // The legacy and newer membership handlers only add .hidden to sibling
+    // sections. Other page modules use inline display:block!important, which
+    // wins over the .hidden class and leaves the old page visible underneath.
+    document.querySelectorAll('#app > section').forEach(function(section){
+      section.classList.add('hidden');
+      section.style.setProperty('display','none','important');
+    });
+    var panel=document.getElementById('membershipPanel');
+    if(panel){
+      panel.classList.remove('hidden');
+      panel.style.setProperty('display','block','important');
+    }
+    document.querySelectorAll('.odc-bottom-nav [data-odc-page]').forEach(function(button){
+      button.classList.toggle('active',button.dataset.odcPage==='membership');
+    });
+    window.__odcActivePage='membership';
+    window.scrollTo(0,0);
+  }
+
+  // Wrap the final membership renderer (the source defines it more than once).
+  var originalMembership=window.odcOpenMembership;
+  if(typeof originalMembership==='function'){
+    window.odcOpenMembership=function(){
+      var result=originalMembership.apply(this,arguments);
+      showMembershipAsPage();
+      return result;
+    };
+  }
+
+  // Homepage cards and older navigation buttons use different entry points.
+  var originalOpenNew=window.odcOpenNew;
+  if(typeof originalOpenNew==='function'){
+    window.odcOpenNew=function(which){
+      if(which==='membership'){
+        if(typeof window.odcOpenMembership==='function')return window.odcOpenMembership();
+        showMembershipAsPage();
+        return;
+      }
+      return originalOpenNew.apply(this,arguments);
+    };
+  }
+
+  var originalShowPanel=window.showPanel;
+  if(typeof originalShowPanel==='function'){
+    window.showPanel=function(name){
+      if(name==='membership'){
+        var result=originalShowPanel.apply(this,arguments);
+        showMembershipAsPage();
+        return result;
+      }
+      return originalShowPanel.apply(this,arguments);
+    };
+  }
+})();
+</script>
+<!-- END ODC FINAL MEMBERSHIP PAGE ROUTE FIX v2 -->
 
 </body></html>
 
