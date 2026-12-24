@@ -725,56 +725,6 @@ function run(){enhanceQuiz();organizeAdmin();adminTabs();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 window.odcUpgradeAdmin=run;
 })();
-
-/* ================= LEARN DAILY (ADDITIVE INTEGRATION) ================= */
-let learnItems=[],learnFilter='all';
-async function loadLearnContent(){
-  const box=$('learnContent');if(!box)return;
-  const {data,error}=await db.from('learn_daily').select('*').eq('published',true).order('created_at',{ascending:false});
-  if(error){box.textContent='Could not load Learn Daily content: '+error.message;return;}
-  learnItems=data||[];renderLearn();
-}
-function filterLearn(category){learnFilter=category||'all';renderLearn();}
-function renderLearn(){
-  const box=$('learnContent');if(!box)return;
-  const q=($('learnSearch')?.value||'').trim().toLowerCase();
-  const list=learnItems.filter(x=>(learnFilter==='all'||x.category===learnFilter)&&(!q||[x.title,x.body,x.shortcut_key,x.shortcut_use,x.category].join(' ').toLowerCase().includes(q)));
-  if(!list.length){box.innerHTML='<p class="muted">No content found in this section yet.</p>';return;}
-  box.innerHTML=list.map(x=>`<article class="exercise"><div class="muted">${escapeHtml(x.category||'Learning')}</div><h3>${escapeHtml(x.title)}</h3>${x.shortcut_key?`<div class="stat"><b>${escapeHtml(x.shortcut_key)}</b><span>${escapeHtml(x.shortcut_use||'Shortcut key')}</span></div>`:''}<div class="passage" style="height:auto;max-height:none;margin-top:10px">${escapeHtml(x.body||'').replace(/\r?\n/g,'<br>')}</div></article>`).join('');
-}
-async function addLearnContent(){
-  if(profile?.role!=='admin')return alert('Admin access required.');
-  const category=$('learnCategory').value,title=$('learnTitle').value.trim(),body=$('learnBody').value.trim(),shortcut_key=$('learnShortcut').value.trim(),shortcut_use=$('learnUse').value.trim();
-  if(!title||!body)return showMessage('learnAdminMessage','Please enter a title and content.','bad');
-  const {error}=await db.from('learn_daily').insert({category,title,body,shortcut_key:shortcut_key||null,shortcut_use:shortcut_use||null,created_by:currentUser.id});
-  if(error)return showMessage('learnAdminMessage','Could not save content: '+error.message,'bad');
-  $('learnTitle').value='';$('learnBody').value='';$('learnShortcut').value='';$('learnUse').value='';
-  showMessage('learnAdminMessage','Learn Daily content saved successfully.','good');await loadAdminLearn();await loadLearnContent();
-}
-async function loadAdminLearn(){
-  const box=$('adminLearnList');if(!box||profile?.role!=='admin')return;
-  const {data,error}=await db.from('learn_daily').select('*').order('created_at',{ascending:false});
-  if(error){box.textContent='Could not load Learn Daily content: '+error.message;return;}
-  if(!data?.length){box.textContent='No Learn Daily content yet.';return;}
-  box.innerHTML=data.map(x=>`<div class="status"><b>${escapeHtml(x.title)}</b> — ${escapeHtml(x.category)} — ${x.published?'Published':'Hidden'} <button type="button" class="secondary small" onclick="editLearnContent('${x.id}')">Edit</button> <button type="button" class="secondary small" onclick="toggleLearnPublished('${x.id}',${!x.published})">${x.published?'Hide':'Publish'}</button> <button type="button" class="danger small" onclick="deleteLearnContent('${x.id}')">Delete</button></div>`).join('');
-}
-async function editLearnContent(id){
-  if(profile?.role!=='admin')return;
-  const {data,error}=await db.from('learn_daily').select('*').eq('id',id).single();if(error)return alert(error.message);
-  const category=prompt('Category (Computer Knowledge / Shortcut Keys / Daily Learning):',data.category||'Daily Learning');if(category===null)return;
-  const allowed=['Computer Knowledge','Shortcut Keys','Daily Learning'];if(!allowed.includes(category.trim()))return alert('Please use one of the three listed category names exactly.');
-  const title=prompt('Content title:',data.title||'');if(title===null)return;
-  const body=prompt('Content / explanation:',data.body||'');if(body===null)return;
-  const key=prompt('Shortcut key (leave blank if not applicable):',data.shortcut_key||'');if(key===null)return;
-  const use=prompt('Shortcut function:',data.shortcut_use||'');if(use===null)return;
-  if(!title.trim()||!body.trim())return alert('Title and content cannot be empty.');
-  const {error:saveError}=await db.from('learn_daily').update({category:category.trim(),title:title.trim(),body:body.replace(/\r\n/g,'\n').trim(),shortcut_key:key.trim()||null,shortcut_use:use.trim()||null}).eq('id',id);
-  if(saveError)return alert(saveError.message);await loadAdminLearn();await loadLearnContent();
-}
-async function toggleLearnPublished(id,published){if(profile?.role!=='admin')return;const {error}=await db.from('learn_daily').update({published}).eq('id',id);if(error)return alert(error.message);await loadAdminLearn();await loadLearnContent();}
-async function deleteLearnContent(id){if(profile?.role!=='admin'||!confirm('Delete this Learn Daily item?'))return;const {error}=await db.from('learn_daily').delete().eq('id',id);if(error)return alert(error.message);await loadAdminLearn();await loadLearnContent();}
-/* ================= END LEARN DAILY INTEGRATION ================= */
-
 /* ================= FINAL INTEGRATED TYPING FIXES =================
    Preserve the existing Supabase schema and all earlier website features.
    English Typing: duration-based timer, shared font size, and rich-format checking. */
@@ -873,7 +823,6 @@ odcSetTypingFontSize(18);
   let pdfItems=[],pdfDoc=null,pdfPage=1,pdfScale=1.15,pdfSignedUrl=null,pdfLoading=false;
   let typingSelectionRange=null;
 
-  // Never delete or migrate legacy learn_daily rows. The student-facing Learn panel now reads the new PDF table only.
   window.loadPdfLibrary=async function(){
     const box=$id('pdfLearnContent');if(!box)return;
     box.innerHTML='<p class="muted">Loading study material...</p>';
@@ -961,7 +910,7 @@ odcSetTypingFontSize(18);
   window.toggleStudyPdf=async function(id,published){if(profile?.role!=='admin')return;const {error}=await db.from(TABLE).update({published,updated_at:new Date().toISOString()}).eq('id',id);if(error)return alert(error.message);await window.loadAdminPdfs();await window.loadPdfLibrary();};
   window.deleteStudyPdf=async function(id){if(profile?.role!=='admin'||!confirm('Delete this PDF permanently?'))return;const {data,error}=await db.from(TABLE).select('storage_path').eq('id',id).single();if(error)return alert(error.message);const {error:delErr}=await db.from(TABLE).delete().eq('id',id);if(delErr)return alert(delErr.message);if(data?.storage_path)await db.storage.from(BUCKET).remove([data.storage_path]);await window.loadAdminPdfs();await window.loadPdfLibrary();};
 
-  // Replace the old Learn Daily section name in nav and panel headings without changing other sections.
+  // Keep the student navigation and PDF panel labels consistent.
   document.querySelectorAll('[data-panel="pdf"]').forEach(b=>{b.textContent='📚 PDF Library';});
   const learnHeading=$id('pdfPanel')?.querySelector('h2');if(learnHeading)learnHeading.textContent='📚 Important Study Material';
 
@@ -990,7 +939,6 @@ odcSetTypingFontSize(18);
   document.querySelectorAll('#typingTestArea .pane-toolbar button').forEach(btn=>{
     btn.addEventListener('mousedown',()=>{const el=$id('typingInput');if(!el||!typingStarted)return;const sel=window.getSelection();if(sel?.rangeCount&&el.contains(sel.anchorNode))typingSelectionRange=sel.getRangeAt(0).cloneRange();});
   });
-  const oldFormat=window.formatTyping;
   window.formatTyping=function(command){const el=$id('typingInput');if(!el||!typingStarted)return;el.focus({preventScroll:true});if(typingSelectionRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(typingSelectionRange);}
     try{document.execCommand(command,false,null);}catch(e){console.warn('Typing format command failed',e);}el.focus({preventScroll:true});const sel=window.getSelection();if(sel?.rangeCount&&el.contains(sel.anchorNode))typingSelectionRange=sel.getRangeAt(0).cloneRange();
   };
@@ -1000,77 +948,7 @@ odcSetTypingFontSize(18);
   const oldReset=window.resetTypingTest;
   window.resetTypingTest=function(){if(typeof oldReset==='function')oldReset();if($id('typingInput')){$id('typingInput').setAttribute('contenteditable','false');$id('typingInput').setAttribute('aria-readonly','true');}};
 
-  function setupAdminNavigation(){return; // Superseded by the single consolidated admin layout.
-    const panel=$id('adminPanel'),extra=$id('adminAdditions');if(!panel||panel.dataset.odcMainTabs==='1')return;
-    panel.dataset.odcMainTabs='1';
-    const nav=document.createElement('nav');nav.className='odc-admin-main-nav';nav.setAttribute('aria-label','Admin sections');
-    const tabs=[['shorthand','Dictation & Audio'],['typing','English Typing'],['results','Results'],['quiz','Quiz'],['users','Users'],['pdf','PDF Library']];
-    nav.innerHTML=tabs.map(([key,label])=>`<button type="button" data-admin-tab="${key}">${label}</button>`).join('');
-    const note=panel.querySelector('.admin-note');if(note)note.insertAdjacentElement('afterend',nav);else panel.insertBefore(nav,panel.firstChild);
-    const mainGroups=[...panel.querySelectorAll('details.odc-admin-group')];
-    // If the admin organizer has not run yet, invoke its existing non-destructive grouping first.
-    if(!mainGroups.length&&typeof window.odcUpgradeAdmin==='function'){window.odcUpgradeAdmin();}
-    const groups=[...panel.querySelectorAll('details.odc-admin-group')];
-    if(extra&&extra.parentElement!==panel)panel.appendChild(extra);
-    // Build independent tab groups inside the Quiz / Users / PDF area.
-    const innerNav=extra?.querySelector('.odc-admin-nav');if(innerNav)innerNav.classList.add('hidden');
-    const innerGroups=[];
-    if(extra){
-      let current=null;
-      [...extra.children].forEach(node=>{
-        if(node===innerNav)return;
-        if(node.tagName==='H3'){
-          const title=node.textContent.toLowerCase();
-          const key=title.includes('registered profiles')?'users':(title.includes('important study material')||title.includes('uploaded pdf'))?'pdf':title.includes('learn daily')?'learn':'quiz';
-          current={key,nodes:[node]};innerGroups.push(current);
-        }else if(current){current.nodes.push(node);}
-      });
-    }
-    // Shorthand has several management areas: show one at a time as compact sub-tabs.
-    const shorthandGroups=groups.filter(g=>/shorthand|kailash chandra/.test(g.querySelector('summary')?.textContent.toLowerCase()||''));
-    const shorthandSubnav=document.createElement('nav');shorthandSubnav.className='odc-admin-subnav hidden';shorthandSubnav.setAttribute('aria-label','Shorthand management subsections');
-    shorthandSubnav.innerHTML=shorthandGroups.map((g,i)=>`<button type="button" data-shorthand-group="${i}">${g.querySelector('summary')?.textContent||('Shorthand '+(i+1))}</button>`).join('');
-    nav.insertAdjacentElement('afterend',shorthandSubnav);
-    let activeShorthandGroup=0;
-    function setShorthandGroup(index,scroll=true){
-      if(!shorthandGroups.length)return;
-      activeShorthandGroup=Math.max(0,Math.min(shorthandGroups.length-1,Number(index)||0));
-      shorthandGroups.forEach((g,i)=>{const show=i===activeShorthandGroup;g.classList.toggle('odc-admin-view-hidden',!show);if(show)g.open=true;});
-      shorthandSubnav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',Number(b.dataset.shorthandGroup)===activeShorthandGroup));
-      if(scroll)shorthandGroups[activeShorthandGroup].scrollIntoView({block:'start',behavior:'smooth'});
-    }
-    shorthandSubnav.addEventListener('click',e=>{const b=e.target.closest('[data-shorthand-group]');if(b)setShorthandGroup(b.dataset.shorthandGroup);});
-    function setTab(key){
-      nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.adminTab===key));
-      const isShorthand=key==='shorthand';
-      shorthandSubnav.classList.toggle('hidden',!isShorthand);
-      groups.forEach(g=>{
-        const title=g.querySelector('summary')?.textContent.toLowerCase()||'';
-        const isShorthandGroup=shorthandGroups.includes(g);
-        const show=isShorthand?isShorthandGroup&&shorthandGroups.indexOf(g)===activeShorthandGroup:key==='typing'?title.includes('english typing'):key==='results'?title.includes('student practice results'):false;
-        g.classList.toggle('odc-admin-view-hidden',!show);
-        if(show)g.open=true;
-      });
-      const showExtra=['quiz','users','pdf'].includes(key);
-      if(extra)extra.classList.toggle('hidden',!showExtra);
-      innerGroups.forEach(g=>g.nodes.forEach(n=>n.classList.toggle('odc-admin-view-hidden',g.key!==key)));
-      // Paid flags must only appear in the section they control; never leak into Users or PDF tabs.
-      document.querySelectorAll('.odc-paid-control[data-odc-paid-selector]').forEach(label=>{
-        const id=label.dataset.odcPaidSelector;
-        const owner=id==='odcPaidQuiz'?'quiz':id==='odcPaidPdf'?'pdf':id==='odcPaidEnglishTyping'?'typing':'shorthand';
-        label.classList.toggle('hidden',owner!==key);
-      });
-      if(isShorthand){shorthandGroups[activeShorthandGroup]?.scrollIntoView({block:'start',behavior:'smooth'});}
-      else if(showExtra){const group=innerGroups.find(g=>g.key===key);group?.nodes[0]?.scrollIntoView({block:'nearest'});}
-      else panel.scrollIntoView({block:'start',behavior:'smooth'});
-    }
-    nav.addEventListener('click',e=>{const b=e.target.closest('[data-admin-tab]');if(b)setTab(b.dataset.adminTab);});
-    panel.dataset.setAdminTab='ready';panel._odcSetAdminTab=setTab;setTab('shorthand');
-  }
-  const originalShowPanel=window.showPanel;
-  if(typeof originalShowPanel==='function')window.showPanel=function(name){originalShowPanel(name);if(name==='admin'&&profile?.role==='admin'){setupAdminNavigation();requestAnimationFrame(()=>panelTabDefault());}};
-  function panelTabDefault(){const p=$id('adminPanel');if(p?._odcSetAdminTab)p._odcSetAdminTab('shorthand');}
-  function init(){if($id('pdfCategoryFilter'))$id('pdfCategoryFilter').value='all';setupAdminNavigation();if(profile?.role==='admin')window.loadAdminPdfs();}
+  function init(){if($id('pdfCategoryFilter'))$id('pdfCategoryFilter').value='all';if(profile?.role==='admin')window.loadAdminPdfs();}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
@@ -1528,15 +1406,6 @@ odcSetTypingFontSize(18);
 (function(){
   const $=id=>document.getElementById(id);
   const esc=v=>typeof escapeHtml==='function'?escapeHtml(String(v??'')):String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let learnDailyItems=[],learnDailyFilter='all';
-  window.filterLearn=function(category){learnDailyFilter=category||'all';document.querySelectorAll('[data-learn-category]').forEach(b=>b.classList.toggle('active-section',b.dataset.learnCategory===learnDailyFilter));window.renderLearn();};
-  window.loadLearnContent=async function(){const box=$('learnContent');if(!box)return;box.innerHTML='<p class="muted">Loading Learn Daily...</p>';const {data,error}=await db.from('learn_daily').select('*').eq('published',true).order('created_at',{ascending:false});if(error){box.innerHTML='<div class="status bad">Could not load Learn Daily: '+esc(error.message)+'</div>';return;}learnDailyItems=data||[];window.renderLearn();};
-  window.renderLearn=function(){const box=$('learnContent');if(!box)return;const q=($('learnSearch')?.value||'').trim().toLowerCase();const list=learnDailyItems.filter(x=>(learnDailyFilter==='all'||x.category===learnDailyFilter)&&(!q||[x.title,x.body,x.shortcut_key,x.shortcut_use,x.category].join(' ').toLowerCase().includes(q)));if(!list.length){box.innerHTML='<div class="status">No Learn Daily content found in this section yet.</div>';return;}box.innerHTML=list.map(x=>`<article class="exercise"><div class="muted">${esc(x.category||'Learning')}</div><h3>${esc(x.title||'')}</h3>${x.shortcut_key?`<div class="stat"><b>${esc(x.shortcut_key)}</b><span>${esc(x.shortcut_use||'Shortcut key')}</span></div>`:''}<div class="passage" style="height:auto;max-height:none;margin-top:10px;white-space:pre-wrap">${esc(x.body||'')}</div></article>`).join('');};
-  window.addLearnContent=async function(){if(profile?.role!=='admin'||!currentUser)return alert('Admin access required.');const category=$('learnCategory').value,title=$('learnTitle').value.trim(),body=$('learnBody').value.trim(),shortcut_key=$('learnShortcut').value.trim(),shortcut_use=$('learnUse').value.trim();if(!title||!body){$('learnDailyAdminMessage').textContent='Please enter both title and content.';$('learnDailyAdminMessage').classList.remove('hidden');return;}const {error}=await db.from('learn_daily').insert({category,title,body,shortcut_key:shortcut_key||null,shortcut_use:shortcut_use||null,created_by:currentUser.id});if(error){$('learnDailyAdminMessage').textContent='Could not save: '+error.message;$('learnDailyAdminMessage').classList.remove('hidden');return;}['learnTitle','learnBody','learnShortcut','learnUse'].forEach(id=>$(id).value='');$('learnDailyAdminMessage').textContent='Learn Daily content saved successfully.';$('learnDailyAdminMessage').classList.remove('hidden');await window.loadAdminLearnDaily();await window.loadLearnContent();};
-  window.loadAdminLearnDaily=async function(){const box=$('adminLearnDailyList');if(!box||profile?.role!=='admin')return;box.innerHTML='Loading Learn Daily content...';const {data,error}=await db.from('learn_daily').select('*').order('created_at',{ascending:false});if(error){box.innerHTML='<div class="status bad">Could not load Learn Daily content: '+esc(error.message)+'</div>';return;}if(!data?.length){box.innerHTML='<p class="muted">No Learn Daily content has been added yet.</p>';return;}box.innerHTML=data.map(x=>`<article class="pdf-admin-item"><b>${esc(x.title)}</b><div class="muted">${esc(x.category)} · ${x.published?'Published':'Hidden'}</div><div class="muted">${esc((x.body||'').slice(0,180))}</div><button type="button" class="secondary small" onclick="editLearnContent('${esc(x.id)}')">Edit</button> <button type="button" class="secondary small" onclick="toggleLearnPublished('${esc(x.id)}',${!x.published})">${x.published?'Hide':'Publish'}</button> <button type="button" class="danger small" onclick="deleteLearnContent('${esc(x.id)}')">Delete</button></article>`).join('');};
-  window.editLearnContent=async function(id){if(profile?.role!=='admin')return;const {data,error}=await db.from('learn_daily').select('*').eq('id',id).single();if(error)return alert(error.message);const category=prompt('Category: Computer Knowledge, Shortcut Keys, or Daily Learning',data.category||'Daily Learning');if(category===null)return;const allowed=['Computer Knowledge','Shortcut Keys','Daily Learning'];if(!allowed.includes(category.trim()))return alert('Please use one of the three available categories exactly.');const title=prompt('Content title:',data.title||'');if(title===null)return;const body=prompt('Content / explanation:',data.body||'');if(body===null)return;const key=prompt('Shortcut key (optional):',data.shortcut_key||'');if(key===null)return;const use=prompt('Shortcut function (optional):',data.shortcut_use||'');if(use===null)return;if(!title.trim()||!body.trim())return alert('Title and content cannot be empty.');const {error:saveError}=await db.from('learn_daily').update({category:category.trim(),title:title.trim(),body:body,shortcut_key:key.trim()||null,shortcut_use:use.trim()||null}).eq('id',id);if(saveError)return alert(saveError.message);await window.loadAdminLearnDaily();await window.loadLearnContent();};
-  window.toggleLearnPublished=async function(id,published){if(profile?.role!=='admin')return;const {error}=await db.from('learn_daily').update({published}).eq('id',id);if(error)return alert(error.message);await window.loadAdminLearnDaily();await window.loadLearnContent();};
-  window.deleteLearnContent=async function(id){if(profile?.role!=='admin'||!confirm('Delete this Learn Daily item permanently?'))return;const {error}=await db.from('learn_daily').delete().eq('id',id);if(error)return alert(error.message);await window.loadAdminLearnDaily();await window.loadLearnContent();};
   // Load every historical result in pages; do not silently stop at 100 or 300 rows.
   window.loadResults=async function(){const box=$('allResults');if(!box||profile?.role!=='admin')return;box.innerHTML='<p class="muted">Loading all student practice results...</p>';let all=[],from=0,step=500;while(true){const {data,error}=await db.from('results').select('*').order('created_at',{ascending:false}).range(from,from+step-1);if(error){box.innerHTML='<div class="status bad">Could not load practice results: '+esc(error.message)+'</div>';return;}const rows=data||[];all.push(...rows);if(rows.length<step)break;from+=step;}if(!all.length){box.innerHTML='<p class="muted">No practice results have been submitted yet.</p>';return;}const ids=[...new Set(all.map(r=>r.user_id).filter(Boolean))],profilesById={};for(let i=0;i<ids.length;i+=100){const chunk=ids.slice(i,i+100);let res=await db.from('profiles').select('id,full_name,email').in('id',chunk);if(res.error)res=await db.from('profiles').select('id,full_name').in('id',chunk);(res.data||[]).forEach(x=>profilesById[x.id]=x);}const label=v=>({typing:'English Typing',shorthand:'Shorthand',computer_quiz:'Computer Quiz',quiz:'Computer Quiz'}[String(v||'').toLowerCase()]||String(v||'Practice'));box.innerHTML=`<p class="muted">Showing all ${all.length} saved results, newest first.</p>`+all.map(r=>{let d=r.details||{};if(typeof d==='string'){try{d=JSON.parse(d)}catch(e){d={}}}const u=profilesById[r.user_id]||{},date=r.created_at?new Date(r.created_at).toLocaleString():'Date unavailable',kind=label(r.practice_type),title=d.quiz_title||d.passage_title||d.exercise_title||'',extra=kind==='English Typing'?`Gross WPM: ${r.gross_wpm??'-'} · Net WPM: ${r.net_wpm??'-'}`:kind==='Computer Quiz'?`Score: ${d.score??'-'} / ${d.total_questions??'-'} · Correct: ${d.score??'-'} · Wrong: ${d.wrong??'-'} · Attempted: ${d.attempted??'-'} · Not attempted: ${d.unattempted??'-'}`:`Mistakes: ${d.total_mistakes??'-'} · Wrong: ${d.wrong??'-'} · Missing: ${d.missing??'-'} · Extra: ${d.extra??'-'}`;return `<article class="odc-admin-result-card"><strong>${esc(u.full_name||'Student')}</strong> <span class="muted">(${esc(u.email||'Email unavailable')})</span><div class="odc-result-meta"><div><b>Practice:</b> ${esc(kind)}${title?' — '+esc(title):''}</div><div><b>Score / Accuracy:</b> ${r.accuracy??'-'}%</div><div>${esc(extra)}</div><div><b>Date:</b> ${esc(date)}</div></div></article>`;}).join('');};
   // Keep admin users readable and explicitly identify profile-only deletion.
@@ -1647,11 +1516,6 @@ odcSetTypingFontSize(18);
   }
  }
  function installListObserver(){Object.keys(listTables).forEach(id=>{const el=byId(id);if(!el||el.dataset.odcObserver)return;el.dataset.odcObserver='1';new MutationObserver(()=>enhanceAdminLists()).observe(el,{childList:true,subtree:false});});}
- function hideLegacyLearnDaily(){
-  ['learnPanel','learnContent','adminLearnDailyList','learnDailyAdminMessage'].forEach(id=>byId(id)?.classList.add('hidden'));
-  ['learnTitle','learnBody','learnShortcut','learnUse'].forEach(id=>{const e=byId(id);if(e){e.classList.add('hidden');e.closest('.grid,.form-row')?.classList.add('hidden');}});
-  document.querySelectorAll('[data-panel="learn"],#learnPanel').forEach(x=>x.remove());
- }
  function wrapExerciseImage(){
   if(typeof window.openExercise!=='function'||window.openExercise.__odcSignedUrlWrapped)return;
   const original=window.openExercise;
@@ -1666,7 +1530,7 @@ odcSetTypingFontSize(18);
   wrapped.__odcSignedUrlWrapped=true;window.openExercise=wrapped;
  }
  function init(){
-  installPaidSelectors();hideLegacyLearnDaily();installListObserver();wrapExerciseImage();
+  installPaidSelectors();installListObserver();wrapExerciseImage();
   const oldShow=window.showPanel;
   if(typeof oldShow==='function'&&!oldShow.__odcAdminListWrapped){
    const wrapped=function(name){const r=oldShow.apply(this,arguments);if(name==='admin')setTimeout(()=>{enhanceAdminLists();markExistingRows();},400);return r;};wrapped.__odcAdminListWrapped=true;window.showPanel=wrapped;
@@ -1822,8 +1686,6 @@ odcSetTypingFontSize(18);
  window.odcRefreshMembership=async()=>{const was=memberActive;await checkMembership();syncModeButtons();if(was&&!memberActive){['shorthandWork','kailashWork','shorthandPassageWork','quizWork','pdfReader'].forEach(id=>$(id)?.classList.add('hidden'));if(mode('shorthand')==='paid')await window.loadExercises?.();if(mode('typing')==='paid')await window.loadTypingPassages?.();if(mode('quiz')==='paid')await window.loadQuizzes?.();if(mode('pdf')==='paid')await window.loadPdfLibrary?.();}};setInterval(()=>window.odcRefreshMembership?.(),60000);
 })();
 </script>
-
-<script id="odc-admin-membership-view-guard">/* Disabled: unified membership renderer exclusively owns membershipPanel. */</script>
 
 <style id="odc-password-eye-style">.odc-password-wrap{min-width:0}.odc-password-wrap input{min-width:0}.odc-password-eye:focus-visible{outline:2px solid #2764b4;border-radius:6px}</style>
 
@@ -7107,4 +6969,3 @@ html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row smal
 }
 </style>
 <!-- END ODC FINAL ACTUAL TYPING LEVEL LIST DARK MODE FIX v7 -->
-
