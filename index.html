@@ -308,31 +308,7 @@ body.odc-dark .exercise .muted,body.odc-dark .odc-home-card .muted{color:#b2bfd1
 <section class="hidden" id="app">
 <span id="rolePrefix" hidden></span><span id="studentName" hidden>Student</span>
 <section class="card" id="homePanel"></section>
-<section class="card hidden" id="shorthandPanel"><h2>✍️ Shorthand Practice</h2>
-<div class="tabs shorthand-subnav" id="shorthandSubnav"><button type="button" data-sh-sub="pitman" onclick="setExerciseCollection('pitman')">Pitman Shorthand</button><button type="button" class="secondary" data-sh-sub="kailash" onclick="setExerciseCollection('kailash')">Kailash Chandra</button><button type="button" class="secondary" data-sh-sub="general" onclick="setExerciseCollection('general')">General Matter</button><button type="button" class="secondary" data-sh-sub="legal" onclick="setExerciseCollection('legal')">Legal Matter</button></div>
-<div class="grid" id="exerciseList"><p class="muted">Loading exercises...</p></div>
-<div id="kailashExerciseArea" class="hidden"><div class="grid"><div><label for="studentKailashVolume">Choose Volume</label><select id="studentKailashVolume" onchange="loadKailashExercises()"><option value="1">Volume 1</option></select></div></div><div id="kailashExerciseList" class="grid"></div><div id="kailashWork" class="hidden"><div class="divider"></div><div class="topline"><h3 id="kailashExerciseTitle"></h3><button class="secondary" type="button" onclick="closeKailashExercise()">← Back to Exercises</button></div><div class="practice-layout"><div class="practice-pane"><h3>Original English Matter</h3><div id="kailashOriginal" class="passage" style="height:clamp(300px,55vh,540px);white-space:normal"></div></div><div class="practice-pane"><h3>Your Typing</h3><div id="kailashAnswer" class="shorthand-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Type the passage here..."></div><button type="button" onclick="checkKailashAnswer()" style="margin-top:10px">Submit &amp; Compare</button></div></div><div id="kailashResult" class="status hidden"></div><div id="kailashComparison"></div></div></div>
-<div class="hidden" id="shorthandWork"><div class="divider"></div><div class="topline"><h3 id="exerciseTitle"></h3><div class="shorthand-top-actions"><div class="shorthand-stopwatch" aria-label="Stopwatch"><span class="shorthand-stopwatch-label">⏱ Time Taken</span><strong id="shorthandStopwatch" aria-live="off">00:00</strong></div><button class="secondary" onclick="toggleShorthandFullscreen()" type="button">⛶ Fit to Full Screen</button><button class="secondary" onclick="closeShorthand()" type="button">← Back to Exercises</button></div></div><div class="practice-layout"><div class="practice-pane"><h3>Shorthand Image</h3><p class="muted">Photo left • transcription right. Zoom image in place.</p><div class="pane-toolbar"><button class="secondary" onclick="zoomShorthand(-0.1)">− Zoom</button><button class="secondary" onclick="zoomShorthand(0.1)">+ Zoom</button><button class="secondary" onclick="resetShorthandZoom()">Reset</button></div><div class="image-frame-shell" id="imageFrameShell"><div class="pane-scroll"><img alt="Shorthand exercise" id="exerciseImage"/></div><span class="resize-handle n" data-edge="n" title="Drag to resize height"></span><span class="resize-handle s" data-edge="s" title="Drag to resize height"></span><span class="resize-handle e" data-edge="e" title="Drag to resize width"></span><span class="resize-handle w" data-edge="w" title="Drag to resize width"></span><span class="resize-handle ne" data-edge="ne" title="Drag to resize"></span><span class="resize-handle nw" data-edge="nw" title="Drag to resize"></span><span class="resize-handle se" data-edge="se" title="Drag to resize"></span><span class="resize-handle sw" data-edge="sw" title="Drag to resize"></span></div></div><div class="practice-pane"><h3>Your Transcription</h3><div class="pane-toolbar"><button class="secondary" onclick="formatShorthand('bold')" onmousedown="event.preventDefault()" title="Bold" type="button"><b>B</b></button><button class="secondary" onclick="formatShorthand('italic')" onmousedown="event.preventDefault()" title="Italic" type="button"><i>I</i></button><button class="secondary" onclick="formatShorthand('underline')" onmousedown="event.preventDefault()" title="Underline" type="button"><u>U</u></button><button class="secondary" onclick="formatShorthand('justifyLeft')" onmousedown="event.preventDefault()" title="Align left" type="button">⇤</button><button class="secondary" onclick="formatShorthand('justifyCenter')" onmousedown="event.preventDefault()" title="Center" type="button">≡</button><button class="secondary" onclick="formatShorthand('justifyRight')" onmousedown="event.preventDefault()" title="Align right" type="button">⇥</button><button class="secondary" onclick="formatShorthand('justifyFull')" onmousedown="event.preventDefault()" title="Justify" type="button">☰</button><button class="secondary" onclick="formatShorthand('indent')" onmousedown="event.preventDefault()" title="Indent paragraph" type="button">Indent</button><button class="secondary" onclick="formatShorthand('outdent')" onmousedown="event.preventDefault()" title="Outdent paragraph" type="button">Outdent</button><button class="secondary" onclick="changeTextSize('shorthandAnswer',-1)" onmousedown="event.preventDefault()" title="Decrease text size" type="button">A−</button><button class="secondary" onclick="changeTextSize('shorthandAnswer',1)" onmousedown="event.preventDefault()" title="Increase text size" type="button">A+</button><button class="secondary editor-case-button" onclick="editorChangeCase('shorthandAnswer','upper')" onmousedown="event.preventDefault()" type="button" title="Uppercase selected text">AA</button><button class="secondary editor-case-button" onclick="editorChangeCase('shorthandAnswer','lower')" onmousedown="event.preventDefault()" type="button" title="Lowercase selected text">aa</button></div><div aria-label="Your shorthand transcription" autocapitalize="off" autocorrect="off" class="shorthand-editor" contenteditable="true" data-enable-grammarly="false" data-gramm="false" data-placeholder="Type your transcription here..." id="shorthandAnswer" role="textbox" spellcheck="false" enterkeyhint="enter" autocapitalize="sentences" oninput="startShorthandStopwatch()"></div><button onclick="checkShorthand()">Check Answer</button></div></div><div class="status hidden" id="shorthandResult"></div><div id="shorthandComparison"></div></div>
-<div id="shorthandPassageArea" class="hidden">
-  <div class="divider"></div>
-  <h3 id="shorthandPassageHeading">General Matter</h3>
-  <p class="muted">Choose a passage, read it, then type the dictation in the box below.</p>
-  <div id="shorthandPassageList" class="grid"></div>
-  <div id="shorthandPassageWork" class="hidden">
-    <div class="topline"><h3 id="shorthandPassageTitle"></h3><button type="button" class="secondary" onclick="closeShorthandPassage()">← Back to Passages</button></div>
-    <div class="practice-layout" style="margin-top:12px">
-      <div class="practice-pane"><h3>Dictation Passage</h3><div id="shorthandPassageOriginal" class="passage" style="height:clamp(280px,50vh,520px);white-space:normal"></div></div>
-      <div class="practice-pane"><h3>Your Dictation</h3>
-        <div class="pane-toolbar"><button type="button" class="secondary" onclick="changeTextSize('shorthandPassageAnswer',-1)">A−</button><button type="button" class="secondary" onclick="changeTextSize('shorthandPassageAnswer',1)">A+</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('bold')"><b>B</b></button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('italic')"><i>I</i></button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('underline')"><u>U</u></button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('justifyLeft')">Left</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('justifyCenter')">Center</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('justifyRight')">Right</button><button type="button" class="secondary" onmousedown="event.preventDefault()" onclick="formatPassageAnswer('justifyFull')">Justify</button></div>
-        <div id="shorthandPassageAnswer" class="shorthand-editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" data-placeholder="Type your dictation here..."></div>
-        <button type="button" onclick="checkShorthandPassage()" style="margin-top:10px">Submit &amp; Check</button>
-      </div>
-    </div>
-    <div id="shorthandPassageResult" class="status hidden" aria-live="polite"></div>
-    <div id="shorthandPassageComparison"></div>
-  </div>
-</div>
-</section>
+
 <section class="card hidden" id="typingPanel"><h2>⌨️ English Typing Test</h2>
 <div class="tabs"><button type="button" class="active-section" data-typing-sub="test" onclick="showTypingSubsection('test')">Typing Practice</button></div>
 <div id="typingTestArea"><p class="muted">Choose a passage. There is no time limit; the timer only records how long you type.</p><div class="grid"><div><label>Choose Typing Passage</label><select id="passageSelect"><option value="">Loading passages...</option></select></div><div><label for="odcPassageSearch">Find Passage</label><input id="odcPassageSearch" type="search" placeholder="Search passage name..." autocomplete="off"></div></div><div class="topline"><div><div class="muted">TIME TAKEN</div><div class="timer" id="timer">00:00</div></div><div><button id="startTyping" onclick="startTypingTest()">Start Test</button><button class="secondary" id="resetTyping" onclick="resetTypingTest()">Reset</button><button class="secondary" type="button" onclick="toggleEnglishFullscreen()">⛶ Full Screen</button></div></div><div class="practice-layout" style="margin-top:16px"><div class="practice-pane"><h3>Typing Matter</h3><div class="pane-toolbar"><button class="secondary" onclick="zoomPassage(-1)">− Zoom</button><button class="secondary" onclick="zoomPassage(1)">+ Zoom</button><button class="secondary" onclick="resetPassageZoom()">Reset</button></div><div class="passage" id="typingPassage">Choose a passage, then press Start Test.</div></div><div class="practice-pane"><h3>Your Typing</h3><div class="pane-toolbar"><button class="secondary" onclick="changeTextSize('typingInput',-1)" type="button">A−</button><button class="secondary" onclick="changeTextSize('typingInput',1)" type="button">A+</button><button class="secondary" onclick="formatTyping('bold')" onmousedown="event.preventDefault()" type="button"><b>B</b></button><button class="secondary" onclick="formatTyping('italic')" onmousedown="event.preventDefault()" type="button"><i>I</i></button><button class="secondary" onclick="formatTyping('underline')" onmousedown="event.preventDefault()" type="button"><u>U</u></button><button class="secondary" onclick="formatTyping('strikeThrough')" onmousedown="event.preventDefault()" type="button"><s>S</s></button><button class="secondary" onclick="formatTyping('justifyLeft')" onmousedown="event.preventDefault()" type="button">Left</button><button class="secondary" onclick="formatTyping('justifyCenter')" onmousedown="event.preventDefault()" type="button">Center</button><button class="secondary" onclick="formatTyping('justifyRight')" onmousedown="event.preventDefault()" type="button">Right</button><button class="secondary" onclick="formatTyping('justifyFull')" onmousedown="event.preventDefault()" type="button">Justify</button><button class="secondary" onclick="formatTyping('insertUnorderedList')" onmousedown="event.preventDefault()" type="button">• List</button><button class="secondary" onclick="formatTyping('insertOrderedList')" onmousedown="event.preventDefault()" type="button">1. List</button><button class="secondary" onclick="formatTyping('indent')" onmousedown="event.preventDefault()" type="button">Indent</button><button class="secondary" onclick="formatTyping('outdent')" onmousedown="event.preventDefault()" type="button">Outdent</button><button class="secondary editor-case-button" onclick="editorChangeCase('typingInput','upper')" onmousedown="event.preventDefault()" type="button" title="Uppercase selected text">AA</button><button class="secondary editor-case-button" onclick="editorChangeCase('typingInput','lower')" onmousedown="event.preventDefault()" type="button" title="Lowercase selected text">aa</button><span class="muted small">Tab key inserts an indent</span></div><div aria-label="Your typing" autocapitalize="off" autocorrect="off" class="typing-editor" contenteditable="false" data-enable-grammarly="false" data-gramm="false" data-placeholder="Your typing starts here..." id="typingInput" role="textbox" spellcheck="false"></div><button class="success" disabled="" id="submitTyping" onclick="finishTypingTest('manual')" style="width:100%;margin-top:10px">Submit Test</button></div></div><div class="status hidden" id="typingResult"></div></div>
@@ -413,7 +389,7 @@ async function updatePassword(){const password=$('newPassword').value;if(passwor
 async function logout(){clearInterval(typingTimer);await db.auth.signOut();currentUser=null;profile=null;window.profile=null;window.__odcCurrentUserId=null;var _n=document.querySelector('.odc-bottom-nav'); if(_n) _n.remove();
 var _h=document.getElementById('homePanel'); if(_h) delete _h.dataset.newHome;
 typingStarted=false;$('app').classList.add('hidden');$('authCard').classList.remove('hidden');$('userArea').textContent='Not logged in';}
-async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;window.profile=profile;window.__odcCurrentUserId=user.id;if(window.odcRefreshMembership){try{await window.odcRefreshMembership();}catch(e){console.warn('Membership status could not be refreshed:',e.message);}}const authCardEl=$('authCard');if(authCardEl)authCardEl.classList.add('hidden');const appEl=$('app');if(appEl)appEl.classList.remove('hidden');if(typeof window.odcRefreshBottomNav==='function')window.odcRefreshBottomNav();const studentNameEl=$('studentName');if(studentNameEl)studentNameEl.textContent=profile.full_name||user.email;const userAreaEl=$('userArea');if(userAreaEl)userAreaEl.textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');const adminTabEl=$('adminTab');if(adminTabEl)adminTabEl.classList.toggle('hidden',profile.role!=='admin');let restore='home';try{localStorage.setItem('odc_active_panel','home');}catch(e){}showPanel('home');await loadExercises();}
+async function loadProfile(user){currentUser=user;const {data,error}=await db.from('profiles').select('*').eq('id',user.id).single();if(error){showMessage('authMessage','Could not load your profile: '+error.message,'bad');return;}profile=data;window.profile=profile;window.__odcCurrentUserId=user.id;if(window.odcRefreshMembership){try{await window.odcRefreshMembership();}catch(e){console.warn('Membership status could not be refreshed:',e.message);}}const authCardEl=$('authCard');if(authCardEl)authCardEl.classList.add('hidden');const appEl=$('app');if(appEl)appEl.classList.remove('hidden');if(typeof window.odcRefreshBottomNav==='function')window.odcRefreshBottomNav();const studentNameEl=$('studentName');if(studentNameEl)studentNameEl.textContent=profile.full_name||user.email;const userAreaEl=$('userArea');if(userAreaEl)userAreaEl.textContent=user.email+(profile.role==='admin'?' • ADMIN':' • STUDENT');const adminTabEl=$('adminTab');if(adminTabEl)adminTabEl.classList.toggle('hidden',profile.role!=='admin');let restore='home';try{localStorage.setItem('odc_active_panel','home');}catch(e){}showPanel('home');if(typeof updateDPVisibility==='function')updateDPVisibility();if(typeof window.odcBuildHomeOnce==='function')window.odcBuildHomeOnce();await loadExercises();}
 async function init(){const {data:{session}}=await db.auth.getSession();if(session)await loadProfile(session.user);db.auth.onAuthStateChange(async(event,session)=>{if(event==='PASSWORD_RECOVERY'){$('authCard').classList.remove('hidden');$('recoveryBox').classList.remove('hidden');$('forgotBox').classList.add('hidden');recoveryMode=true;}else if(session&&!currentUser){await loadProfile(session.user);}else if(!session&&currentUser){currentUser=null;profile=null;window.profile=null;window.__odcCurrentUserId=null;var _nav=document.querySelector('.odc-bottom-nav');if(_nav)_nav.remove();$('app').classList.add('hidden');$('authCard').classList.remove('hidden');}});}
 let activeExerciseCollection='pitman',selectedKailashExercise=null;
 function setExerciseCollection(collection){
@@ -431,18 +407,7 @@ function setExerciseCollection(collection){
  scrollToOpenedContent(pitman?'exerciseList':kailash?'kailashExerciseArea':'shorthandPassageArea');
 }
 let selectedShorthandPassage=null,shorthandPassageCategory='general',shorthandPassageCache=[];
-async function loadShorthandPassages(category){
- shorthandPassageCategory=category==='legal'?'legal':'general';
- const heading=shorthandPassageCategory==='legal'?'Legal Matter':'General Matter';
- $('shorthandPassageHeading').textContent=heading;
- $('shorthandPassageList').innerHTML='<p class="muted">Loading passages...</p>';
- $('shorthandPassageWork').classList.add('hidden');
- const {data,error}=await db.from('typing_matters').select('id,title,passage,passage_html').eq('published',true).eq('matter_category',shorthandPassageCategory).order('created_at',{ascending:false});
- if(error){$('shorthandPassageList').textContent='Could not load '+heading+' passages: '+error.message;return;}
- shorthandPassageCache=data||[];
- if(!shorthandPassageCache.length){$('shorthandPassageList').innerHTML='<p class="muted">No '+heading+' passages have been added yet.</p>';return;}
- $('shorthandPassageList').innerHTML=shorthandPassageCache.map(x=>`<article class="exercise"><h3>${escapeHtml(x.title)}</h3><button type="button" onclick="openShorthandPassage('${x.id}')">Open Passage</button></article>`).join('');
-}
+
 function openShorthandPassage(id){
  const x=shorthandPassageCache.find(v=>v.id===id);if(!x)return;selectedShorthandPassage=x;
  $('shorthandPassageTitle').textContent=x.title;
@@ -461,8 +426,8 @@ function checkShorthandPassage(){
  $('shorthandPassageComparison').innerHTML=buildComparison(expected,actual,selectedShorthandPassage.passage_html,$('shorthandPassageAnswer').innerHTML);
  scrollToOpenedContent('shorthandPassageResult');
 }
-async function loadKailashVolumes(adminMode=false){const {data,error}=await db.from('kailash_volumes').select('volume_no,title').order('volume_no',{ascending:true});if(error){if(adminMode&&$('adminKailashVolumes'))$('adminKailashVolumes').textContent='Could not load volumes: '+error.message;else if($('kailashExerciseList'))$('kailashExerciseList').textContent='Could not load volumes. Please contact the administrator.';return [];}const volumes=data||[];const fill=(id,selected)=>{const el=$(id);if(!el)return;el.innerHTML=volumes.map(v=>`<option value="${v.volume_no}">${escapeHtml(v.title||('Volume '+v.volume_no))}</option>`).join('')||'<option value="">No volumes available</option>';if(selected!=null&&volumes.some(v=>String(v.volume_no)===String(selected)))el.value=String(selected);};fill('studentKailashVolume',$('studentKailashVolume')?.value||volumes[0]?.volume_no);fill('typingMatterVolume',$('typingMatterVolume')?.value||volumes[0]?.volume_no);fill('typingEditVolume',$('typingEditVolume')?.value||volumes[0]?.volume_no);if(adminMode){$('adminKailashVolumes').innerHTML=volumes.map(v=>`<div class="status"><button type="button" class="secondary" style="margin-right:8px" onclick="loadAdminKailashVolumeExercises(${v.volume_no})">📂 ${escapeHtml(v.title||('Volume '+v.volume_no))} — Open Exercises</button><span class="muted"> (No. ${v.volume_no})</span> <button type="button" class="secondary small" onclick="renameKailashVolume(${v.volume_no})">Rename</button> <button type="button" class="danger small" onclick="deleteKailashVolume(${v.volume_no})">Delete</button></div>`).join('')||'<p class="muted">No volumes yet. Add the first volume above.</p>'; }return volumes;}
-async function loadKailashExercises(){const volume=Number($('studentKailashVolume').value||0);if(!volume){$('kailashExerciseList').innerHTML='<p class="muted">No volumes available yet.</p>';scrollToOpenedContent('kailashExerciseList');return;}$('kailashExerciseList').innerHTML='<p class="muted">Loading exercises...</p>';const {data,error}=await db.from('typing_matters').select('id,title,passage,passage_html,volume,exercise_no').eq('published',true).eq('matter_category','kailash').eq('volume',volume).order('created_at',{ascending:true});if(error){$('kailashExerciseList').textContent='Could not load Kailash Chandra exercises: '+error.message;scrollToOpenedContent('kailashExerciseList');return;}if(!data?.length){$('kailashExerciseList').innerHTML='<p class="muted">No exercises added for this volume yet.</p>';scrollToOpenedContent('kailashExerciseList');return;}const volumeLabel=$('studentKailashVolume').selectedOptions[0]?.textContent||('Volume '+volume);$('kailashExerciseList').innerHTML=data.map(x=>`<article class="exercise"><div class="muted">${escapeHtml(volumeLabel)}${x.exercise_no?' • Exercise '+escapeHtml(String(x.exercise_no)):''}</div><h3>${escapeHtml(x.title)}</h3><button type="button" onclick="openKailashExercise('${x.id}')">Open Exercise</button></article>`).join('');window.__kailashCache=data;scrollToOpenedContent('kailashExerciseList');}
+
+
 async function loadAdminKailashVolumeExercises(no){
  if(profile?.role!=='admin')return;
  const box=$('adminKailashVolumeDetails');box.classList.remove('hidden');box.innerHTML='<p>Loading exercises...</p>';
@@ -524,14 +489,14 @@ function updateShorthandStopwatch(){const el=$('shorthandStopwatch');if(!el)retu
 function resetShorthandStopwatch(){if(shorthandStopwatchInterval)clearInterval(shorthandStopwatchInterval);shorthandStopwatchInterval=null;shorthandStopwatchStartedAt=0;shorthandStopwatchElapsed=0;shorthandStopwatchStopped=false;updateShorthandStopwatch();}
 function startShorthandStopwatch(){if(shorthandStopwatchStartedAt||shorthandStopwatchStopped)return;shorthandStopwatchStartedAt=Date.now();shorthandStopwatchInterval=setInterval(updateShorthandStopwatch,250);updateShorthandStopwatch();}
 function stopShorthandStopwatch(){if(shorthandStopwatchStartedAt&&!shorthandStopwatchStopped){shorthandStopwatchElapsed+=Date.now()-shorthandStopwatchStartedAt;shorthandStopwatchStopped=true;shorthandStopwatchStartedAt=0;}if(shorthandStopwatchInterval){clearInterval(shorthandStopwatchInterval);shorthandStopwatchInterval=null;}updateShorthandStopwatch();return formatStopwatch(shorthandStopwatchElapsed);}
-function openExercise(x){selectedExercise=x;resetShorthandStopwatch();initShorthandFrameResizers();$('exerciseTitle').textContent=x.title;const img=$('exerciseImage');img.onload=()=>{sizeShorthandFrame();resetShorthandZoom();};img.src=x.image_url;$('shorthandAnswer').innerHTML='';$('shorthandResult').classList.add('hidden');$('shorthandComparison').innerHTML='';$('shorthandWork').classList.remove('hidden');requestAnimationFrame(()=>{sizeShorthandFrame();resetShorthandZoom();scrollToOpenedContent('shorthandWork');});}
+
 function closeShorthand(){stopShorthandStopwatch();$('shorthandWork').classList.add('hidden');}
 window.addEventListener('resize',()=>{if(selectedExercise&&$('shorthandWork')&&!$('shorthandWork').classList.contains('hidden')){setShorthandPaneWidth();applyShorthandZoom();}});
 function normalize(s){return String(s||'').replace(/\u00a0/g,' ').toLowerCase().replace(/[\t ]+/g,' ').replace(/\s*\n\s*/g,' ').replace(/\s+/g,' ').trim();}
 function editorPlainText(editor){return getTypingEditorText(editor).replace(/\u00a0/g,' ').replace(/[\t ]+\n/g,'\n').trim();}
 function tokens(s){return normalize(s).match(/[a-z0-9']+|[^\w\s]/gi)||[];}
 function compareText(expected,actual){const a=tokens(expected),b=tokens(actual),n=a.length,m=b.length,dp=Array.from({length:n+1},()=>Array(m+1).fill(0));for(let i=0;i<=n;i++)dp[i][0]=i;for(let j=0;j<=m;j++)dp[0][j]=j;for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j],dp[i][j-1],dp[i-1][j-1]);let i=n,j=m,missing=0,extra=0,wrong=0;while(i||j){if(i&&j&&a[i-1]===b[j-1]){i--;j--;}else if(i&&j&&dp[i][j]===dp[i-1][j-1]+1){wrong++;i--;j--;}else if(i&&dp[i][j]===dp[i-1][j]+1){missing++;i--;}else{extra++;j--;}}const accuracy=Math.max(0,Math.round((1-(missing+extra+wrong)/Math.max(n,m,1))*100));const p1=(String(expected).match(/[.,!?;:]/g)||[]).join(''),p2=(String(actual).match(/[.,!?;:]/g)||[]).join('');return{missing,extra,wrong,accuracy,punctuation:p1===p2};}
-async function checkShorthand(){if(!selectedExercise)return;const answer=editorPlainText($('shorthandAnswer'));if(!answer){showMessage('shorthandResult','Please type your transcription first.','bad');scrollToOpenedContent('shorthandResult');return;}const elapsedTime=stopShorthandStopwatch();const r=compareText(selectedExercise.correct_text,answer);const totalMistakes=r.wrong+r.missing+r.extra;showMessage('shorthandResult',`Time Taken: ${elapsedTime} | Accuracy: ${r.accuracy}% | Total Mistakes: ${totalMistakes} | Wrong: ${r.wrong} | Missing: ${r.missing} | Extra: ${r.extra} | Punctuation: ${r.punctuation?'Correct':'Check punctuation'}`,r.accuracy>=90?'good':'info');$('shorthandComparison').innerHTML=buildComparison(selectedExercise.correct_text,answer,selectedExercise.correct_text_html,$('shorthandAnswer').innerHTML);scrollToOpenedContent('shorthandResult');const {error}=await db.from('results').insert({user_id:currentUser.id,exercise_id:selectedExercise.id,practice_type:'shorthand',accuracy:r.accuracy,details:{total_mistakes:totalMistakes,wrong:r.wrong,missing:r.missing,extra:r.extra,punctuation_ok:r.punctuation,time_taken:elapsedTime}});if(error)console.warn('Could not save shorthand result:',error.message);}
+
 function buildComparison(expected,actual,expectedHtml='',actualHtml=''){
   const a=tokens(expected),b=tokens(actual),n=a.length,m=b.length;
   const dp=Array.from({length:n+1},()=>Array(m+1).fill(0));
@@ -716,12 +681,9 @@ async function adminDeleteProfile(id){if(profile?.role!=='admin'||id===currentUs
 <script id="odc-professional-upgrade-js">
 (function(){
 function enhanceQuiz(){const host=document.getElementById('quizQuestions');if(host&&!host.dataset.odcEnhanced){host.dataset.odcEnhanced='1';host.addEventListener('change',e=>{if(e.target.matches('input[type=radio]')){const card=e.target.closest('.quiz-question');if(card)card.querySelectorAll('label').forEach(l=>l.classList.toggle('selected',l.contains(e.target)));}});}}
-function organizeAdmin(){const panel=document.getElementById('adminPanel');if(!panel||panel.dataset.odcOrganized)return;panel.dataset.odcOrganized='1';
-// Convert content blocks headed by H3 into independent collapsible groups, without moving/deleting controls.
-const children=[...panel.children];let i=0;while(i<children.length){const el=children[i];if(el.tagName==='H3'&&el.id!==''){i++;continue;}if(el.tagName==='H3'){let group=document.createElement('details');group.className='odc-admin-group';group.open=false;let summary=document.createElement('summary');summary.textContent=el.textContent;group.appendChild(summary);let j=i+1;while(j<children.length&&children[j].tagName!=='H3'){group.appendChild(children[j]);j++;}panel.insertBefore(group,el);el.remove();i=j;continue;}i++;}
-}
+
 function adminTabs(){const panel=document.getElementById('adminAdditions');if(!panel||panel.dataset.odcTabs)return;panel.dataset.odcTabs='1';const nav=document.createElement('div');nav.className='odc-admin-nav';nav.innerHTML='<button type="button" data-view="quiz">Quiz Management</button><button type="button" data-view="users" aria-label="Open User Management">User Management</button>';panel.insertBefore(nav,panel.firstChild);const sections=[...panel.querySelectorAll('h3')];let quizNodes=[],userNodes=[];let current='quiz';sections.forEach(h=>{let arr=h.textContent.includes('Registered Profiles')?userNodes:quizNodes;arr.push(h);let n=h.nextElementSibling;while(n&&n.tagName!=='H3'&&n!==nav){arr.push(n);n=n.nextElementSibling;}});const set=(view)=>{current=view;nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));quizNodes.forEach(n=>n.classList.toggle('hidden',view!=='quiz'));userNodes.forEach(n=>n.classList.toggle('hidden',view!=='users'));};nav.addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)set(b.dataset.view);});set('quiz');}
-function run(){enhanceQuiz();organizeAdmin();adminTabs();}
+function run(){enhanceQuiz();adminTabs();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 window.odcUpgradeAdmin=run;
 })();
@@ -1056,20 +1018,8 @@ odcSetTypingFontSize(18);
 </script>
 
 
-<style id="odc-final-quiz-review-fix">
-#quizResult{position:sticky;top:8px;z-index:8;max-height:38vh;overflow:auto;box-shadow:0 5px 18px rgba(20,40,80,.15)}
-#quizResult .result-dashboard{display:flex;flex-wrap:wrap;gap:8px}
-#quizResult .odc-review-correct{background:#e8f8ee!important;border-left:5px solid #239455!important}
-#quizResult .odc-review-wrong{background:#fff0f0!important;border-left:5px solid #d94c4c!important}
-#quizResult .odc-review-unanswered{background:#fff8e7!important;border-left:5px solid #d99a22!important}
-.odc-quiz-again{margin:8px 0!important}
-</style>
-<script id="odc-final-quiz-review-fix-js">
-(function(){
- const original=window.submitQuiz; if(typeof original!=='function'||window.__odcQuizFinalWrapped)return;window.__odcQuizFinalWrapped=true;
- window.submitQuiz=function(auto){original(auto);const result=document.getElementById('quizResult');if(!result)return;let btn=result.querySelector('.odc-quiz-again');if(!btn){btn=document.createElement('button');btn.type='button';btn.className='odc-quiz-again';btn.textContent='↻ Test Again';btn.onclick=function(){if(typeof window.loadQuizzes==='function')window.loadQuizzes();if(typeof window.openQuiz==='function'&&window.activeQuiz&&window.activeQuiz.id)window.openQuiz(window.activeQuiz.id);else{document.getElementById('quizResult').classList.add('hidden');document.getElementById('quizQuestions').innerHTML='';}};result.appendChild(btn);}};
-})();
-</script>
+
+
 
 
 
@@ -1841,8 +1791,8 @@ odcSetTypingFontSize(18);
     if(which==='membership'){ if(typeof window.odcOpenMembership==='function'){ Promise.resolve(window.odcOpenMembership()).catch(function(e){console.error('Could not open the correct Membership page:',e);}); } else if(typeof window.showPanel==='function'){ window.showPanel('membership'); } }
   };
 
-  // Home banne ke baad + Login ke baad chalao
-  setInterval(function(){ var app=document.getElementById('app'); if(app && !app.classList.contains('hidden')) buildHome(); }, 1000);
+  // Expose a one-shot home builder; loadProfile calls it after login.
+  window.odcBuildHomeOnce = function(){ var app=document.getElementById('app'); if(app && !app.classList.contains('hidden')) buildHome(); };
 })();
 </script>
 <!-- ===== END ===== -->
@@ -1996,7 +1946,6 @@ function updateDPVisibility(){
   }
 }
 updateDPVisibility();
-setInterval(updateDPVisibility, 1000);
 </script>
 <style id="odc-step2-welcome">
 #homePanel, .odc-welcome{padding:10px 14px !important;margin-top:6px !important}
@@ -2725,195 +2674,22 @@ async function deleteCategory(id){const row=categories.find(x=>x.id===id);if(!ro
  async function refreshHomeCount(){const el=document.getElementById('odcAudioHomeCount');if(!el)return;const {count,error}=await dbx().from('odc_audio_dictations').select('id',{count:'exact',head:true}).eq('published',true);if(!error)el.textContent=`🎵 ${count||0} Dictations`; }
  async function loadCategoriesForStudents(){const {data,error}=await dbx().from('odc_audio_categories').select('id,name,parent_id,sort_order,is_active').eq('is_active',true).order('sort_order').order('name');if(error){const box=$('odcAudioStudentList');if(box)box.textContent=error.message;return;}categories=data||[];renderCategoryControls();await loadStudentSubcategories();refreshHomeCount();}
  const oldShow=window.showPanel;if(typeof oldShow==='function')window.showPanel=function(name){const out=oldShow.apply(this,arguments);if(name==='shorthand'){setTimeout(()=>{studentPanel();loadCategoriesForStudents();},0);}if(name==='home'){setTimeout(refreshHomeCount,150);}if(name==='admin'&&isAdmin())setTimeout(()=>{adminPanel();loadCategories();},0);return out;};
+ // Expose the existing Dictation & Audio panel initializer for the final page router.
+ window.odcOpenAudioPanel=async function(){
+   let panel=$('shorthandPanel');
+   if(!panel){panel=document.createElement('section');panel.id='shorthandPanel';panel.className='card hidden';$('app')?.appendChild(panel);}
+   studentPanel();
+   document.querySelectorAll('#app > section').forEach(el=>{el.classList.add('hidden');el.style.setProperty('display','none','important');});
+   panel.classList.remove('hidden');panel.style.setProperty('display','block','important');
+   try{await loadCategoriesForStudents();}catch(e){console.error('Dictation & Audio load failed:',e);}
+   window.__odcActivePage='shorthand';
+   try{history.pushState({page:'shorthand'},'','#/shorthand');}catch(e){}
+   window.scrollTo(0,0);
+ };
  document.addEventListener('DOMContentLoaded',boot);if(document.readyState!=='loading')boot();
 })();
 </script>
-<script id="odc-simple-admin-layout-final">
-(function(){
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const hide = el => { if(el) el.classList.add('hidden'); };
-  const show = el => { if(el) el.classList.remove('hidden'); };
 
-  function initAdminLayout(){
-    const admin = $('adminPanel');
-    if(!admin || admin.dataset.odcSimpleLayout === '1') return;
-    admin.dataset.odcSimpleLayout = '1';
-
-    // This settings card is postponed. Its feature code and stored settings remain untouched.
-    const postponedSettings = $('odcSiteSettingsCard');
-    if(postponedSettings) hide(postponedSettings);
-
-    // Remove navigation created by earlier layout versions; do not remove management forms.
-    admin.querySelectorAll('.odc-admin-main-nav,.odc-admin-subnav,.odc-simple-main-nav,.odc-simple-main-content').forEach(n=>n.remove());
-    const extra = $('adminAdditions');
-    extra?.querySelectorAll('.odc-admin-nav').forEach(n=>n.remove());
-
-    const note = admin.querySelector('.admin-note');
-    const nav = document.createElement('nav');
-    nav.className = 'odc-simple-main-nav';
-    nav.setAttribute('aria-label','Admin sections');
-    nav.innerHTML = [
-      ['shorthand','Dictation & Audio'],['typing','Typing'],['results','Results'],
-      ['quiz','Quiz'],['students','Students'],['pdf','PDF Library']
-    ].map(([k,t])=>`<button type="button" data-main="${k}" aria-expanded="false">${t}</button>`).join('');
-    if(note) note.insertAdjacentElement('afterend',nav); else admin.insertBefore(nav,admin.children[1]||null);
-
-    // Capture the original management blocks before moving them. The blocks themselves are
-    // reused, so existing IDs, event handlers, forms, paid flags and saved-data lists survive.
-    const oldGroups = [...admin.querySelectorAll('details.odc-admin-group')];
-    const shorthand = oldGroups.filter(g=>/shorthand|kailash chandra/i.test(g.querySelector('summary')?.textContent||''));
-    // Dictation & Audio is now exclusively the new audio-dictation manager. Remove legacy shorthand exercise/passages admin blocks from this panel; keep their database tables and all unrelated section data untouched.
-    shorthand.forEach(g=>g.remove());
-    const english = oldGroups.filter(g=>/english typing/i.test(g.querySelector('summary')?.textContent||''));
-    const results = oldGroups.filter(g=>/student practice results/i.test(g.querySelector('summary')?.textContent||''));
-
-    const extraBuckets = {quiz:[],students:[],pdf:[]};
-    if(extra){
-      let current=null;
-      [...extra.children].forEach(node=>{
-        if(node.tagName==='H3'){
-          const title=node.textContent.toLowerCase();
-          current=title.includes('registered profiles')||title.includes('student profiles')?'students':
-            (title.includes('important study material')||title.includes('uploaded pdf')||title.includes('pdf categor')||title.includes('manage pdf'))?'pdf':
-            (title.includes('computer quiz')||title.includes('quiz management'))?'quiz':null;
-        }
-        if(current) extraBuckets[current].push(node);
-      });
-    }
-
-    const audioAdmin=$('odcAudioAdmin');
-
-    // Earlier tab scripts left stale display classes on groups and the Quiz/Students/PDF nodes.
-    // Clear only organizer-generated classes. Keep genuine status/edit controls hidden as intended.
-    admin.querySelectorAll('.odc-admin-view-hidden').forEach(n=>n.classList.remove('odc-admin-view-hidden'));
-    oldGroups.forEach(g=>{g.classList.remove('hidden','odc-admin-view-hidden');g.open=false;});
-    const intentionalHiddenIds=new Set(['quizCancelEditButton','learnAdminMessage']);
-    if(extra){
-      [...extra.children].forEach(n=>{
-        n.classList.remove('odc-admin-view-hidden');
-        if(n.classList?.contains('hidden')&&!intentionalHiddenIds.has(n.id)) n.classList.remove('hidden');
-      });
-    }
-
-    // Keep all original DOM nodes connected in a hidden holding area until their subsection is
-    // selected. This is important: existing Supabase loaders use getElementById(), so detached
-    // nodes made saved Quiz/Student/PDF/Audio data appear blank.
-    let stash=$('odcAdminContentStash');
-    if(!stash){stash=document.createElement('div');stash.id='odcAdminContentStash';stash.className='hidden';stash.setAttribute('aria-hidden','true');admin.appendChild(stash);}
-    [...oldGroups,audioAdmin,extra].filter(Boolean).forEach(node=>stash.appendChild(node));
-
-    const mainContent=document.createElement('div');
-    mainContent.className='odc-simple-main-content';
-    nav.insertAdjacentElement('afterend',mainContent);
-
-    const labelForShorthand=g=>{
-      const t=g.querySelector('summary')?.textContent||'Shorthand Management';
-      if(/add shorthand exercise/i.test(t))return 'Add Exercise';
-      if(/existing shorthand exercises/i.test(t))return 'Saved Exercises';
-      if(/kailash chandra/i.test(t))return 'Kailash Volumes';
-      if(/manage shorthand passages/i.test(t))return 'Add Passage';
-      if(/existing shorthand passages/i.test(t))return 'Saved Passages';
-      return t.replace(/[➕📚✍️]/g,'').trim();
-    };
-    const mainDefs=[
-      {key:'shorthand',subs:audioAdmin?[{label:'Categories · Subcategories · Audio Dictations',nodes:[audioAdmin]}]:[]},
-      {key:'typing',subs:english.map(g=>({label:/existing/i.test(g.querySelector('summary')?.textContent||'')?'Saved Passages':'Passage Management',nodes:[g]}))},
-      {key:'results',subs:results.map(g=>({label:'Practice Results',nodes:[g]}))},
-      {key:'quiz',subs:extraBuckets.quiz.length?[{label:'Quiz Management',nodes:extraBuckets.quiz}]:[]},
-      {key:'students',subs:extraBuckets.students.length?[{label:'Student Profiles',nodes:extraBuckets.students}]:[]},
-      {key:'pdf',subs:extraBuckets.pdf.length?[{label:'PDF Management',nodes:extraBuckets.pdf}]:[]}
-    ];
-
-    const state={main:null,sub:null};
-    function clearLegacyVisibility(){
-      stash.querySelectorAll('.odc-admin-view-hidden').forEach(n=>n.classList.remove('odc-admin-view-hidden'));
-      oldGroups.forEach(g=>g.classList.remove('odc-admin-view-hidden'));
-    }
-    function closeAll(){
-      state.main=null;state.sub=null;
-      clearLegacyVisibility();
-      nav.querySelectorAll('button[data-main]').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-expanded','false');});
-      mainContent.replaceChildren();
-    }
-    function activateMain(key,button){
-      if(state.main===key){closeAll();return;}
-      state.main=key;state.sub=null;
-      nav.querySelectorAll('button[data-main]').forEach(b=>{const on=b===button;b.classList.toggle('active',on);b.setAttribute('aria-expanded',String(on));});
-      mainContent.replaceChildren();
-      const def=mainDefs.find(x=>x.key===key);if(!def)return;
-      const view=document.createElement('section');view.className='odc-simple-main-view';view.dataset.mainView=key;
-      const subnav=document.createElement('nav');subnav.className='odc-simple-sub-nav';subnav.setAttribute('aria-label',key+' subsections');
-      const body=document.createElement('div');body.className='odc-simple-sub-content';
-      if(!def.subs.length)body.innerHTML='<p class="muted">No management items are available in this section.</p>';
-      def.subs.forEach((sub,i)=>{
-        const b=document.createElement('button');b.type='button';b.textContent=sub.label;b.dataset.sub=String(i);b.setAttribute('aria-expanded','false');subnav.appendChild(b);
-        const pane=document.createElement('section');pane.className='odc-simple-sub-pane hidden';pane.dataset.subPane=String(i);
-        sub.nodes.forEach(node=>{if(node){node.classList.remove('odc-admin-view-hidden');if(!intentionalHiddenIds.has(node.id))node.classList.remove('hidden');pane.appendChild(node);}});
-        pane.querySelectorAll('details.odc-admin-group').forEach(d=>{d.open=true;});
-        body.appendChild(pane);
-        b.addEventListener('click',()=>{
-          if(state.sub===i){state.sub=null;b.classList.remove('active');b.setAttribute('aria-expanded','false');hide(pane);return;}
-          state.sub=i;
-          [...subnav.querySelectorAll('button')].forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-expanded',String(on));});
-          body.querySelectorAll('.odc-simple-sub-pane').forEach(p=>hide(p));show(pane);
-          // Refresh saved records only after the real controls are back in the visible document.
-          setTimeout(()=>{
-            try{
-              if(key==='quiz'){
-                if($('quizQuestionBuilder')&&!$('quizQuestionBuilder').children.length){/* question form opens only when admin clicks Add Question */}
-                if(typeof window.loadAdminQuizList==='function')window.loadAdminQuizList();
-              }
-              if(key==='students'&&typeof window.loadAdminUsers==='function')window.loadAdminUsers();
-              if(key==='pdf'&&typeof window.loadAdminPdfs==='function')window.loadAdminPdfs();
-              if(key==='results'&&typeof window.loadResults==='function')window.loadResults();
-              if(key==='shorthand'){
-                if(typeof window.odcAudioAdminRefresh==='function')window.odcAudioAdminRefresh();
-              }
-              if(key==='typing'&&typeof window.loadAdminEnglishTyping==='function')window.loadAdminEnglishTyping();
-            }catch(err){console.warn('Admin section refresh failed:',err);}
-          },0);
-        });
-      });
-      view.append(subnav,body);mainContent.appendChild(view);
-    }
-    nav.addEventListener('click',e=>{const b=e.target.closest('button[data-main]');if(b)activateMain(b.dataset.main,b);});
-
-    // The legacy organizer's delayed tab callback must not hide the new layout's content.
-    admin._odcSetAdminTab=function(){};
-    closeAll();
-
-    if(!$('odc-simple-admin-layout-css')){
-      const st=document.createElement('style');st.id='odc-simple-admin-layout-css';
-      st.textContent=`
-        #adminPanel .odc-simple-main-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 12px;padding:10px;background:#f4f7fc;border:1px solid #dce5f3;border-radius:12px;overflow:visible}
-        #adminPanel .odc-simple-main-nav button{flex:0 1 auto;min-width:0;white-space:normal;padding:9px 13px;font-size:14px;font-weight:700;border:1px solid #cbd8eb;border-radius:9px;background:#eaf1fb;color:#254d86}
-        #adminPanel .odc-simple-main-nav button.active{background:#315da8;color:#fff;border-color:#315da8}
-        #adminPanel .odc-simple-main-content{width:100%;min-width:0}
-        #adminPanel .odc-simple-main-view{margin:0 0 14px;padding:12px;border:1px solid #dce5f3;border-radius:12px;background:#fff}
-        #adminPanel .odc-simple-sub-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%;margin:0 0 12px;padding:10px;background:#f7f4ff;border:1px solid #e1d8f6;border-radius:10px;overflow:visible}
-        #adminPanel .odc-simple-sub-nav button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;padding:8px 11px;font-size:13px;font-weight:650;border:1px solid #d9cef1;border-radius:8px;background:#f0eaff;color:#62439a}
-        #adminPanel .odc-simple-sub-nav button.active{background:#6b4eaa;color:#fff;border-color:#6b4eaa}
-        #adminPanel .odc-simple-sub-content,#adminPanel .odc-simple-sub-pane{width:100%;min-width:0}
-        #adminPanel .odc-simple-sub-pane>.odc-admin-group{margin-top:0}
-        #adminPanel #odcSiteSettingsCard{display:none!important}
-        @media(max-width:600px){#adminPanel .odc-simple-main-nav button{flex:1 1 auto}#adminPanel .odc-simple-sub-nav button{flex:0 1 auto}}
-      `;document.head.appendChild(st);
-    }
-
-    // Reopening Admin always resets the accordions; loaders in the original showPanel chain
-    // still work because all content remains connected inside the hidden holding area.
-    const previousShow=window.showPanel;
-    if(typeof previousShow==='function'&&!previousShow.__odcSimpleLayoutWrapped){
-      const wrapped=function(name){const result=previousShow.apply(this,arguments);if(name==='admin')requestAnimationFrame(closeAll);return result;};
-      wrapped.__odcSimpleLayoutWrapped=true;window.showPanel=wrapped;
-    }
-  }
-  if(document.readyState==='complete')initAdminLayout();
-  else window.addEventListener('load',initAdminLayout,{once:true});
-  window.addEventListener('load',()=>setTimeout(initAdminLayout,250),{once:true});
-})();
-</script>
 
 
 <!-- ODC ADMIN ACCESS HOME + DISTINCT ADMIN MENU DESIGN (additive; preserves existing panels/data) -->
@@ -3272,7 +3048,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
-<style id="odc-pitman-subcategory-controls">#odcPitmanAdminPanel .odc-pitman-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}#odcPitmanAdminPanel .odc-pitman-category-box{background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:13px}#odcPitmanAdminPanel .odc-pitman-category-box input,#odcPitmanAdminPanel .odc-pitman-category-box select{width:100%;box-sizing:border-box;margin:6px 0 10px}</style>
+
 <style id="odc-audio-single-panel-final-style">
 #odcAudioAdminStandalone{margin:0 auto;max-width:1180px;width:100%}
 #odcAudioAdminStandalone>.odc-audio-standalone-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;background:#f3f7fc;border:1px solid #dce5f0;border-radius:12px}
@@ -3340,72 +3116,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 .odc-word-error{background:#ffd7d7;text-decoration:underline wavy #c62828}
 @media(max-width:600px){#odcTypingPrestartSettings{grid-template-columns:1fr}}
 </style>
-<script id="odc-pitman-typing-final-update">
-(()=>{
- 'use strict';
- const $=id=>document.getElementById(id);
- const removeLegacy=()=>{
-   // Pitman Book category controls are managed in its independent workspace; do not remove them here.
-   // Typing: no category/subcategory manager or student filters.
-   ['odcEnglishCategoryFields','odcEnglishCategoryManager','odcEditCategoryFields','odcTypingFilters'].forEach(id=>$(id)?.remove());
-   document.querySelectorAll('#typingEditModal label').forEach(l=>{if(/category|subcategory/i.test(l.textContent))l.closest('.odc-control-grid')?.remove();});
- };
- const observer=new MutationObserver(()=>removeLegacy());
- const mount=()=>{
-   removeLegacy();
-   const root=$('adminPanel')||document.body;
-   if(!observer.observeCalled){observer.observe(root,{childList:true,subtree:true});observer.observeCalled=true;}
-   const start=$('startTyping');
-   if(start&&!$('odcTypingPrestartSettings')){
-     const box=document.createElement('div');box.id='odcTypingPrestartSettings';
-     box.innerHTML=`<div><label for="odcBackspaceMode">Backspace</label><select id="odcBackspaceMode"><option value="full">Full Backspace</option><option value="deactive">Deactive Backspace</option></select></div><div><label for="odcHighlightMode">Highlighted Option</label><select id="odcHighlightMode"><option value="word">Word Highlight</option><option value="none">No Highlight</option><option value="error">Word = Error Highlight</option></select></div><div><label for="odcScrollMode">Scroll Bar Option</label><select id="odcScrollMode"><option value="show">Show Scroll Bar</option><option value="auto">Auto Scroll Bar</option></select></div>`;
-     $('typingTestArea')?.querySelector('.grid')?.insertAdjacentElement('afterend',box);
-   }
-   if(start&&!$('odcTypingPause')){const b=document.createElement('button');b.type='button';b.id='odcTypingPause';b.className='secondary';b.textContent='Pause';start.insertAdjacentElement('afterend',b);b.addEventListener('click',togglePause);}
- };
- let paused=false,remaining=0,pauseTick=null;
- function togglePause(){
-   if(!typingStarted)return;
-   const btn=$('odcTypingPause');
-   if(!paused){clearInterval(typingTimer);paused=true;btn.textContent='Resume';$('typingInput').setAttribute('contenteditable','false');}
-   else{paused=false;btn.textContent='Pause';$('typingInput').setAttribute('contenteditable','true');$('typingInput').focus();typingTimer=setInterval(()=>{secondsLeft++;updateTimer();},1000);}
- }
- const installHooks=()=>{
-   if(window.__odcTypingHooksInstalled)return;window.__odcTypingHooksInstalled=true;
-   const originalStart=window.startTypingTest;
-   if(typeof originalStart==='function')window.startTypingTest=async function(){
-     if(!$('passageSelect')?.value){return originalStart.apply(this,arguments);}
-     paused=false;const b=$('odcTypingPause');if(b)b.textContent='Pause';
-     const input=$('typingInput');if(input){input.onkeydown=e=>{if($('odcBackspaceMode')?.value==='deactive'&&e.key==='Backspace'){e.preventDefault();}};}
-     const mode=$('odcScrollMode')?.value||'show';
-     ['typingPassage','typingInput'].forEach(id=>{const el=$(id);if(el){el.style.overflowY=mode==='show'?'scroll':'auto';}});
-     const result=await originalStart.apply(this,arguments);const p=$('typingPassage');if(p){delete p.dataset.odcWordsWrapped;const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(n=>{const a=n.nodeValue.split(/(\s+)/);if(a.length<2)return;const f=document.createDocumentFragment();a.forEach(t=>{if(!t)return;if(/^\s+$/.test(t))f.appendChild(document.createTextNode(t));else{const z=document.createElement('span');z.className='odc-typing-word';z.textContent=t;f.appendChild(z);}});n.parentNode.replaceChild(f,n);});p.dataset.odcWordsWrapped='1';}return result;
-   };
-   const originalFinish=window.finishTypingTest;
-   if(typeof originalFinish==='function')window.finishTypingTest=async function(reason='manual'){
-     if(reason==='manual'&&typingStarted&&!window.confirm('Are you sure you want to submit this typing test? Once submitted, you cannot continue typing.'))return;
-     paused=false;const b=$('odcTypingPause');if(b)b.textContent='Pause';
-     return originalFinish.apply(this,arguments);
-   };
-   const originalReset=window.resetTypingTest;
-   if(typeof originalReset==='function')window.resetTypingTest=function(){paused=false;const b=$('odcTypingPause');if(b)b.textContent='Pause';return originalReset.apply(this,arguments);};
-   // Prevent the legacy category filters from affecting passage selection.
-   const select=$('passageSelect');if(select){select.disabled=false;}
-   // Apply the selected highlight mode to the current source word without changing saved passage HTML.
-   const passage=$('typingPassage');
-   const preparePassageWords=()=>{const p=$('typingPassage');if(!p||p.dataset.odcWordsWrapped)return;const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(node=>{const parts=node.nodeValue.split(/(\s+)/);if(parts.length<2)return;const frag=document.createDocumentFragment();parts.forEach(part=>{if(!part)return;if(/^\s+$/.test(part))frag.appendChild(document.createTextNode(part));else{const span=document.createElement('span');span.className='odc-typing-word';span.textContent=part;frag.appendChild(span);}});node.parentNode.replaceChild(frag,node);});p.dataset.odcWordsWrapped='1';};
-   if(passage)preparePassageWords();
-   const input=$('typingInput');if(input&&!input.dataset.odcHighlightBound){input.dataset.odcHighlightBound='1';input.addEventListener('input',()=>{
-     const mode=$('odcHighlightMode')?.value||'word';const spans=[...($('typingPassage')?.querySelectorAll('.odc-typing-word')||[])];spans.forEach(x=>x.classList.remove('odc-word-active','odc-word-error'));if(mode==='none'||!spans.length)return;
-     const typed=(typeof window.editorPlainText==='function'?window.editorPlainText(input):input.innerText||'').trim().split(/\s+/).filter(Boolean);const idx=Math.max(0,typed.length-1);const target=spans[idx];if(!target)return;
-     if(mode==='word')target.classList.add('odc-word-active');else{const expected=(target.textContent||'').replace(/[^\p{L}\p{N}']/gu,'').toLowerCase();const actual=(typed[idx]||'').replace(/[^\p{L}\p{N}']/gu,'').toLowerCase();if(expected!==actual)target.classList.add('odc-word-error');else target.classList.add('odc-word-active');}
-     if($('odcScrollMode')?.value==='auto')target.scrollIntoView({block:'nearest',behavior:'smooth'});
-   });}
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{mount();installHooks();});else{mount();installHooks();}
- setInterval(()=>{mount();installHooks();},900);
-})();
-</script>
+
 
 
 <!-- ODC FINAL TYPING SIMPLIFICATION -->
@@ -5081,175 +4792,26 @@ body.odc-pdf-editor-open{overflow:hidden!important}
 })();
 
 </script>
-<style id="odc-profile-card-membership-background-fix">
-/* Keep the Profile page itself white; premium styling is limited to the identity frame only. */
-#profilePanel{background:#fff!important}
-#profilePanel.odc-member-paid>div[style*="text-align:center;padding:10px 0 4px"]{background:linear-gradient(135deg,#fff4c7 0%,#f7d978 52%,#fff9e8 100%)!important;border:1px solid #d8aa36!important;border-radius:20px!important;padding:22px 14px 18px!important;margin:14px auto 10px!important;max-width:520px!important;box-shadow:0 9px 26px rgba(176,128,22,.18),inset 0 1px 0 rgba(255,255,255,.85)!important}
-#profilePanel.odc-member-free>div[style*="text-align:center;padding:10px 0 4px"]{background:linear-gradient(135deg,#f8fafc 0%,#e7edf4 52%,#fff 100%)!important;border:1px solid #cbd5e1!important;border-radius:20px!important;padding:22px 14px 18px!important;margin:14px auto 10px!important;max-width:520px!important;box-shadow:0 7px 20px rgba(71,85,105,.12),inset 0 1px 0 #fff!important}
-#profilePanel.odc-member-paid .odc-p4-wrap{background:linear-gradient(145deg,#ffe28a,#fff8dc 45%,#d99b18)!important;box-shadow:0 0 0 4px rgba(220,166,36,.2),0 9px 26px rgba(190,139,20,.25)!important}
-#profilePanel.odc-member-free .odc-p4-wrap{background:linear-gradient(145deg,#eef2f7,#cbd5e1 48%,#f8fafc)!important;box-shadow:0 0 0 4px rgba(148,163,184,.17),0 8px 22px rgba(80,100,130,.14)!important}
-</style>
-<script id="odc-profile-card-and-header-logout-fix">
-(function(){
- 'use strict';
- function removeDuplicateLogout(){
-   document.querySelectorAll('button,a,[role="button"]').forEach(function(el){
-     if(!el || el.closest('#profilePanel')) return;
-     var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||el.title||'').replace(/\s+/g,' ').trim().toLowerCase();
-     var action=(el.getAttribute('onclick')||'').toLowerCase();
-     var id=(el.id||'').toLowerCase();
-     var logoutLabel=/^(log\s*out|logout)(\s*[↗➜›>]*)?$/.test(label);
-     var logoutAction=action.includes('logout(')||action.includes('signout(');
-     var knownId=/^(logoutbtn|logoutbutton|toplogoutbtn|headerlogoutbtn)$/.test(id);
-     if(logoutLabel||logoutAction||knownId){
-       /* Preserve the one intended Logout control inside the Profile panel only. */
-       el.remove();
-     }
-   });
- }
- function apply(){
-   var panel=document.getElementById('profilePanel');
-   if(panel){
-     var badge=document.getElementById('p2MemberBadge');
-     var paid=!!(window.__odcMembershipActive===true || (window.profile&&window.profile.membership==='paid') || (badge&&/paid/i.test(badge.textContent)));
-     panel.classList.toggle('odc-member-paid',paid);
-     panel.classList.toggle('odc-member-free',!paid);
-   }
-   removeDuplicateLogout();
- }
- apply();
- document.addEventListener('click',function(){setTimeout(apply,80)},true);
- document.addEventListener('odc:membership-updated',apply);
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
- new MutationObserver(function(){removeDuplicateLogout();}).observe(document.documentElement,{childList:true,subtree:true});
- var oldShow=window.showPanel;
- if(typeof oldShow==='function'&&!window.__odcProfileCardLogoutFix){
-   window.__odcProfileCardLogoutFix=true;
-   window.showPanel=function(name){var r=oldShow.apply(this,arguments);if(name==='profile'){setTimeout(apply,0);setTimeout(apply,500);setTimeout(apply,1300);}else removeDuplicateLogout();return r;};
- }
-})();
-</script>
-
-<style id="odc-profile-photo-size-v3">
-/* Larger profile photo, contained within the small identity frame. */
-#profilePanel .odc-p4-wrap{width:170px!important;height:170px!important;padding:10px!important;box-sizing:content-box!important}
-#profilePanel .odc-p4-photo{width:170px!important;height:170px!important;display:block!important}
-#profilePanel .odc-p4-plus{right:5px!important;bottom:9px!important;width:38px!important;height:38px!important;line-height:34px!important;font-size:24px!important}
-@media(max-width:480px){#profilePanel .odc-p4-wrap{width:150px!important;height:150px!important;padding:9px!important}#profilePanel .odc-p4-photo{width:150px!important;height:150px!important}}
-</style>
 
 
-<style id="odc-profile-identity-area-final">
-/* The photo area remains separate; account identity and membership stay beside the My Profile heading. */
-#profilePanel .odc-profile-identity-area{box-sizing:border-box;width:100%;max-width:680px;margin:14px auto 18px;padding:24px 18px 20px;text-align:center;border-radius:22px;}
-#profilePanel.odc-member-paid .odc-profile-identity-area{background:linear-gradient(145deg,#fffdf7 0%,#fff8e8 100%)!important;border:1px solid #d7b65f!important;box-shadow:0 8px 24px rgba(137,105,35,.10),inset 0 1px 0 #fff!important}
-#profilePanel.odc-member-free .odc-profile-identity-area{background:linear-gradient(145deg,#fbfcfe 0%,#f1f5f9 100%)!important;border:1px solid #d5dde7!important;box-shadow:0 7px 20px rgba(60,80,110,.08),inset 0 1px 0 #fff!important}
-#profilePanel .topline{padding:12px 14px!important;margin-bottom:12px!important;border-radius:15px!important;background:linear-gradient(110deg,#f4f7fb,#fff)!important;border:1px solid #e1e7ef!important}
-#profilePanel .topline h2{font-size:25px!important;font-weight:800!important;letter-spacing:.2px!important;color:#19385f!important;margin:0 0 4px!important}
-#profilePanel .topline p{margin:0!important}
-#profilePanel.odc-member-paid .odc-profile-identity-area .odc-p4-wrap{background:linear-gradient(145deg,#f8e6b3,#fffdf7 55%,#d8b65d)!important;box-shadow:0 0 0 3px rgba(194,157,69,.13),0 8px 18px rgba(130,103,43,.12)!important}
-#profilePanel.odc-member-free .odc-profile-identity-area .odc-p4-wrap{background:linear-gradient(145deg,#dfe6ef,#fff 55%,#c4cfdd)!important;box-shadow:0 0 0 3px rgba(148,163,184,.13),0 7px 17px rgba(80,100,130,.10)!important}
-#profilePanel .odc-profile-identity-area #p2MemberBadge{margin-top:10px!important}
-@media(max-width:480px){#profilePanel .odc-profile-identity-area{padding:20px 12px 18px;margin:12px auto 16px}}
-</style>
-<script id="odc-profile-identity-area-and-top-logout-final">
-(function(){
- 'use strict';
- function wrapIdentity(){
-   var p=document.getElementById('profilePanel'); if(!p||p.querySelector('.odc-profile-identity-area'))return;
-   var photoBlock=document.getElementById('p4Photo');
-   if(!photoBlock)return;
-   var first=photoBlock.closest('div[style*="text-align:center"]');
-   if(!first||first.parentElement!==p)return;
-   var box=document.createElement('div'); box.className='odc-profile-identity-area';
-   p.insertBefore(box,first); box.appendChild(first);
- }
- function removeRedHeaderLogout(){
-   document.querySelectorAll('body *').forEach(function(el){
-     if(!el||el.closest('#profilePanel')||el.children.length>2)return;
-     var t=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
-     if(t!=='logout'&&t!=='log out')return;
-     var cs;try{cs=getComputedStyle(el)}catch(e){return}
-     var bg=cs.backgroundColor||'';
-     var red=/rgb\(\s*(1[2-9][0-9]|2[0-5][0-5])\s*,\s*([0-8]?[0-9])\s*,\s*([0-8]?[0-9])\s*\)/i.test(bg);
-     var clickable=el.matches('button,a,[role="button"]')||el.onclick||el.querySelector('button,a,[role="button"]');
-     if(red&&clickable){var target=el.matches('button,a,[role="button"]')?el:(el.querySelector('button,a,[role="button"]')||el);target.remove();}
-   });
- }
- function run(){wrapIdentity();removeRedHeaderLogout();}
- run(); document.addEventListener('DOMContentLoaded',run);
- new MutationObserver(function(){run()}).observe(document.documentElement,{childList:true,subtree:true});
- document.addEventListener('click',function(){setTimeout(run,80);setTimeout(run,500)},true);
- var old=window.showPanel;if(typeof old==='function'&&!window.__odcIdentityLogoutFinal){window.__odcIdentityLogoutFinal=true;window.showPanel=function(n){var r=old.apply(this,arguments);setTimeout(run,0);setTimeout(run,300);return r;};}
-})();
-</script>
+
+
+
+
+
+
 
 
 <!-- Final precise removal: keep only the Logout button inside Profile -->
 <style>
 #app button.odc-remove-top-logout,#app a.odc-remove-top-logout,#app [role="button"].odc-remove-top-logout{display:none!important;visibility:hidden!important}
 </style>
-<script id="odc-top-right-logout-removal-final">
-(function(){
- 'use strict';
- function cleanTopLogout(){
-   document.querySelectorAll('#app button,#app a,#app [role="button"],#app [onclick]').forEach(function(el){
-     if(!el || el.closest('#profilePanel') || el.id==='p2LogoutBtn') return;
-     var label=(el.innerText||el.textContent||el.getAttribute('aria-label')||el.title||'').replace(/\s+/g,' ').trim().toLowerCase();
-     var action=(el.getAttribute('onclick')||'').toLowerCase();
-     var id=(el.id||'').toLowerCase();
-     var logoutText=/^(logout|log out)(\s*[↗➜›>]*)?$/.test(label);
-     var logoutAction=/\b(logout|signout)\s*\(/.test(action);
-     var known=/^(logoutbtn|logoutbutton|toplogoutbtn|headerlogoutbtn|profilelogoutbtn)$/.test(id);
-     if(logoutText||logoutAction||known){
-       el.classList.add('odc-remove-top-logout');
-       el.remove();
-     }
-   });
- }
- cleanTopLogout();
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',cleanTopLogout);
- new MutationObserver(cleanTopLogout).observe(document.documentElement,{childList:true,subtree:true});
- document.addEventListener('click',function(){setTimeout(cleanTopLogout,0);setTimeout(cleanTopLogout,250)},true);
- var prev=window.showPanel;if(typeof prev==='function'&&!window.__odcTopLogoutFinal){window.__odcTopLogoutFinal=true;window.showPanel=function(){var r=prev.apply(this,arguments);setTimeout(cleanTopLogout,0);setTimeout(cleanTopLogout,300);return r;};}
-})();
-</script>
+
 
 
 
 <!-- Profile photo spacing: enlarge its layout wrapper too, so the name stays below it -->
-<style id="odc-profile-photo-layout-spacing-fix">
-  #profilePanel .odc-profile-identity-area .odc-p4-wrap{
-    position:relative!important;
-    width:180px!important;height:180px!important;
-    min-width:180px!important;min-height:180px!important;
-    margin:0 auto 14px!important;
-    display:block!important;flex:0 0 180px!important;
-    overflow:visible!important;
-  }
-  #profilePanel .odc-profile-identity-area .odc-p4-photo{
-    width:180px!important;height:180px!important;
-    max-width:none!important;max-height:none!important;
-    display:block!important;position:relative!important;
-  }
-  #profilePanel .odc-profile-identity-area .odc-p4-plus{
-    right:3px!important;bottom:5px!important;
-  }
-  #profilePanel .odc-profile-identity-area #p2TopName{
-    position:relative!important;display:inline-block!important;
-    clear:both!important;z-index:1!important;
-  }
-  @media(max-width:480px){
-    #profilePanel .odc-profile-identity-area .odc-p4-wrap{
-      width:160px!important;height:160px!important;
-      min-width:160px!important;min-height:160px!important;
-      flex-basis:160px!important;margin-bottom:13px!important;
-    }
-    #profilePanel .odc-profile-identity-area .odc-p4-photo{
-      width:160px!important;height:160px!important;
-    }
-  }
-</style>
+
 
 <!-- Profile photo: restore the original plain look; only enlarge the photo -->
 <style id="odc-profile-photo-plain-larger-final">
@@ -6964,5 +6526,53 @@ html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row smal
 }
 </style>
 <!-- END ODC FINAL ACTUAL TYPING LEVEL LIST DARK MODE FIX v7 -->
+
+<!-- ODC EXPERIMENTAL FIX: make the student-home Dictation & Audio card route reliably -->
+<script id="odc-audio-home-card-click-fix">
+(function(){
+  'use strict';
+  document.addEventListener('click', function(event){
+    var card = event.target && event.target.closest ? event.target.closest('#homePanel .odc-home-card') : null;
+    if(!card) return;
+    var heading = card.querySelector('h3');
+    if(!heading || heading.textContent.trim().toLowerCase() !== 'dictation & audio') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(typeof window.showPanel === 'function') window.showPanel('shorthand');
+    else if(typeof window.odcOpenNew === 'function') window.odcOpenNew('shorthand');
+    var panel = document.getElementById('shorthandPanel');
+    if(panel){
+      panel.classList.remove('hidden');
+      panel.style.setProperty('display','block','important');
+    }
+  }, true);
+})();
+</script>
+
+<!-- ODC FIX: Dictation & Audio student card and page route only -->
+<script id="odc-dictation-audio-final-click-fix">
+(function(){
+ 'use strict';
+ function openAudio(){
+   if(typeof window.odcOpenAudioPanel==='function'){
+     Promise.resolve(window.odcOpenAudioPanel()).catch(function(e){console.error('Could not open Dictation & Audio:',e);});
+   }
+ }
+ var previous=window.showPanel;
+ window.showPanel=function(name){
+   if(name==='shorthand'){openAudio();return;}
+   if(typeof previous==='function')return previous.apply(this,arguments);
+ };
+ document.addEventListener('click',function(event){
+   var card=event.target&&event.target.closest?event.target.closest('#homePanel .odc-home-card'):null;
+   if(!card)return;
+   var heading=card.querySelector('h3');
+   if(!heading||heading.textContent.trim().toLowerCase()!=='dictation & audio')return;
+   event.preventDefault();event.stopPropagation();
+   if(event.stopImmediatePropagation)event.stopImmediatePropagation();
+   openAudio();
+ },true);
+})();
+</script>
 </body>
 </html>
