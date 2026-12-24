@@ -136,7 +136,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){button,a,.feature,.exercise,.stat,.quiz-admin-item{transition:none!important}.feature:hover,.exercise:hover,.quiz-admin-item:hover{transform:none}}
 
 </style>
-<meta name="theme-color" content="#071a3b">
+
 <style>
 /* Added update: fullscreen typing, quiz, hover polish */
 button,select,input,.exercise,.practice-pane,.card,.tabs button,.status,.result-card{transition:all .18s ease}button:hover,.tabs button:hover,.exercise:hover,.practice-pane:hover{box-shadow:0 8px 22px #2457c52a;transform:translateY(-1px)}
@@ -1687,8 +1687,6 @@ odcSetTypingFontSize(18);
 })();
 </script>
 
-<style id="odc-password-eye-style">.odc-password-wrap{min-width:0}.odc-password-wrap input{min-width:0}.odc-password-eye:focus-visible{outline:2px solid #2764b4;border-radius:6px}</style>
-
 <style id="odc-final-qr-lightbox-style">
 .odc-membership-qr{cursor:zoom-in!important;transition:transform .15s ease}.odc-membership-qr:focus-visible{outline:3px solid #2764b4;outline-offset:4px}
 .odc-qr-lightbox{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:22px;box-sizing:border-box;background:rgba(7,15,30,.92)}
@@ -1957,7 +1955,7 @@ odcSetTypingFontSize(18);
   setTimeout(function(){ showOnly('homePanel'); }, 500);
 })();
 </script>
-<!-- Legacy duplicate membership panel and insecure client-side QR upload removed. -->
+
 <style id="odc-step1-dp-bell">
 .header-user-tools{position:relative}
 .dp-wrap{position:relative;width:44px;height:44px;cursor:pointer;flex-shrink:0}
@@ -5853,9 +5851,6 @@ body.odc-dark #membershipPanel .odc-mem-secure {
 })();
 </script>
 <!-- END ODC FINAL MEMBERSHIP PAGE ROUTE FIX v2 -->
-
-</body></html>
-
 <!-- ODC ADDITIVE: click-wise App Settings sections; existing field IDs and save logic stay unchanged. -->
 <style id="odc-app-settings-clickwise-style">
 #odcAppSettingsPanel .odc-appset-accordion{border:1px solid #dbe4ef;border-radius:15px;background:#fff;margin:12px 0;overflow:hidden;box-shadow:0 4px 14px rgba(20,40,70,.045)}
@@ -6969,3 +6964,5 @@ html.odc-dark #odcTypingAdminStandalone #odcLevelList .odc-typing-admin-row smal
 }
 </style>
 <!-- END ODC FINAL ACTUAL TYPING LEVEL LIST DARK MODE FIX v7 -->
+</body>
+</html>
