@@ -6688,3 +6688,16 @@ button.odc-offline-state.is-saved{color:#126b37!important;background:#e5f7eb!imp
 body.odc-dark button.odc-offline-state.is-saved{color:#9ce7b5!important;background:#173b29!important;border-color:#347b50!important}
 #savedPanel .odc-pitman-row{background:#fff;color:#172033;border:1px solid #d8e0eb}#savedPanel .odc-pitman-row b,#savedPanel .odc-pitman-row span{color:inherit}body.odc-dark #savedPanel .odc-pitman-row{background:#171e2a;color:#e8edf5;border-color:#354155}
 </style>
+
+<script>
+/* ODC service worker registration: offline app-shell support */
+(function(){
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', function(){
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    navigator.serviceWorker.register('./odc-sw.js', {scope:'./'}).catch(function(err){
+      console.warn('ODC offline support could not be registered:', err);
+    });
+  });
+})();
+</script>
